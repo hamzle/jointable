@@ -170,5 +170,28 @@
       "gender": "Choose one option.",
       "languages": "Choose at least one language."
     }
+  },
+  "social": {
+    "title": "Add a social account",
+    "intro": "Hosts and guests who share accounts can get to know each other before meeting.",
+    "platform": "Platform",
+    "platforms": {
+      "instagram": "Instagram",
+      "facebook": "Facebook",
+      "x": "X",
+      "threads": "Threads",
+      "tiktok": "TikTok",
+      "line": "LINE",
+      "kakaotalk": "KakaoTalk",
+      "wechat": "WeChat"
+    },
+    "handle": "Account ID",
+    "consent": "I agree that JoinTable keeps this account ID and shows it only at tables where I choose to share it.",
+    "skipNote": "You can skip this and still join tables as a guest. To host a table, you need a verified social account or ID check.",
+    "add": "Add account",
+    "skip": "Skip for now",
+    "errors": {
+      "platform": "Choose a platform."
+    }
   }
 }

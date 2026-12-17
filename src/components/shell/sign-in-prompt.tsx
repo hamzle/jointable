@@ -9,6 +9,7 @@ import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
+import { SocialLinkForm } from "@/components/onboarding/social-link-form";
 import { useToast } from "@/components/ui/toast";
 import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
 import { usePathname } from "@/lib/i18n/navigation";
@@ -21,7 +22,7 @@ import { useResumeIntent } from "./use-resume-intent";
  * 로그인 후 서버 Action(resumeIntentAction)이 다시 검증해 실행한다.
  * 온보딩 단계의 내용은 JT-103에서 채운다.
  */
-type Step = "methods" | "email" | "code" | "onboarding";
+type Step = "methods" | "email" | "code" | "onboarding" | "social";
 
 type SignInPrompt = {
   /** 로그인 시트를 연다. intent를 주면 로그인 후 이어서 실행한다. */
@@ -46,6 +47,7 @@ const FIELD_CLASS =
 
 export function SignInPromptProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("signIn");
+  const tSocial = useTranslations("social");
   const [open, setOpen] = React.useState(false);
   const [step, setStep] = React.useState<Step>("methods");
   // 로그인 후 다른 화면으로 옮길 때는 주소가 바뀐 뒤에 시트를 닫는다.
@@ -77,6 +79,7 @@ export function SignInPromptProvider({ children }: { children: React.ReactNode }
     email: t("emailTitle"),
     code: t("codeTitle"),
     onboarding: t("onboardingTitle"),
+    social: tSocial("title"),
   };
 
   return (
@@ -276,6 +279,15 @@ function SignInFlow({
     );
   }
 
-  // 온보딩 1단계. 마치면 보존한 의도를 이어서 실행한다(2단계 SNS 연결은 JT-104).
-  return <OnboardingForm onComplete={continueIntent} />;
+  if (step === "onboarding") {
+    // 1단계를 이번에 마쳤으면 2단계(SNS, 선택)로, 이미 온보딩한 사용자면 바로 의도를 실행한다
+    return (
+      <OnboardingForm
+        onComplete={(result) => (result === "completed" ? onStep("social") : continueIntent())}
+      />
+    );
+  }
+
+  // 2단계: 계정을 추가하든 건너뛰든 보존한 의도를 이어서 실행한다
+  return <SocialLinkForm onDone={continueIntent} />;
 }

@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-import { skipIntro } from "./support/intro";
+import { skipIntro } from "./support/page";
 import { adminClient, createTestUser, deleteTestUser, signInContext } from "./support/supabase";
 
 // JT-101 인수 조건: 호텔 QR 진입, 잘못된 코드, 로그인 사용자의 current_hotel_id, 소개 시트 1회.

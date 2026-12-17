@@ -1,6 +1,6 @@
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
-import { skipIntro } from "./support/intro";
+import { skipIntro, waitForHydration } from "./support/page";
 import {
   createSlotFixture,
   createTestUser,
@@ -20,6 +20,7 @@ test.beforeEach(async ({ page }) => skipIntro(page));
 
 async function openSignIn(page: Page) {
   await page.goto("/");
+  await waitForHydration(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in to continue" })).toBeVisible();
 }
@@ -109,7 +110,7 @@ test("table filled up in the meantime: SLOT_FULL message and no retry", async ({
   }
 });
 
-test("new user completes onboarding, then the kept intent runs", async ({ page, context, baseURL }) => {
+test("new user completes onboarding, skips social, then the kept intent runs", async ({ page, context, baseURL }) => {
   const host = await createTestUser();
   const slotId = await createSlotFixture({ hostId: host.id, max: 6, hoursFromNow: 29 });
   const email = `e2e-new-${Date.now()}@example.test`;
@@ -150,6 +151,11 @@ test("new user completes onboarding, then the kept intent runs", async ({ page, 
     await continueButton.click();
     expect((await rpcRequest).postDataJSON()).toMatchObject({ p_nationality: "GB", p_languages: ["EN"] });
 
+    // 2단계(SNS)는 건너뛴다 → 보존한 의도가 실행된다
+    const social = page.getByRole("dialog", { name: "Add a social account" });
+    await expect(social).toBeVisible();
+    await social.getByRole("button", { name: "Skip for now" }).click();
+
     await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const { adminClient } = await import("./support/supabase");
@@ -184,6 +190,66 @@ test("onboarding sheet: touch targets are at least 44px", async ({ page }) => {
   const { adminClient } = await import("./support/supabase");
   const { data } = await adminClient().from("users").select("id").eq("email", email).single().throwOnError();
   await deleteTestUser(data.id);
+});
+
+test("social step: @handle is saved without @, bad IDs are explained, then the intent runs", async ({ page }) => {
+  const email = `e2e-social-${Date.now()}@example.test`;
+  let userId: string | null = null;
+  try {
+    await openSignIn(page);
+    await signInWithEmail(page, email);
+    const sheet = page.getByRole("dialog", { name: "Tell us a little about you" });
+    await sheet.getByRole("combobox", { name: "Country" }).fill("japan");
+    await sheet.getByRole("option", { name: /Japan/ }).click();
+    await sheet.getByText("20s", { exact: true }).click();
+    await sheet.getByText("Prefer not to say", { exact: true }).click();
+    await sheet.getByRole("button", { name: "Japanese" }).click();
+    for (const name of ["I'm 19 or older", "I accept the Terms", "I accept the Privacy Policy"]) {
+      await sheet.getByRole("checkbox", { name }).check();
+    }
+    await sheet.getByRole("button", { name: "Continue" }).click();
+
+    const social = page.getByRole("dialog", { name: "Add a social account" });
+    await expect(social).toBeVisible();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
+
+    const add = social.getByRole("button", { name: "Add account" });
+    await expect(add).toHaveAttribute("aria-disabled", "true");
+    await expect(social.getByText("Please accept to continue.")).toBeVisible();
+
+    await social.getByRole("button", { name: "Instagram" }).click();
+    const handle = social.getByLabel("Account ID", { exact: true });
+    await handle.fill("anna kr!");
+    await social.getByRole("checkbox").check();
+    await add.click();
+    await expect(handle).toHaveAttribute("aria-invalid", "true");
+    const describedBy = await handle.getAttribute("aria-describedby");
+    await expect(page.locator(`[id="${describedBy}"]`)).toHaveText(
+      "Use letters, numbers, dots, underscores or hyphens (up to 64).",
+    );
+
+    await handle.fill("@anna.kr");
+    const rpcRequest = page.waitForRequest("**/rest/v1/rpc/upsert_social_link");
+    await add.click();
+    expect((await rpcRequest).postDataJSON()).toEqual({ p_platform: "instagram", p_handle: "anna.kr", p_consent: true });
+
+    // 의도: My 탭으로 이동
+    await expect(page).toHaveURL(/\/my$/);
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const { adminClient } = await import("./support/supabase");
+    const admin = adminClient();
+    const { data: user } = await admin.from("users").select("id").eq("email", email).single().throwOnError();
+    userId = user.id;
+    const { data: links } = await admin
+      .from("social_links")
+      .select("platform, handle, verification")
+      .eq("user_id", user.id)
+      .throwOnError();
+    expect(links).toEqual([{ platform: "instagram", handle: "anna.kr", verification: "unverified" }]);
+  } finally {
+    if (userId) await deleteTestUser(userId);
+  }
 });
 
 test("tab intent: signing in from My lands on My", async ({ page }) => {

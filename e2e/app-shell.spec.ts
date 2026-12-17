@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { skipIntro } from "./support/intro";
+import { skipIntro, waitForHydration } from "./support/page";
 
 // JT-009 인수 조건: 탭 로그인 가로채기, 인앱 브라우저 배너, 오프라인 배너, 데스크톱 448px 중앙 열.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
@@ -29,6 +29,7 @@ test("shell renders the tab bar with 44px targets and no axe violations", async 
 
 test("signed-out tap on My opens the sign-in sheet and keeps the intent", async ({ page, context }) => {
   await page.goto("/");
+  await waitForHydration(page);
   await page.getByRole("navigation", { name: "Main" }).getByRole("link", { name: "My" }).click();
   await expect(page.getByRole("dialog", { name: "Sign in to continue" })).toBeVisible();
   expect(new URL(page.url()).pathname).toBe("/");

@@ -4,3 +4,8 @@ import type { Page } from "@playwright/test";
 export async function skipIntro(page: Page) {
   await page.addInitScript(() => window.localStorage.setItem("jt_intro_seen", "1"));
 }
+
+/** 하이드레이션 전의 탭 클릭은 일반 링크 이동이 되므로, 클릭 전에 기다린다. */
+export async function waitForHydration(page: Page) {
+  await page.locator('[data-slot="app-column"][data-hydrated]').waitFor();
+}

@@ -37,7 +37,10 @@ const CHOICE_CLASS =
  * 온보딩 1단계(04 S1, 02 2.1). Zod로 먼저 검사하고 통과해야 complete_onboarding을 부른다.
  * 이미 온보딩한 사용자(ALREADY_ONBOARDED)는 오류 없이 다음으로 넘어간다.
  */
-export function OnboardingForm({ onComplete }: { onComplete: () => Promise<void> | void }) {
+/** completed: 이번에 온보딩함(다음은 SNS 단계). alreadyOnboarded: 이미 했음(SNS 단계 없이 진행) */
+export type OnboardingResult = "completed" | "alreadyOnboarded";
+
+export function OnboardingForm({ onComplete }: { onComplete: (result: OnboardingResult) => Promise<void> | void }) {
   const t = useTranslations("onboarding");
   const tErrors = useTranslations("errors");
   const locale = useLocale() as Locale;
@@ -90,7 +93,7 @@ export function OnboardingForm({ onComplete }: { onComplete: () => Promise<void>
     const outcome = await completeOnboarding(createClient(), toCompleteOnboardingArgs(parsed.data));
     if (outcome.ok || (outcome.kind === "business" && outcome.code === "ALREADY_ONBOARDED")) {
       setSubmitError(null);
-      await onComplete();
+      await onComplete(outcome.ok ? "completed" : "alreadyOnboarded");
       return;
     }
     const message = rpcErrorMessage(outcome, locale);

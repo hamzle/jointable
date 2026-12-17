@@ -11,7 +11,7 @@ import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { COUNTRY_CODES, countryList, flagEmoji, matchesCountry } from "@/lib/onboarding/countries";
 import { onboardingSchema, toCompleteOnboardingArgs } from "@/lib/onboarding/schema";
 
-const rpc = vi.hoisted(() => ({ completeOnboarding: vi.fn() }));
+const rpc = vi.hoisted(() => ({ completeOnboarding: vi.fn(), upsertSocialLink: vi.fn() }));
 vi.mock("@/lib/rpc/user", () => rpc);
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 
@@ -144,14 +144,14 @@ describe("OnboardingForm", () => {
     expect(rpc.completeOnboarding).not.toHaveBeenCalled();
   });
 
-  it("sends nationality GB and continues", async () => {
+  it("sends nationality GB and continues to the social step", async () => {
     rpc.completeOnboarding.mockResolvedValue({ ok: true, data: {} });
     const user = userEvent.setup();
     const onComplete = renderForm();
     await fillAll(user);
     expect(screen.getByTestId("country-selected").textContent).toContain("GB");
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith("completed"));
     expect(rpc.completeOnboarding).toHaveBeenCalledWith(expect.anything(), {
       p_nationality: "GB",
       p_age_group: "30s",
@@ -169,7 +169,7 @@ describe("OnboardingForm", () => {
     const onComplete = renderForm();
     await fillAll(user);
     await user.click(screen.getByRole("button", { name: "Continue" }));
-    await waitFor(() => expect(onComplete).toHaveBeenCalledTimes(1));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith("alreadyOnboarded"));
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
