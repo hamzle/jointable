@@ -6,7 +6,11 @@ import * as React from "react";
 import { Inbox } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { ProfileChip } from "@/components/slot/profile-chip";
 import { TableMeter } from "@/components/slot/table-meter";
+import { TrustBadge } from "@/components/slot/trust-badge";
+import { VenueBadge } from "@/components/slot/venue-badge";
+import { WomenOnlyTag } from "@/components/slot/women-only-tag";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -88,6 +92,23 @@ function Gallery() {
           >
             Add a seat
           </Button>
+        </div>
+      </Section>
+
+      <Section title="Profile and badges">
+        <div data-testid="profile-host" className="flex flex-wrap items-center gap-2">
+          <ProfileChip firstName="Anna" nationality="US" ageGroup="30s" gender="female" verifiedVisits={4} />
+          <TrustBadge kind="account" />
+          <TrustBadge kind="id" />
+        </div>
+        <div data-testid="profile-minimal">
+          <ProfileChip firstName="Min" nationality="KR" ageGroup="50s+" gender="undisclosed" />
+        </div>
+        <div className="flex flex-wrap gap-2" data-testid="tags">
+          <VenueBadge source="partner" />
+          <VenueBadge source="curated" />
+          <VenueBadge source="public" />
+          <WomenOnlyTag />
         </div>
       </Section>
 

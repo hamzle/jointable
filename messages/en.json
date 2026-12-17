@@ -199,5 +199,26 @@
     "needed": "{count, plural, one {# more person confirms this {group, select, dining {table} other {group}}} other {# more people confirm this {group, select, dining {table} other {group}}}}",
     "confirmed": "{left, plural, =0 {Confirmed, no seats left} one {Confirmed, # seat left} other {Confirmed, # seats left}}",
     "ariaNeeded": "{count, plural, one {# more person} other {# more people}} needed to confirm."
+  },
+  "profile": {
+    "fallbackName": "Traveler",
+    "verifiedVisits": "{count, plural, one {# verified visit} other {# verified visits}}"
+  },
+  "badges": {
+    "womenOnly": "Women only",
+    "venue": {
+      "partner": "JoinTable partner",
+      "curated": "Checked with the venue"
+    },
+    "trust": {
+      "account": {
+        "label": "Account verified",
+        "explain": "We confirmed this person owns the account. It doesn't guarantee safety."
+      },
+      "id": {
+        "label": "ID verified",
+        "explain": "A verification provider confirmed this person's identity. It doesn't guarantee safety."
+      }
+    }
   }
 }

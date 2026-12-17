@@ -199,5 +199,26 @@
     "needed": "{count}명이 더 오면 확정돼요",
     "confirmed": "{left, plural, =0 {확정됨, 남은 자리가 없어요} other {확정됨, {left}자리 남았어요}}",
     "ariaNeeded": "확정까지 {count}명 더 필요해요."
+  },
+  "profile": {
+    "fallbackName": "여행자",
+    "verifiedVisits": "방문 인증 {count}회"
+  },
+  "badges": {
+    "womenOnly": "여성 전용",
+    "venue": {
+      "partner": "JoinTable 제휴",
+      "curated": "점포에 확인한 장소"
+    },
+    "trust": {
+      "account": {
+        "label": "계정 인증",
+        "explain": "계정이 본인 소유임을 확인했어요. 안전을 보장하는 것은 아니에요."
+      },
+      "id": {
+        "label": "본인 인증",
+        "explain": "본인 인증 업체를 통해 본인임을 확인했어요. 안전을 보장하는 것은 아니에요."
+      }
+    }
   }
 }
