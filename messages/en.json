@@ -220,5 +220,13 @@
         "explain": "A verification provider confirmed this person's identity. It doesn't guarantee safety."
       }
     }
+  },
+  "slotCard": {
+    "today": "Today",
+    "tomorrow": "Tomorrow",
+    "walk": "{venue}, {minutes} min walk from your hotel",
+    "inArea": "{venue}, {area}",
+    "meetingPoint": "{venue}, meet at {point}",
+    "venueUnavailable": "Venue details aren't available right now"
   }
 }

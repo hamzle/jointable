@@ -28,5 +28,5 @@ test("trust badge opens the explanation sheet and passes axe", async ({ page }) 
 });
 
 test("public venues get no badge", async ({ page }) => {
-  await expect(page.getByTestId("tags").locator('[data-slot="venue-badge"]')).toHaveCount(2);
+  await expect(page.getByTestId("badge-tags").locator('[data-slot="venue-badge"]')).toHaveCount(2);
 });

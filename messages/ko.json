@@ -220,5 +220,13 @@
         "explain": "본인 인증 업체를 통해 본인임을 확인했어요. 안전을 보장하는 것은 아니에요."
       }
     }
+  },
+  "slotCard": {
+    "today": "오늘",
+    "tomorrow": "내일",
+    "walk": "{venue}, 숙소에서 걸어서 {minutes}분",
+    "inArea": "{venue}, {area}",
+    "meetingPoint": "{venue}, {point}에서 만나요",
+    "venueUnavailable": "지금은 장소 정보를 볼 수 없어요"
   }
 }

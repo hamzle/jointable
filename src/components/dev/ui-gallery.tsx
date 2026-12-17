@@ -7,6 +7,7 @@ import { Inbox } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { ProfileChip } from "@/components/slot/profile-chip";
+import { SlotCard, type SlotCardData } from "@/components/slot/slot-card";
 import { TableMeter } from "@/components/slot/table-meter";
 import { TrustBadge } from "@/components/slot/trust-badge";
 import { VenueBadge } from "@/components/slot/venue-badge";
@@ -30,6 +31,28 @@ function Section({ title, children }: { title: string; children: React.ReactNode
     </section>
   );
 }
+
+// 갤러리용 고정 시각: 2026-12-20(토) 18:30 서울, 기준 시각은 같은 날 12:00 서울
+const CARD_NOW = new Date("2026-12-20T03:00:00Z");
+const SAMPLE_CARD: SlotCardData = {
+  id: "00000000-0000-4000-c000-00000000d001",
+  startTime: "2026-12-20T09:30:00Z",
+  status: "open",
+  title: "Samgyeopsal night in Yeonnam with locals and travelers who love grilled pork",
+  group: "dining",
+  venue: { name: "Jeon's Grill", areaLabel: "Hongdae / Yeonnam" },
+  venueSource: "partner",
+  walkMinutes: 7,
+  meetingPoint: null,
+  joined: 3,
+  min: 4,
+  max: 6,
+  participants: [{ initial: "Anna", isHost: true }, { initial: "Minho" }, { initial: "Jules" }],
+  host: { firstName: "Anna", nationality: "US", ageGroup: "30s", gender: "female", snsVerified: true },
+  womenOnly: true,
+  benefit: "Free side dish",
+  mainLanguage: "EN",
+};
 
 function Gallery() {
   const t = useTranslations();
@@ -95,6 +118,55 @@ function Gallery() {
         </div>
       </Section>
 
+      <Section title="SlotCard">
+        <div data-testid="card-hotel">
+          <SlotCard
+            slot={SAMPLE_CARD}
+            now={CARD_NOW}
+            action={
+              <Button variant="secondary" className="w-full" offlineSafe onClick={() => toast.show({ message: "Join tapped" })}>
+                Join this table
+              </Button>
+            }
+          />
+        </div>
+        <div data-testid="card-area">
+          <SlotCard
+            slot={{
+              ...SAMPLE_CARD,
+              id: "00000000-0000-4000-c000-00000000d002",
+              startTime: "2026-12-21T11:00:00Z",
+              status: "confirmed",
+              title: "Chimaek after work",
+              walkMinutes: null,
+              womenOnly: false,
+              benefit: null,
+              joined: 4,
+              venueSource: "curated",
+              host: { firstName: "Min", nationality: "KR", ageGroup: "20s", gender: "male", verifiedVisits: 4 },
+            }}
+            now={CARD_NOW}
+          />
+        </div>
+        <div data-testid="card-flagged">
+          <SlotCard
+            slot={{
+              ...SAMPLE_CARD,
+              id: "00000000-0000-4000-c000-00000000d003",
+              startTime: "2026-12-23T10:00:00Z",
+              status: "full",
+              title: "Late dinner",
+              venue: null,
+              walkMinutes: null,
+              joined: 6,
+              womenOnly: false,
+              mainLanguage: null,
+            }}
+            now={CARD_NOW}
+          />
+        </div>
+      </Section>
+
       <Section title="Profile and badges">
         <div data-testid="profile-host" className="flex flex-wrap items-center gap-2">
           <ProfileChip firstName="Anna" nationality="US" ageGroup="30s" gender="female" verifiedVisits={4} />
@@ -104,7 +176,7 @@ function Gallery() {
         <div data-testid="profile-minimal">
           <ProfileChip firstName="Min" nationality="KR" ageGroup="50s+" gender="undisclosed" />
         </div>
-        <div className="flex flex-wrap gap-2" data-testid="tags">
+        <div className="flex flex-wrap gap-2" data-testid="badge-tags">
           <VenueBadge source="partner" />
           <VenueBadge source="curated" />
           <VenueBadge source="public" />

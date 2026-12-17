@@ -20,7 +20,9 @@ async function smallTouchTargets(page: Page, scope = "body") {
     return [...root.querySelectorAll<HTMLElement>(selector)]
       .filter((el) => el.offsetParent !== null || getComputedStyle(el).position === "fixed")
       .map((el) => {
-        const { width, height } = el.getBoundingClientRect();
+        // 카드 링크는 ::after로 카드 전체를 덮으므로 카드 크기가 터치 영역이다
+        const target = el.matches("[data-card-link]") ? (el.closest("article") ?? el) : el;
+        const { width, height } = target.getBoundingClientRect();
         return { name: el.getAttribute("aria-label") ?? el.textContent?.trim() ?? el.tagName, width, height };
       })
       .filter(({ width, height }) => width < min || height < min);
