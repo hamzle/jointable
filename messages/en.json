@@ -193,5 +193,11 @@
     "errors": {
       "platform": "Choose a platform."
     }
+  },
+  "tableMeter": {
+    "taken": "{joined} of {max} seats taken",
+    "needed": "{count, plural, one {# more person confirms this {group, select, dining {table} other {group}}} other {# more people confirm this {group, select, dining {table} other {group}}}}",
+    "confirmed": "{left, plural, =0 {Confirmed, no seats left} one {Confirmed, # seat left} other {Confirmed, # seats left}}",
+    "ariaNeeded": "{count, plural, one {# more person} other {# more people}} needed to confirm."
   }
 }

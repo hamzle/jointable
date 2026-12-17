@@ -193,5 +193,11 @@
     "errors": {
       "platform": "플랫폼을 골라 주세요."
     }
+  },
+  "tableMeter": {
+    "taken": "{max}자리 중 {joined}자리가 찼어요",
+    "needed": "{count}명이 더 오면 확정돼요",
+    "confirmed": "{left, plural, =0 {확정됨, 남은 자리가 없어요} other {확정됨, {left}자리 남았어요}}",
+    "ariaNeeded": "확정까지 {count}명 더 필요해요."
   }
 }

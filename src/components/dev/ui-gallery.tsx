@@ -6,6 +6,7 @@ import * as React from "react";
 import { Inbox } from "lucide-react";
 import { useTranslations } from "next-intl";
 
+import { TableMeter } from "@/components/slot/table-meter";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -33,6 +34,7 @@ function Gallery() {
   const [sheetOpen, setSheetOpen] = React.useState(false);
   const [chips, setChips] = React.useState<string[]>(["tonight"]);
   const [screen, setScreen] = React.useState<ScreenStatus>("ready");
+  const [liveJoined, setLiveJoined] = React.useState(3);
 
   return (
     <main className="px-4 pb-32">
@@ -56,6 +58,37 @@ function Gallery() {
         <Button variant="destructive">Leave this table</Button>
         <Button pending>Host a table</Button>
         <Button disabled>Table is full</Button>
+      </Section>
+
+      <Section title="TableMeter">
+        <div data-testid="meter-open">
+          <TableMeter
+            joined={3}
+            min={4}
+            max={6}
+            participants={[{ initial: "Anna", isHost: true }, { initial: "Minho" }, { initial: "Jules" }]}
+          />
+        </div>
+        <div data-testid="meter-confirmed">
+          <TableMeter joined={4} min={4} max={6} participants={[{ initial: "A", isHost: true }, { initial: "M" }]} />
+        </div>
+        <div data-testid="meter-detail">
+          <TableMeter joined={2} min={3} max={6} group="tour" size="detail" participants={[{ initial: "S", isHost: true }]} />
+        </div>
+        <div data-testid="meter-wide">
+          <TableMeter joined={9} min={4} max={20} />
+        </div>
+        <div data-testid="meter-live" className="flex flex-col gap-2">
+          <TableMeter joined={liveJoined} min={4} max={6} />
+          <Button
+            variant="secondary"
+            size="sm"
+            offlineSafe
+            onClick={() => setLiveJoined((n) => (n >= 6 ? 1 : n + 1))}
+          >
+            Add a seat
+          </Button>
+        </div>
       </Section>
 
       <Section title="StatusPill">

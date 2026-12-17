@@ -170,6 +170,8 @@
   --animate-sheet-out: jt-sheet-out var(--jt-dur-base) var(--jt-ease);
   --animate-fade-in: jt-fade-in var(--jt-dur-base) var(--jt-ease);
   --animate-fade-out: jt-fade-out var(--jt-dur-base) var(--jt-ease);
+  /* 자리 채워짐(05 5절): 새 접시가 0.85 → 1 */
+  --animate-plate-in: jt-plate-in var(--jt-dur-base) var(--jt-ease);
 }
 
 @layer base {
@@ -214,5 +216,10 @@
 @keyframes jt-fade-out {
   to {
     opacity: 0;
+  }
+}
+@keyframes jt-plate-in {
+  from {
+    transform: scale(0.85);
   }
 }
