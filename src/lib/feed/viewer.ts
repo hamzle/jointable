@@ -1,0 +1,41 @@
+import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
+
+import type { Booking, FeedViewer } from "@/lib/slot/card-action";
+import type { Database } from "@/types/database";
+
+/**
+ * 카드 버튼 판단에 쓰는 내 정보(04 S2): 본인 users 행의 성별, 본인 participants 중 활성(joined/checked_in) 일정.
+ * 둘 다 RLS가 본인 행만 보여 준다. 읽기에 실패해도 피드는 보여 주고 판단은 서버(RPC)에 맡긴다.
+ */
+export async function loadFeedViewer(db: SupabaseClient<Database>, now: Date): Promise<FeedViewer> {
+  const { data: claims } = await db.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return { kind: "signedOut" };
+
+  const [profileRes, bookingsRes] = await Promise.all([
+    db.from("users").select("gender").eq("id", userId).maybeSingle(),
+    db
+      .from("participants")
+      .select("slot_id, role, slots(title, start_time, end_time)")
+      .eq("user_id", userId)
+      .in("status", ["joined", "checked_in"]),
+  ]);
+  if (profileRes.error) console.error("[feed] viewer profile lookup failed", profileRes.error.code);
+  if (bookingsRes.error) console.error("[feed] viewer bookings lookup failed", bookingsRes.error.code);
+
+  const bookings: Booking[] = (bookingsRes.data ?? []).flatMap((row) =>
+    row.slots && Date.parse(row.slots.end_time) > now.getTime()
+      ? [
+          {
+            slotId: row.slot_id,
+            title: row.slots.title,
+            startTime: row.slots.start_time,
+            endTime: row.slots.end_time,
+            role: row.role,
+          },
+        ]
+      : [],
+  );
+  return { kind: "signedIn", gender: profileRes.data?.gender ?? null, bookings };
+}

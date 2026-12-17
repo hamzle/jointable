@@ -6,10 +6,12 @@ import * as React from "react";
 import { z } from "zod";
 
 import { SlotCard, type SlotCardData } from "@/components/slot/slot-card";
+import { CardActionButton } from "@/components/slot/card-action-button";
 import { meterText } from "@/components/slot/table-meter";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { sortFeed } from "@/lib/feed/sort";
 import { useRouter } from "@/lib/i18n/navigation";
+import type { FeedViewer } from "@/lib/slot/card-action";
 import { meterState } from "@/lib/slot/meter";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
@@ -39,7 +41,15 @@ function sameOrder(a: readonly SlotCardData[], b: readonly SlotCardData[]) {
   return a.length === b.length && a.every((slot, index) => slot.id === b[index]?.id);
 }
 
-export function LiveFeed({ slots: initial, now }: { slots: SlotCardData[]; now: string }) {
+export function LiveFeed({
+  slots: initial,
+  now,
+  viewer,
+}: {
+  slots: SlotCardData[];
+  now: string;
+  viewer: FeedViewer;
+}) {
   const t = useTranslations("feed.live");
   const tMeter = useTranslations("tableMeter");
   const router = useRouter();
@@ -168,7 +178,7 @@ export function LiveFeed({ slots: initial, now }: { slots: SlotCardData[]; now: 
       <ul ref={listRef} tabIndex={-1} className="flex scroll-mt-4 flex-col gap-3 outline-none" data-testid="feed-list">
         {slots.map((slot) => (
           <li key={slot.id}>
-            <SlotCard slot={slot} now={nowDate} />
+            <SlotCard slot={slot} now={nowDate} action={<CardActionButton slot={slot} group={slot.group} viewer={viewer} />} />
           </li>
         ))}
       </ul>

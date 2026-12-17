@@ -257,6 +257,24 @@
     "walk": "{venue}, 숙소에서 걸어서 {minutes}분",
     "inArea": "{venue}, {area}",
     "meetingPoint": "{venue}, {point}에서 만나요",
-    "venueUnavailable": "지금은 장소 정보를 볼 수 없어요"
+    "venueUnavailable": "지금은 장소 정보를 볼 수 없어요",
+    "action": {
+      "join": "{group, select, dining {이 테이블에 참여하기} other {이 그룹에 참여하기}}",
+      "swap": "교체하고 참여하기",
+      "swapReason": "시간이 겹치는 일정이 있어요: “{title}”",
+      "full": "{group, select, dining {자리가 다 찬 테이블} other {자리가 다 찬 그룹}}",
+      "fullReason": "모든 자리가 찼어요.",
+      "womenOnly": "{group, select, dining {여성 전용 테이블} other {여성 전용 그룹}}",
+      "womenOnlyReason": "여성 전용 {group, select, dining {테이블} other {그룹}}은 성별을 여성으로 선택한 사람만 참여할 수 있어요.",
+      "joined": "참여 중",
+      "joinedReason": "이 {group, select, dining {테이블} other {그룹}}에 참여했어요.",
+      "hostingReason": "이 {group, select, dining {테이블} other {그룹}}의 호스트예요."
+    }
+  },
+  "swap": {
+    "title": "이 {group, select, dining {테이블로} other {그룹으로}} 바꿀까요?",
+    "booked": "이미 {window}에 예약이 있어요:",
+    "body": "바꾸면 그 {group, select, dining {테이블} other {그룹}}에서 나가고 이 {group, select, dining {테이블} other {그룹}}에 참여해요.",
+    "keep": "지금 {group, select, dining {테이블} other {그룹}} 유지하기"
   }
 }

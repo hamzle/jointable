@@ -17,6 +17,10 @@ vi.mock("@/lib/i18n/navigation", () => ({
   ),
 }));
 
+vi.mock("@/components/shell/sign-in-prompt", () => ({ useSignInPrompt: () => ({ open: vi.fn() }) }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
+vi.mock("@/lib/slot/actions", () => ({ joinSlotAction: vi.fn() }));
+
 // Realtime 채널 대역: on()으로 받은 콜백과 subscribe() 상태 콜백을 테스트에서 직접 부른다
 const rt = vi.hoisted(() => ({
   onArgs: [] as unknown[][],
@@ -78,7 +82,7 @@ function renderFeed(slots = INITIAL) {
   return render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
       <OnlineStatusProvider>
-        <LiveFeed slots={slots} now={NOW} />
+        <LiveFeed slots={slots} now={NOW} viewer={{ kind: "signedOut" }} />
       </OnlineStatusProvider>
     </NextIntlClientProvider>,
   );
@@ -170,7 +174,7 @@ describe("LiveFeed realtime", () => {
     view.rerender(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
         <OnlineStatusProvider>
-          <LiveFeed slots={[slot(ID_B, "Table B", 5), slot(ID_A, "Table A", 3)]} now={NOW} />
+          <LiveFeed slots={[slot(ID_B, "Table B", 5), slot(ID_A, "Table A", 3)]} now={NOW} viewer={{ kind: "signedOut" }} />
         </OnlineStatusProvider>
       </NextIntlClientProvider>,
     );

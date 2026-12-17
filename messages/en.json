@@ -257,6 +257,24 @@
     "walk": "{venue}, {minutes} min walk from your hotel",
     "inArea": "{venue}, {area}",
     "meetingPoint": "{venue}, meet at {point}",
-    "venueUnavailable": "Venue details aren't available right now"
+    "venueUnavailable": "Venue details aren't available right now",
+    "action": {
+      "join": "{group, select, dining {Join this table} other {Join this group}}",
+      "swap": "Swap and join",
+      "swapReason": "Overlaps with “{title}”, which you've joined.",
+      "full": "{group, select, dining {Table is full} other {Group is full}}",
+      "fullReason": "All seats are taken.",
+      "womenOnly": "{group, select, dining {Women-only table} other {Women-only group}}",
+      "womenOnlyReason": "Women-only {group, select, dining {tables} other {groups}} are open to people who chose Female.",
+      "joined": "You're in",
+      "joinedReason": "You've joined this {group, select, dining {table} other {group}}.",
+      "hostingReason": "You're hosting this {group, select, dining {table} other {group}}."
+    }
+  },
+  "swap": {
+    "title": "Swap to this {group, select, dining {table} other {group}}?",
+    "booked": "You're already booked {window}:",
+    "body": "If you swap, you'll leave that {group, select, dining {table} other {group}} and join this one.",
+    "keep": "Keep my {group, select, dining {table} other {group}}"
   }
 }

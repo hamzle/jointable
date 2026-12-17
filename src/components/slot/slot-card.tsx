@@ -22,6 +22,8 @@ import { WomenOnlyTag } from "./women-only-tag";
 export type SlotCardData = {
   id: string;
   startTime: string;
+  /** 종료 시각. 있으면 내 일정과의 겹침을 미리 감지한다(카드 행동 버튼) */
+  endTime?: string;
   status: string;
   title: string;
   /** 활동 그룹(activity_categories.group_code) */

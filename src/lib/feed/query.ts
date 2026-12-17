@@ -125,7 +125,7 @@ export async function loadFeed(
   let query = db
     .from("slots")
     .select(
-      "id, start_time, status, title, venue_source, meeting_point_text, joined_count, min_participants, max_participants, women_only, main_language, category_code, venue_id, activity_categories!inner(group_code), venues(name_ko, name_en, area_code, areas(label_ko, label_en))",
+      "id, start_time, end_time, status, title, venue_source, meeting_point_text, joined_count, min_participants, max_participants, women_only, main_language, category_code, venue_id, activity_categories!inner(group_code), venues(name_ko, name_en, area_code, areas(label_ko, label_en))",
     )
     .in("status", LIVE_STATUSES)
     .gt("start_time", now.toISOString())
@@ -184,6 +184,7 @@ export async function loadFeed(
     return {
       id: row.id,
       startTime: row.start_time,
+      endTime: row.end_time,
       status: row.status,
       title: row.title,
       group: row.activity_categories.group_code,

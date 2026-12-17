@@ -161,6 +161,12 @@
   - 구독이 끊겼다 다시 붙거나(`SUBSCRIBED` 재수신) 브라우저가 다시 온라인이 되면 서버 컴포넌트를 다시 조회한다.
   - 참가자 이니셜은 실시간으로 늘지 않는다(`participants`를 구독하지 않으므로). 새 접시는 이니셜 없이 채워지고 다음 조회 때 맞춰진다.
   - 취소·완료로 바뀐 모임은 RLS상 참가자에게만 변경이 전달된다. 그 밖의 사용자는 다음 조회 때 목록에서 빠진다.
+- 구현 메모(JT-206)
+  - 버튼 판단은 `src/lib/slot/card-action.ts`의 `cardAction()`. 우선순위: 이미 참여 → 마감 → Women only 비대상 → 내 일정과 겹침 → 비로그인 → 참여 가능.
+  - 로그인 사용자는 본인 `users.gender`와 본인 `participants`(joined/checked_in, 종료 전) + 슬롯 시간으로 미리 판단한다. 겹침은 `[start, end)` 기준(DB `tstzrange &&`와 같다).
+  - 성별을 아직 입력하지 않았으면(온보딩 전) Women only로 막지 않고 서버(`PROFILE_INCOMPLETE`)에 맡긴다. nonbinary·undisclosed는 서버 규칙대로 비대상이다(정책 미결정, CLAUDE.md 14절).
+  - 비활성 버튼은 `aria-disabled`로 포커스를 유지하고, 사유 한 줄을 `aria-describedby`로 연결한다. 호스트면 "You're hosting this table."
+  - "Join this table"은 Server Action(`joinSlotAction`, `p_swap=false`)으로 부른다. 성공하면 피드를 다시 조회하고, `TIME_CONFLICT`면 교체 대화상자를 연다. 교체 실행은 JT-209, 첫 참여 안내·성공 토스트는 JT-208.
 
 ### S3. 모임 상세 (`/slots/[id]`)
 
