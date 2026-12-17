@@ -395,6 +395,7 @@
 | START_TOO_FAR | You can host up to {days} days ahead. | 최대 {days}일 뒤까지 열 수 있어요. |
 | VENUE_APPROVAL_REQUIRED | (장소 요청 화면으로 이동) | (장소 요청 화면으로 이동) |
 | APPROVAL_OUT_OF_RANGE | This place was confirmed for {window}, up to {n} people. Adjust your table to fit. | 이 장소는 {window}에 최대 {n}명까지 확인됐어요. 모임을 이에 맞춰 주세요. |
+| APPROVAL_OUT_OF_RANGE (점포 상시 허용, 시간대 없음) | This place takes groups of up to {n} people. Adjust your table to fit. | 이 장소는 최대 {n}명까지 받을 수 있어요. 모임을 이에 맞춰 주세요. |
 | NON_PARTNER_NOT_ALLOWED | This type of table needs a partner place for now. | 이 종류의 모임은 지금은 제휴 장소에서만 열 수 있어요. |
 | REQUEST_TOO_SOON | Place requests need at least {hours} hours' notice. | 장소 요청은 최소 {hours}시간 전까지 해야 해요. |
 | TOO_MANY_REQUESTS | You already have 2 open requests. Finish or cancel one first. | 진행 중인 요청이 2건 있어요. 하나를 마무리하거나 취소해 주세요. |

@@ -1,0 +1,40 @@
+// RPC별 성공 응답 (docs/02-rpc-contract.md 5절). 알 수 없는 필드는 무시한다.
+// uuid는 z.guid()로 검사한다: Postgres uuid 타입은 RFC 변형 비트를 따지지 않는다.
+import { z } from "zod";
+
+export const emptyOk = z.looseObject({}).transform(() => ({}));
+
+export const createSlotOk = z.object({ slot_id: z.guid() });
+export const joinSlotOk = z.object({ slot_id: z.guid(), swapped: z.boolean() });
+export const leaveSlotOk = z.object({
+  late_cancel: z.boolean().optional(),
+  slot_cancelled: z.literal(true).optional(),
+});
+export const issueCheckinCodeOk = z.object({ code: z.string().regex(/^\d{6}$/) });
+export const checkedInOk = z.object({ checked_in_count: z.number().int().nonnegative() });
+export const requestVenueSlotOk = z.object({ request_id: z.guid() });
+
+export const slotSocialLinks = z.array(
+  z.object({
+    out_user_id: z.guid(),
+    out_role: z.enum(["host", "guest"]),
+    out_platform: z.enum(["instagram", "facebook", "x", "threads", "tiktok", "line", "kakaotalk", "wechat"]),
+    out_handle: z.string(),
+    out_verification: z.enum(["unverified", "verified_oauth", "verified_manual"]),
+  }),
+);
+export type SlotSocialLink = z.infer<typeof slotSocialLinks>[number];
+
+// 오류 응답의 부가 필드 (docs/02 4절). 문구 변수에 쓴다.
+export const errorDetails = {
+  START_TOO_SOON: z.object({ min_lead_hours: z.number().positive() }),
+  REQUEST_TOO_SOON: z.object({ min_lead_hours: z.number().positive() }),
+  START_TOO_FAR: z.object({ max_lead_hours: z.number().positive() }),
+  END_TOO_LATE: z.object({ latest_end_local: z.string().regex(/^\d{2}:\d{2}$/) }),
+  APPROVAL_OUT_OF_RANGE: z.object({
+    party_max: z.number().int().positive(),
+    approved_start: z.iso.datetime({ offset: true }).optional(),
+    approved_end: z.iso.datetime({ offset: true }).optional(),
+  }),
+  TIME_CONFLICT: z.object({ conflict_slot_id: z.guid().optional() }),
+};

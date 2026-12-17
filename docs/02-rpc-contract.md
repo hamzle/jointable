@@ -16,6 +16,7 @@ const { data, error } = await supabase.rpc('join_slot', {
 ```
 
 - 인자 이름은 SQL 그대로 `p_` 접두사를 쓴다. 생략 가능한 인자는 아래 표의 기본값을 따른다.
+- 앱 코드는 `supabase.rpc`를 직접 부르지 않고 `src/lib/rpc/`의 래퍼(`user.ts`, 서버 전용은 `server.ts`)를 쓴다. 래퍼는 `{ ok: true, data }` 또는 `{ ok: false, kind: 'business' | 'unknown_code' | 'system' }`를 돌려주고, 사용자 문구는 `rpcErrorMessage()`가 정한다.
 - **업무 오류와 시스템 오류를 구분한다.**
   - **업무 오류:** `error`는 `null`이고 `data`가 `{ ok: false, code: '...' }`. 4절의 코드를 사용자 문구로 매핑한다.
   - **시스템 오류:** `error`가 채워진다(권한 없음, 잘못된 UUID, CHECK/NOT NULL 위반, 서버 장애 등). 사용자에게는 기본 오류 문구를 보여주고 상세는 서버 로그에만 남긴다. DB 에러 문구를 그대로 노출하지 않는다.
@@ -373,9 +374,9 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `WOMEN_ONLY_HOST_REQUIRED` | `create_slot` | 여성 호스트만 개설 가능 | | 토글 해제 안내 |
 | `START_TOO_SOON` | `create_slot` | 시작이 너무 빠름 | `min_lead_hours` | 시간 재선택 (최소 여유 시간 표시) |
 | `START_TOO_FAR` | `create_slot` `request_venue_slot` | 너무 먼 미래 | `max_lead_hours` | 시간 재선택 (최대 일수 표시) |
-| `END_TOO_LATE` | `create_slot` | 종료 상한 초과 | | 시간 재선택 (`latest_end_local` 표시) |
+| `END_TOO_LATE` | `create_slot` | 종료 상한 초과 | `latest_end_local` | 시간 재선택 (`latest_end_local` 표시) |
 | `VENUE_APPROVAL_REQUIRED` | `create_slot` | 비제휴 장소인데 승인된 요청도 점포의 상시 허용도 없음 | | 장소 요청 화면으로 안내 |
-| `APPROVAL_OUT_OF_RANGE` | `create_slot` | 승인된 시간대·최대 인원을 벗어남 | | 승인 범위를 안내하고 수정 |
+| `APPROVAL_OUT_OF_RANGE` | `create_slot` | 승인된 시간대·최대 인원을 벗어남 | `party_max`, 승인 요청이 있으면 `approved_start` `approved_end`(상시 허용은 `party_max`만) | 승인 범위를 안내하고 수정 |
 | `VENUE_BUSY` | `create_slot` | 장소 수용량 초과 | | 시간·장소 재선택 |
 | `TIME_CONFLICT` | `create_slot` `join_slot` | 내 일정과 시간 겹침 | `conflict_slot_id` (`join_slot`, 교체 전) | 교체 확인 대화상자 / 시간 재선택 |
 | `MULTIPLE_CONFLICTS` | `join_slot` | 겹치는 일정이 2개 이상 | | 먼저 일정을 정리하도록 안내 |
