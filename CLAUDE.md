@@ -48,7 +48,7 @@ pnpm gen:types           # supabase gen types typescript → types/database.ts
 
 ```
 src/
-  app/                    # 라우트 (/, /slots/[id], /slots/new, /my, /me/trust, /notifications, /admin)
+  app/[locale]/           # 라우트 (/, /slots/[id], /slots/new, /my, /me/trust, /notifications, /admin). 주소에는 로케일이 붙지 않는다
   components/             # UI 컴포넌트 (SlotCard, TrustBadge, BottomSheet ...)
   lib/
     supabase/             # client.ts(브라우저) server.ts(서버) admin.ts(service role, server-only)
@@ -137,6 +137,7 @@ docs/                     # 설계 문서 (아래 참조)
 ## 10. 프런트엔드 규칙
 
 - 모든 사용자 문구는 `messages/*.json`의 키로 관리한다. **하드코딩 금지.** 새 키는 `en`과 `ko`를 함께 추가한다.
+- 다국어 라우팅: `localePrefix: "never"`(`src/lib/i18n/routing.ts`). `src/proxy.ts`가 쿠키(`NEXT_LOCALE`) → Accept-Language 순으로 언어를 정해 `/[locale]/...`로 rewrite한다. 새 page·layout은 `params.locale`로 `setRequestLocale`을 먼저 호출한다(정적 렌더 유지). 링크·이동은 `@/lib/i18n/navigation`을 쓴다. ja·zh에 없는 키는 en으로 대체된다.
 - 상태별 화면(로딩, 빈 목록, 오류, 마감, 비로그인)을 반드시 구현한다.
 - **디자인 토큰만 사용한다.** 색, radius, 그림자, 서체 값을 코드에 직접 쓰지 않고 `docs/05-design-tokens.md`의 CSS 변수를 Tailwind에 연결해 쓴다. shadcn/ui 기본 색 그대로 사용 금지.
 - 모바일 우선: 터치 영역 44px 이상, 바텀시트 중심, 한 손 조작.

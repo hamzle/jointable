@@ -16,5 +16,14 @@
     "rpc": {
       "DEFAULT": "Something went wrong. Try again in a moment."
     }
+  },
+  "localeSwitcher": {
+    "label": "Language",
+    "names": {
+      "en": "English",
+      "ko": "한국어",
+      "ja": "日本語",
+      "zh": "中文"
+    }
   }
 }

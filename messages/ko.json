@@ -16,5 +16,14 @@
     "rpc": {
       "DEFAULT": "문제가 생겼어요. 잠시 후 다시 시도해 주세요."
     }
+  },
+  "localeSwitcher": {
+    "label": "언어",
+    "names": {
+      "en": "English",
+      "ko": "한국어",
+      "ja": "日本語",
+      "zh": "中文"
+    }
   }
 }

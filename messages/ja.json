@@ -1,0 +1,11 @@
+{
+  "localeSwitcher": {
+    "label": "言語",
+    "names": {
+      "en": "English",
+      "ko": "한국어",
+      "ja": "日本語",
+      "zh": "中文"
+    }
+  }
+}
