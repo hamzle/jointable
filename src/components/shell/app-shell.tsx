@@ -2,6 +2,7 @@
 
 import * as React from "react";
 
+import { JoinFlowProvider } from "@/components/slot/join-flow";
 import { ToastProvider } from "@/components/ui/toast";
 import { GlobalBanners } from "./global-banners";
 import { OnlineStatusProvider } from "./online-status";
@@ -21,12 +22,14 @@ export function AppShell({ header, children }: { header: React.ReactNode; childr
     <OnlineStatusProvider>
       <ToastProvider>
         <SignInPromptProvider>
-          <div data-slot="app-column" data-hydrated={hydrated || undefined} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-bg">
-            <GlobalBanners />
-            {header}
-            <div className="flex-1 pb-[calc(var(--jt-tabbar-height)+env(safe-area-inset-bottom))]">{children}</div>
-            <TabBar />
-          </div>
+          <JoinFlowProvider>
+            <div data-slot="app-column" data-hydrated={hydrated || undefined} className="mx-auto flex min-h-dvh w-full max-w-md flex-col bg-bg">
+              <GlobalBanners />
+              {header}
+              <div className="flex-1 pb-[calc(var(--jt-tabbar-height)+env(safe-area-inset-bottom))]">{children}</div>
+              <TabBar />
+            </div>
+          </JoinFlowProvider>
         </SignInPromptProvider>
       </ToastProvider>
     </OnlineStatusProvider>

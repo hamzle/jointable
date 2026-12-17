@@ -25,7 +25,7 @@ async function openSignIn(page: Page) {
   await expect(page.getByRole("dialog", { name: "Sign in to continue" })).toBeVisible();
 }
 
-/** 참여 버튼(JT-206)이 생기기 전까지는 버튼이 쓰는 것과 같은 의도 쿠키를 직접 넣는다. */
+/** 버튼이 쓰는 것과 같은 의도 쿠키를 직접 넣는다(로그인 시트 열기와 분리해 검증). */
 async function setJoinIntent(context: BrowserContext, baseURL: string, slotId: string) {
   await context.addCookies([
     { name: "jt_intent", value: encodeURIComponent(JSON.stringify({ kind: "join", slotId })), url: baseURL },
@@ -42,6 +42,14 @@ async function signInWithEmail(page: Page, email: string) {
   await expect(page.getByRole("dialog", { name: "Enter your code" })).toBeVisible();
   await dialog.getByLabel("Code").fill(await latestOtp(email, sentAt));
   await dialog.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** 참여 기록이 없는 사용자는 재개된 참여도 첫 참여 안내를 거친다(JT-208) */
+async function confirmFirstJoin(page: Page, slotId: string, userId: string) {
+  const safety = page.getByRole("dialog", { name: "Before your first table" });
+  await expect(safety).toBeVisible();
+  expect(await participantRows(slotId, userId)).toEqual([]);
+  await safety.getByRole("button", { name: "Got it, join this table" }).click();
 }
 
 async function intentCookie(context: BrowserContext) {
@@ -73,6 +81,9 @@ test("signed-out join: after sign-in join_slot runs once and shows the result", 
     await openSignIn(page);
     await setJoinIntent(context, baseURL!, slotId);
     await signInWithEmail(page, guest.email);
+    await confirmFirstJoin(page, slotId, guest.id);
+    // 의도는 안내를 띄우기 전에 이미 소비됐다
+    expect(await intentCookie(context)).toBeUndefined();
 
     await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -100,6 +111,7 @@ test("table filled up in the meantime: SLOT_FULL message and no retry", async ({
     await openSignIn(page);
     await setJoinIntent(context, baseURL!, slotId);
     await signInWithEmail(page, guest.email);
+    await confirmFirstJoin(page, slotId, guest.id);
 
     await expect(page.getByRole("status").filter({ hasText: "This table just filled up. Try another one." })).toBeVisible();
     expect(await participantRows(slotId, guest.id)).toEqual([]);
@@ -156,6 +168,9 @@ test("new user completes onboarding, skips social, then the kept intent runs", a
     await expect(social).toBeVisible();
     await social.getByRole("button", { name: "Skip for now" }).click();
 
+    const safety = page.getByRole("dialog", { name: "Before your first table" });
+    await expect(safety).toBeVisible();
+    await safety.getByRole("button", { name: "Got it, join this table" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
     await expect(page.getByRole("dialog")).toHaveCount(0);
     const { adminClient } = await import("./support/supabase");

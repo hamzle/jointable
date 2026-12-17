@@ -108,7 +108,6 @@
     "changeEmail": "Use a different email",
     "onboardingTitle": "Tell us a little about you",
     "continuing": "Signing you in",
-    "joined": "{group, select, dining {Joined this table} other {Joined this group}}",
     "errors": {
       "invalidEmail": "Enter a valid email address.",
       "invalidCode": "That code didn't work. Check the latest email and try again.",
@@ -310,5 +309,16 @@
     "error": "We couldn't load this {group, select, dining {table} other {group}}.",
     "cancelled": "This {group, select, dining {table} other {group}} was cancelled.",
     "ended": "This {group, select, dining {table} other {group}} has ended."
+  },
+  "join": {
+    "joined": "{group, select, dining {Joined this table} other {Joined this group}}",
+    "safety": {
+      "title": "Before your first {group, select, dining {table} other {group}}",
+      "publicVenue": "Meet at the public venue shown here.",
+      "tellFriend": "Tell a friend where you're going.",
+      "freeCancel": "You can cancel free until {deadline}.",
+      "confirm": "Got it, join this {group, select, dining {table} other {group}}",
+      "notNow": "Not now"
+    }
   }
 }

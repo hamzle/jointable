@@ -1,15 +1,16 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import * as React from "react";
 
 import { useSignInPrompt } from "@/components/shell/sign-in-prompt";
 import { Button } from "@/components/ui/button";
-import { useToast } from "@/components/ui/toast";
-import { useRouter } from "@/lib/i18n/navigation";
-import { joinSlotAction } from "@/lib/slot/actions";
-import { cardAction, isDisabledAction, type Booking, type CardActionSlot, type FeedViewer } from "@/lib/slot/card-action";
-import { SwapDialog } from "./swap-dialog";
+import {
+  cardAction,
+  isDisabledAction,
+  type CardActionSlot,
+  type FeedViewer,
+} from "@/lib/slot/card-action";
+import { useJoinFlow } from "./join-flow";
 
 /**
  * 카드 행동 버튼(04 S2 표). 문구·활성 여부·동작은 cardAction()이 정하고, 비활성이면 사유 한 줄을 함께 보인다.
@@ -28,11 +29,8 @@ export function CardActionButton({
   variant?: "primary" | "secondary";
 }) {
   const t = useTranslations("slotCard.action");
-  const tErrors = useTranslations("errors");
   const signIn = useSignInPrompt();
-  const toast = useToast();
-  const router = useRouter();
-  const [swap, setSwap] = React.useState<{ open: boolean; booking: Booking | null }>({ open: false, booking: null });
+  const joinFlow = useJoinFlow();
 
   const action = cardAction(slot, viewer);
   const disabled = isDisabledAction(action);
@@ -61,7 +59,9 @@ export function CardActionButton({
       case "womenOnly":
         return t("womenOnlyReason", { group });
       case "joined":
-        return action.hosting ? t("hostingReason", { group }) : t("joinedReason", { group });
+        return action.hosting
+          ? t("hostingReason", { group })
+          : t("joinedReason", { group });
       case "swap":
         return t("swapReason", { title: action.conflict.title });
       default:
@@ -75,26 +75,12 @@ export function CardActionButton({
         signIn.open({ kind: "join", slotId: slot.id });
         return;
       case "swap":
-        setSwap({ open: true, booking: action.conflict });
+        joinFlow.openSwap(action.conflict, group);
         return;
-      case "join": {
-        const result = await joinSlotAction(slot.id);
-        if (result.kind === "joined") {
-          router.refresh();
-        } else if (result.kind === "conflict") {
-          // 사전 감지가 놓친 겹침도 서버 결과로 같은 대화상자를 연다(UI 판단은 보조)
-          const booking =
-            viewer.kind === "signedIn" ? (viewer.bookings.find((b) => b.slotId === result.conflictSlotId) ?? null) : null;
-          setSwap({ open: true, booking });
-        } else {
-          const { message } = result;
-          toast.show({
-            tone: "error",
-            message: message.kind === "message" ? tErrors(`rpc.${message.key}`, message.values) : tErrors("rpc.DEFAULT"),
-          });
-        }
+      case "join":
+        // 처리 중에는 버튼이 pending이고 미터는 바뀌지 않는다(결과 후 다시 조회)
+        await joinFlow.join(slot.id);
         return;
-      }
       default:
         return;
     }
@@ -118,14 +104,6 @@ export function CardActionButton({
           {reason}
         </p>
       ) : null}
-      {/* 항상 마운트해 두고 open만 바꾼다. 열린 채로 처음 마운트하면 개발 모드의 이중 effect가
-          BottomSheet의 뒤로가기 기록을 되돌리며 바로 닫는다 */}
-      <SwapDialog
-        open={swap.open}
-        onOpenChange={(open) => setSwap((current) => ({ ...current, open }))}
-        group={group}
-        booking={swap.booking}
-      />
     </div>
   );
 }

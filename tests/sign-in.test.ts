@@ -77,28 +77,13 @@ describe("resumeIntent", () => {
     expect(consume).not.toHaveBeenCalled();
   });
 
-  it("consumes before calling join_slot once, with social sharing off", async () => {
-    const order: string[] = [];
-    const consume = vi.fn(() => void order.push("consume"));
-    const { db, rpc } = fakeDb();
-    rpc.mockImplementation(async () => {
-      order.push("rpc");
-      return { data: { ok: true, slot_id: SLOT_ID, swapped: false }, error: null };
-    });
-    expect(await resumeIntent(db, join, "en", consume)).toEqual({ kind: "joined", slotId: SLOT_ID, group: "dining" });
-    expect(order).toEqual(["consume", "rpc"]);
-    expect(rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: false, p_share_social: false });
-  });
-
-  it("returns the error message for business failures (no retry)", async () => {
+  it("consumes the join intent and hands it to the client join flow without calling join_slot", async () => {
     const consume = vi.fn();
-    const { db, rpc } = fakeDb({ rpcResult: { ok: false, code: "SLOT_FULL" } });
-    expect(await resumeIntent(db, join, "en", consume)).toEqual({
-      kind: "joinFailed",
-      message: { kind: "message", key: "SLOT_FULL", values: {} },
-    });
-    expect(rpc).toHaveBeenCalledTimes(1);
+    const { db, rpc } = fakeDb();
+    expect(await resumeIntent(db, join, "en", consume)).toEqual({ kind: "join", slotId: SLOT_ID });
     expect(consume).toHaveBeenCalledTimes(1);
+    // 참여는 공통 클라이언트 흐름(첫 참여 안전 시트 → join_slot)이 맡는다(JT-208)
+    expect(rpc).not.toHaveBeenCalled();
   });
 
   it("maps navigate and create intents to routes", async () => {

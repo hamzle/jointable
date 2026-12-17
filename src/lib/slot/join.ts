@@ -1,0 +1,109 @@
+import "server-only";
+
+import type { Locale } from "@/lib/i18n/routing";
+import type { Db } from "@/lib/rpc/call";
+import { rpcErrorMessage, type RpcErrorMessage } from "@/lib/rpc/messages";
+import { errorDetails } from "@/lib/rpc/schemas";
+import { joinSlot } from "@/lib/rpc/user";
+import type { Booking } from "./card-action";
+
+/**
+ * 참여 흐름(04 S2 "첫 참여 안전 안내", 02 2.3). 낙관적 UI 없이 RPC 결과로만 화면을 바꾼다.
+ * - 첫 참여(본인 participants 행이 하나도 없음)이고 안내를 아직 확인하지 않았으면 RPC를 부르지 않고 needsSafety
+ * - TIME_CONFLICT면 겹치는 내 모임(제목·시간)을 함께 돌려준다(교체 대화상자용, 참가자라 읽을 수 있다)
+ * - PROFILE_INCOMPLETE는 온보딩, AUTH_REQUIRED는 로그인으로 보낸다
+ * 첫 참여 판단은 안내 표시용일 뿐 권한과 무관하다. 규칙 검사는 join_slot이 한다.
+ */
+export type JoinFlowResult =
+  | { kind: "needsSafety"; cancelDeadline: string; group: string }
+  | { kind: "joined"; group: string }
+  | { kind: "conflict"; group: string; booking: Booking | null }
+  | { kind: "profileIncomplete" }
+  | { kind: "signedOut" }
+  | { kind: "failed"; message: RpcErrorMessage };
+
+const DEFAULT_GROUP = "dining";
+
+export async function runJoinFlow(
+  db: Db,
+  {
+    slotId,
+    locale,
+    safetyConfirmed,
+  }: { slotId: string; locale: Locale; safetyConfirmed: boolean },
+): Promise<JoinFlowResult> {
+  const { data: claims } = await db.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return { kind: "signedOut" };
+
+  const slotRes = await db
+    .from("slots")
+    .select("cancel_deadline, activity_categories(group_code)")
+    .eq("id", slotId)
+    .maybeSingle();
+  if (slotRes.error)
+    console.error("[join] slot lookup failed", slotRes.error.code);
+  const group = slotRes.data?.activity_categories?.group_code ?? DEFAULT_GROUP;
+
+  if (!safetyConfirmed && slotRes.data) {
+    const { count, error } = await db
+      .from("participants")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId);
+    if (error) console.error("[join] history lookup failed", error.code);
+    // 조회에 실패하면 안내를 보여 주는 쪽으로(안전 안내를 건너뛰지 않는다)
+    if (error || count === 0) {
+      return {
+        kind: "needsSafety",
+        cancelDeadline: slotRes.data.cancel_deadline,
+        group,
+      };
+    }
+  }
+
+  const outcome = await joinSlot(db, {
+    p_slot_id: slotId,
+    p_swap: false,
+    p_share_social: false,
+  });
+  if (outcome.ok) return { kind: "joined", group };
+  if (outcome.kind === "business") {
+    switch (outcome.code) {
+      case "TIME_CONFLICT":
+        return {
+          kind: "conflict",
+          group,
+          booking: await conflictBooking(db, outcome.details),
+        };
+      case "PROFILE_INCOMPLETE":
+        return { kind: "profileIncomplete" };
+      case "AUTH_REQUIRED":
+        return { kind: "signedOut" };
+    }
+  }
+  return { kind: "failed", message: rpcErrorMessage(outcome, locale) };
+}
+
+async function conflictBooking(
+  db: Db,
+  details: Record<string, unknown>,
+): Promise<Booking | null> {
+  const parsed = errorDetails.TIME_CONFLICT.safeParse(details);
+  const conflictId = parsed.success ? parsed.data.conflict_slot_id : undefined;
+  if (!conflictId) return null;
+  const { data, error } = await db
+    .from("slots")
+    .select("id, title, start_time, end_time, host_id")
+    .eq("id", conflictId)
+    .maybeSingle();
+  if (error) console.error("[join] conflict lookup failed", error.code);
+  if (!data) return null;
+  const { data: claims } = await db.auth.getClaims();
+  return {
+    slotId: data.id,
+    title: data.title,
+    startTime: data.start_time,
+    endTime: data.end_time,
+    role: data.host_id === claims?.claims.sub ? "host" : "guest",
+  };
+}

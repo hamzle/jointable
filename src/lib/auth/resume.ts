@@ -1,13 +1,12 @@
 import "server-only";
 import { parseIntent } from "@/lib/intent";
 import type { Locale } from "@/lib/i18n/routing";
-import { rpcErrorMessage, type RpcErrorMessage } from "@/lib/rpc/messages";
-import { joinSlot } from "@/lib/rpc/user";
 import type { Db } from "@/lib/rpc/call";
 
 /**
  * 로그인·온보딩 뒤 보존한 의도를 이어서 실행한다(04 1절).
  * 쿠키 값은 믿지 않는다: 스키마로 다시 검증하고, 실제 규칙 검사는 RPC(join_slot)가 한다.
+ * 참여 의도는 여기서 RPC를 부르지 않고 클라이언트 참여 흐름에 넘긴다(첫 참여 안내를 거치도록).
  * 실행 직전에 의도를 지운다(consume) → 같은 의도로 두 번 호출하지 않고, 실패해도 자동 재시도하지 않는다.
  */
 export type ResumeResult =
@@ -15,8 +14,8 @@ export type ResumeResult =
   | { kind: "signedOut" }
   | { kind: "onboarding" }
   | { kind: "navigate"; to: string }
-  | { kind: "joined"; slotId: string; group: string }
-  | { kind: "joinFailed"; message: RpcErrorMessage };
+  /** 참여는 클라이언트의 참여 흐름(JoinFlow)이 이어서 한다: 첫 참여 안내, 결과 문구, 교체 대화상자(JT-208) */
+  | { kind: "join"; slotId: string };
 
 export async function resumeIntent(
   db: Db,
@@ -45,16 +44,7 @@ export async function resumeIntent(
       return { kind: "navigate", to: intent.to };
     case "create":
       return { kind: "navigate", to: "/slots/new" };
-    case "join": {
-      // SNS 공개는 기본 비공개(모임별 동의로만 공개)
-      const outcome = await joinSlot(db, { p_slot_id: intent.slotId, p_swap: false, p_share_social: false });
-      if (!outcome.ok) return { kind: "joinFailed", message: rpcErrorMessage(outcome, locale) };
-      const { data: slot } = await db
-        .from("slots")
-        .select("activity_categories(group_code)")
-        .eq("id", intent.slotId)
-        .maybeSingle();
-      return { kind: "joined", slotId: intent.slotId, group: slot?.activity_categories?.group_code ?? "other" };
-    }
+    case "join":
+      return { kind: "join", slotId: intent.slotId };
   }
 }

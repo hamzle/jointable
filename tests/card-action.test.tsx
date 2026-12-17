@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { CardActionButton } from "@/components/slot/card-action-button";
+import { FIRST_JOIN_SEEN_KEY, JoinFlowProvider } from "@/components/slot/join-flow";
 import {
   cardAction,
   findConflict,
@@ -21,7 +22,7 @@ const mocks = vi.hoisted(() => ({
   join: vi.fn(),
 }));
 vi.mock("@/components/shell/sign-in-prompt", () => ({
-  useSignInPrompt: () => ({ open: mocks.open }),
+  useSignInPrompt: () => ({ open: mocks.open, openOnboarding: vi.fn() }),
 }));
 vi.mock("@/components/ui/toast", () => ({
   useToast: () => ({ show: mocks.show }),
@@ -133,7 +134,9 @@ function renderButton(s: CardActionSlot, viewer: FeedViewer, group = "dining") {
   return render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
       <OnlineStatusProvider>
-        <CardActionButton slot={s} group={group} viewer={viewer} />
+        <JoinFlowProvider>
+          <CardActionButton slot={s} group={group} viewer={viewer} />
+        </JoinFlowProvider>
       </OnlineStatusProvider>
     </NextIntlClientProvider>,
   );
@@ -141,6 +144,8 @@ function renderButton(s: CardActionSlot, viewer: FeedViewer, group = "dining") {
 
 beforeEach(() => {
   for (const mock of Object.values(mocks)) mock.mockReset();
+  // 첫 참여 안내는 join-flow 테스트에서 다룬다
+  window.localStorage.setItem(FIRST_JOIN_SEEN_KEY, "1");
 });
 afterEach(cleanup);
 
@@ -283,13 +288,14 @@ describe("CardActionButton", () => {
     });
     mocks.join.mockResolvedValue({
       kind: "conflict",
-      conflictSlotId: elsewhere.slotId,
+      group: "dining",
+      booking: elsewhere,
     });
     renderButton(slot, signedIn("female", [elsewhere]));
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Join this table" }));
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID);
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true });
     const dialog = await screen.findByRole("dialog", {
       name: "Swap to this table?",
     });
@@ -297,11 +303,12 @@ describe("CardActionButton", () => {
   });
 
   it("refreshes after joining and shows the mapped error otherwise", async () => {
-    mocks.join.mockResolvedValueOnce({ kind: "joined" });
+    mocks.join.mockResolvedValueOnce({ kind: "joined", group: "dining" });
     renderButton(slot, signedIn());
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "Join this table" }));
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(mocks.show).toHaveBeenCalledWith({ message: "Joined this table" });
 
     mocks.join.mockResolvedValueOnce({
       kind: "failed",

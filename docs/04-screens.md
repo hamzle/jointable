@@ -100,6 +100,7 @@
   - 코드 확인(`verifyOtp`)은 브라우저에서 부른다. 시도 제한은 Supabase Auth의 IP당 rate limit이고, 429는 `RATE_LIMITED` 문구로 보인다. 서버에서 부르면 모든 사용자가 서버 IP 하나로 묶이므로 서버로 옮기지 않는다.
   - OAuth 복귀: `/api/auth/callback`(코드 교환) → `/auth/continue`(의도 실행). 제공자 콘솔 설정과 Redirect URL 등록은 운영 작업이다.
   - 의도 실행은 서버 Action `resumeIntentAction`. 온보딩 전이면 의도를 남기고 온보딩 단계로, 온보딩을 마치면 다시 부른다(JT-103). 실행 직전에 의도를 지워 한 번만 실행하고 실패해도 자동 재시도하지 않는다.
+  - (JT-208) 참여 의도는 서버가 `join_slot`을 직접 부르지 않고, 의도를 지운 뒤 클라이언트 참여 흐름(S2 "참여 흐름")에 넘긴다. 첫 참여 안내·성공 토스트·오류 문구·교체 대화상자가 버튼으로 참여할 때와 같다.
 
 ### S2. 피드 (`/`)
 
@@ -167,6 +168,12 @@
   - 성별을 아직 입력하지 않았으면(온보딩 전) Women only로 막지 않고 서버(`PROFILE_INCOMPLETE`)에 맡긴다. nonbinary·undisclosed는 서버 규칙대로 비대상이다(정책 미결정, CLAUDE.md 14절).
   - 비활성 버튼은 `aria-disabled`로 포커스를 유지하고, 사유 한 줄을 `aria-describedby`로 연결한다. 호스트면 "You're hosting this table."
   - "Join this table"은 Server Action(`joinSlotAction`, `p_swap=false`)으로 부른다. 성공하면 피드를 다시 조회하고, `TIME_CONFLICT`면 교체 대화상자를 연다. 교체 실행은 JT-209, 첫 참여 안내·성공 토스트는 JT-208.
+- 구현 메모(JT-208, 참여 흐름)
+  - 카드·상세 버튼과 로그인 후 재개가 모두 `JoinFlowProvider`(`src/components/slot/join-flow.tsx`)를 거친다. 서버 쪽은 `runJoinFlow`(`src/lib/slot/join.ts`).
+  - 첫 참여 판단: 본인 `participants` 행이 하나도 없으면(역할·상태 무관) 서버가 RPC 전에 안내가 필요하다고 돌려준다. 조회가 실패하면 안내를 보여 준다. "Got it"을 누르면 이 기기에 `localStorage.jt_first_join_seen`을 남겨 참여가 실패해도 다시 띄우지 않는다. 새 기기에서는 참여 기록이 생기기 전까지 다시 보인다.
+  - `{deadline}`은 슬롯의 `cancel_deadline`(Asia/Seoul, "Today 16:30" 형식).
+  - 낙관적 UI 없음: 응답 전에는 버튼만 처리 중(`aria-busy`)이고, 미터·버튼은 성공 후 다시 조회하거나 Realtime으로 바뀐다. 성공 토스트 "Joined this table"(그룹은 "group").
+  - `PROFILE_INCOMPLETE`는 문구를 보이고 참여 의도를 남긴 채 온보딩 시트를 연다. `AUTH_REQUIRED`는 로그인 시트. 그 밖의 코드는 4절 문구 토스트(`NOT_AVAILABLE`은 사유를 드러내지 않는다).
 
 ### S3. 모임 상세 (`/slots/[id]`)
 

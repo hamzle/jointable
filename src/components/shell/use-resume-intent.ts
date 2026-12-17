@@ -8,6 +8,7 @@ import { resumeIntentAction } from "@/lib/auth/actions";
 import type { ResumeResult } from "@/lib/auth/resume";
 import { useRouter } from "@/lib/i18n/navigation";
 import { PROTECTED_TAB_PATHS } from "@/lib/intent";
+import { requestJoin } from "@/lib/slot/join-requests";
 
 /** onboarding: 호출한 쪽이 온보딩을 연다. navigated: 이미 다른 화면으로 옮겼다. */
 export type ResumeNext = "onboarding" | "navigated" | "done";
@@ -15,11 +16,10 @@ export type ResumeNext = "onboarding" | "navigated" | "done";
 type Href = (typeof PROTECTED_TAB_PATHS)[number] | "/slots/new";
 
 /**
- * 의도 실행 결과를 화면에 반영한다: 이동, 성공 토스트, 실패 사유 토스트.
+ * 의도 실행 결과를 화면에 반영한다: 이동, 참여 흐름으로 넘기기, 실패 토스트.
  */
 export function useResumeIntent() {
   const t = useTranslations("signIn");
-  const tErrors = useTranslations("errors");
   const toast = useToast();
   const router = useRouter();
 
@@ -31,19 +31,10 @@ export function useResumeIntent() {
         case "navigate":
           router.push(result.to as Href);
           return "navigated";
-        case "joined":
-          toast.show({ message: t("joined", { group: result.group }) });
+        case "join":
+          // 참여 흐름(첫 참여 안내, 결과 문구, 교체 대화상자)이 이어서 한다
+          requestJoin(result.slotId);
           return "done";
-        case "joinFailed": {
-          const { message } = result;
-          // 교체·인증 안내 같은 행동 코드는 해당 화면(JT-206·209·301)이 생기기 전까지 기본 문구
-          toast.show({
-            tone: "error",
-            message:
-              message.kind === "message" ? tErrors(`rpc.${message.key}`, message.values) : tErrors("rpc.DEFAULT"),
-          });
-          return "done";
-        }
         case "signedOut":
           toast.show({ tone: "error", message: t("errors.generic") });
           return "done";
@@ -51,9 +42,12 @@ export function useResumeIntent() {
           return "done";
       }
     },
-    [router, t, tErrors, toast],
+    [router, t, toast],
   );
 
-  const resume = React.useCallback(async () => apply(await resumeIntentAction()), [apply]);
+  const resume = React.useCallback(
+    async () => apply(await resumeIntentAction()),
+    [apply],
+  );
   return resume;
 }

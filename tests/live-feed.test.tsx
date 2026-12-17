@@ -20,6 +20,7 @@ vi.mock("@/lib/i18n/navigation", () => ({
 vi.mock("@/components/shell/sign-in-prompt", () => ({ useSignInPrompt: () => ({ open: vi.fn() }) }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: vi.fn() }) }));
 vi.mock("@/lib/slot/actions", () => ({ joinSlotAction: vi.fn() }));
+vi.mock("@/components/slot/join-flow", () => ({ useJoinFlow: () => ({ join: vi.fn(), openSwap: vi.fn() }) }));
 
 // Realtime 채널 대역: on()으로 받은 콜백과 subscribe() 상태 콜백을 테스트에서 직접 부른다
 const rt = vi.hoisted(() => ({

@@ -108,7 +108,6 @@
     "changeEmail": "다른 이메일 쓰기",
     "onboardingTitle": "간단히 소개해 주세요",
     "continuing": "로그인하는 중이에요",
-    "joined": "{group, select, dining {테이블에 참여했어요} other {그룹에 참여했어요}}",
     "errors": {
       "invalidEmail": "올바른 이메일 주소를 입력해 주세요.",
       "invalidCode": "코드가 맞지 않아요. 가장 최근 메일을 확인하고 다시 입력해 주세요.",
@@ -310,5 +309,16 @@
     "error": "{group, select, dining {테이블} other {그룹}} 정보를 불러오지 못했어요.",
     "cancelled": "취소된 {group, select, dining {테이블} other {그룹}}이에요.",
     "ended": "끝난 {group, select, dining {테이블} other {그룹}}이에요."
+  },
+  "join": {
+    "joined": "{group, select, dining {테이블에 참여했어요} other {그룹에 참여했어요}}",
+    "safety": {
+      "title": "첫 {group, select, dining {테이블} other {그룹}} 전에 확인해 주세요",
+      "publicVenue": "여기 표시된 공개된 장소에서 만나요.",
+      "tellFriend": "어디에 가는지 친구에게 알려 두세요.",
+      "freeCancel": "{deadline}까지 무료로 취소할 수 있어요.",
+      "confirm": "확인했어요, {group, select, dining {테이블} other {그룹}}에 참여할게요",
+      "notNow": "다음에 할게요"
+    }
   }
 }
