@@ -83,7 +83,10 @@
 
 ## 3. 타이포그래피
 
-**폰트:** Pretendard Variable 단일 패밀리(한글·영문 공용, 자체 호스팅, `next/font/local`, 서브셋·`font-display: swap`). 일본어·중국어 로케일은 해당 로케일 폰트를 앞에 둔다.
+**폰트:** Pretendard Variable 단일 패밀리(한글·영문 공용, 자체 호스팅, 서브셋·`font-display: swap`). 일본어·중국어 로케일은 해당 로케일 폰트를 앞에 둔다.
+
+- 구현(JT-002): `pretendard` 패키지의 `pretendardvariable-dynamic-subset.css`를 `globals.css`에서 import한다. 유니코드 범위별 92개 조각이라 화면에 필요한 조각만 내려받는다. `next/font/local`은 `unicode-range` 분할을 지원하지 않아 쓰지 않는다(단일 파일 2MB).
+- `Pretendard JP Variable`은 아직 설치하지 않았다. ja 로케일은 Hiragino Sans, Noto Sans JP로 대체된다.
 
 ```css
 :root {
@@ -240,3 +243,19 @@
 - 대문자 라벨, 가운뎃점 메타 문구, 버튼 끝 화살표, 장식용 그라데이션
 - 페이지 진입 애니메이션, 모든 카드에 호버 효과
 - 사용자 문구 하드코딩(반드시 `messages/*.json` 키 사용)
+
+## 10. Tailwind 클래스 이름 (구현 매핑)
+
+`src/app/globals.css`의 `@theme`가 Tailwind **기본 팔레트·radius·그림자·글자 크기를 모두 비우고** 아래 이름만 만든다. 없는 클래스는 Tailwind가 조용히 무시하므로, ESLint 규칙 `jt/no-raw-design-values`(`eslint/jt-design-tokens.mjs`)가 hex·임의 값·기본 이름을 오류로 잡는다.
+
+| 종류 | 클래스 | 비고 |
+|---|---|---|
+| 색 (토큰 이름) | `soju-600/700/100` `indigo-600/100` `ember-400/100` `ember-text` `plum-600/100` `bg` `surface` `surface-sunken` `border` `ink` `disabled` `danger-600/100` `success` `focus` | 예: `bg-surface`, `text-ink`, `border-border` |
+| 색 (shadcn 의미 이름) | `background` `foreground` `card` `popover` `primary` `secondary` `accent` `muted` `destructive` (+ `-foreground`) `input` `ring` | shadcn 컴포넌트용. 모두 위 토큰을 가리킨다 |
+| 보조 텍스트 | `text-muted-foreground` | `--jt-muted`. **`muted`는 shadcn 관례대로 가라앉은 배경**(`--jt-surface-sunken`)이다 |
+| 글자 | `text-time` `text-title-lg` `text-title` `text-body` `text-body-sm` `text-label` `text-caption` | 크기·행간·두께가 함께 적용된다. 시각은 `tabular-nums`를 함께 쓴다 |
+| radius | `rounded-plate` `rounded-chip` `rounded-input` `rounded-card` `rounded-t-sheet` | |
+| 그림자 | `shadow-sheet` `shadow-toast` | 떠 있는 요소에만 |
+| 모션 | `ease-jt`, `duration-(--jt-dur-fast)`, `duration-(--jt-dur-base)` | |
+
+shadcn 컴포넌트를 들여올 때(`components.json` 설정됨) 다음을 바꾼다: `rounded-md` 등 → `rounded-input`, `text-sm` 등 → `text-label`/`text-body-sm`, `shadow-xs` → 삭제, `text-white` → `text-primary-foreground`, `focus-visible:ring-*`·`outline-none` → 삭제(전역 `:focus-visible` 사용), `dark:` → 삭제(MVP는 라이트 모드).

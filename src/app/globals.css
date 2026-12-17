@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Pretendard Variable 자체 호스팅. 유니코드 범위별 서브셋(92개)이라 필요한 조각만 내려받는다. font-display: swap */
+@import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 /*
  * JoinTable 디자인 토큰 (docs/05-design-tokens.md)
@@ -32,8 +34,8 @@
   --jt-success: var(--jt-soju-600);
   --jt-focus: #27388c;
 
-  /* 서체: --font-pretendard는 src/app/fonts.ts(next/font/local)가 주입한다 */
-  --jt-font: var(--font-pretendard), Pretendard, system-ui, -apple-system,
+  /* 서체 */
+  --jt-font: "Pretendard Variable", Pretendard, system-ui, -apple-system,
     "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
 
   /* radius */
@@ -87,13 +89,36 @@
   --color-surface-sunken: var(--jt-surface-sunken);
   --color-border: var(--jt-border);
   --color-ink: var(--jt-ink);
-  --color-muted: var(--jt-muted);
   --color-disabled: var(--jt-disabled);
 
   --color-danger-600: var(--jt-danger-600);
   --color-danger-100: var(--jt-danger-100);
   --color-success: var(--jt-success);
   --color-focus: var(--jt-focus);
+
+  /*
+   * shadcn/ui 의미 이름 → JoinTable 토큰 (05 10절).
+   * shadcn 컴포넌트를 들여올 때 기본 색(중성 회색·검정)이 나오지 않게 한다.
+   * 주의: muted는 shadcn 관례대로 "가라앉은 배경"이고, 보조 텍스트는 text-muted-foreground다.
+   */
+  --color-background: var(--jt-bg);
+  --color-foreground: var(--jt-ink);
+  --color-card: var(--jt-surface);
+  --color-card-foreground: var(--jt-ink);
+  --color-popover: var(--jt-surface);
+  --color-popover-foreground: var(--jt-ink);
+  --color-primary: var(--jt-soju-600);
+  --color-primary-foreground: var(--jt-surface);
+  --color-secondary: var(--jt-soju-100);
+  --color-secondary-foreground: var(--jt-soju-700);
+  --color-accent: var(--jt-soju-100);
+  --color-accent-foreground: var(--jt-soju-700);
+  --color-muted: var(--jt-surface-sunken);
+  --color-muted-foreground: var(--jt-muted);
+  --color-destructive: var(--jt-danger-600);
+  --color-destructive-foreground: var(--jt-surface);
+  --color-input: var(--jt-border);
+  --color-ring: var(--jt-focus);
 
   --font-*: initial;
   --font-sans: var(--jt-font);
