@@ -9,6 +9,7 @@
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
+    "test:db": "supabase test db",
     "gen:types": "supabase gen types typescript --local --schema public > src/types/database.ts"
   },
   "dependencies": {

@@ -27,4 +27,12 @@ pnpm dev
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | 라우트 타입 생성 후 `tsc --noEmit` |
 | `pnpm test` | Vitest |
+| `pnpm test:db` | DB 테스트(pgTAP, `supabase/tests/database`). 로컬 Supabase가 떠 있어야 한다 |
 | `pnpm gen:types` | 로컬 DB에서 `src/types/database.ts` 생성 (직접 수정 금지) |
+
+## 데이터베이스
+
+- `supabase/migrations/20261217000000_v2_1_baseline.sql`: 개발문서 v2.1 부록 A의 SQL 원문
+- `supabase/migrations/20261217000100_v2_2_non_partner_venues.sql`: `docs/01`·`docs/02`를 기준으로 **재구성한** v2.2 변경. 원본 v2.2 SQL을 받으면 대조한다
+- `supabase/seed.sql`: 가상 숙소 3곳, 제휴 장소 6곳(지역당 3곳, 혜택 포함), 운영자 등록 장소 2곳(요청 승인 필요 1, 상시 허용 1), 도보 시간. 테스트 사용자는 넣지 않는다
+- 적용된 마이그레이션은 고치지 않고 새 파일을 추가한다
