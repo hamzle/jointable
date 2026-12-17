@@ -2,7 +2,6 @@ import { Soup } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 
-import { SlotCard } from "@/components/slot/slot-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { resolveFeedContext } from "@/lib/entry/resolve";
 import { parseFeedFilters, type FeedSearchParams } from "@/lib/feed/filters";
@@ -13,11 +12,12 @@ import { FeedError } from "./feed-error";
 import { FeedFilters } from "./feed-filters";
 import { GroupTabs } from "./group-tabs";
 import { HostTableButton } from "./host-table-button";
+import { LiveFeed } from "./live-feed";
 
 /**
  * 피드 목록(04 S2): 그룹 탭 → 필터 → 카드 목록(또는 빈 상태·오류) → "Host a table".
  * 검색 매개변수와 쿠키를 읽으므로 페이지에서 Suspense로 감싼다.
- * 카드의 행동 버튼(참여 규칙)은 JT-206, 실시간 갱신은 JT-205에서 붙인다.
+ * 카드의 행동 버튼(참여 규칙)은 JT-206에서 붙인다. 실시간 갱신은 LiveFeed(클라이언트)가 맡는다.
  */
 export async function Feed({ locale, searchParams }: { locale: Locale; searchParams: Promise<FeedSearchParams> }) {
   await connection();
@@ -61,13 +61,7 @@ export async function Feed({ locale, searchParams }: { locale: Locale; searchPar
         showAreaSwitch={context?.kind === "hotel"}
       />
       {feed.slots.length ? (
-        <ul className="flex flex-col gap-3" data-testid="feed-list">
-          {feed.slots.map((slot) => (
-            <li key={slot.id}>
-              <SlotCard slot={slot} now={now} />
-            </li>
-          ))}
-        </ul>
+        <LiveFeed slots={feed.slots} now={now.toISOString()} />
       ) : (
         <EmptyState
           icon={Soup}

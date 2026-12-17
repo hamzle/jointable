@@ -151,6 +151,10 @@
       "emptyBody": "오늘 밤 첫 테이블을 열어 보세요.",
       "hostTable": "테이블 열기",
       "error": "테이블을 불러오지 못했어요."
+    },
+    "live": {
+      "newUpdates": "새 소식 보기",
+      "announce": "{title}: {seats}"
     }
   },
   "onboarding": {

@@ -151,6 +151,10 @@
       "emptyBody": "Be the first to host one for tonight.",
       "hostTable": "Host a table",
       "error": "We couldn't load tables."
+    },
+    "live": {
+      "newUpdates": "New updates",
+      "announce": "{title}: {seats}"
     }
   },
   "onboarding": {

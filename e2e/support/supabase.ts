@@ -161,3 +161,13 @@ export async function latestOtp(email: string, after: number): Promise<string> {
   }
   throw new Error("no sign-in code arrived");
 }
+
+/** 테스트 사용자로 로그인한 supabase-js 클라이언트(다른 브라우저의 사용자가 RPC를 부르는 상황). */
+export async function userClient(user: { email: string; password: string }) {
+  const client = createClient(env("NEXT_PUBLIC_SUPABASE_URL"), env("NEXT_PUBLIC_SUPABASE_ANON_KEY"), {
+    auth: { persistSession: false, autoRefreshToken: false },
+  });
+  const { error } = await client.auth.signInWithPassword(user);
+  if (error) throw error;
+  return client;
+}

@@ -44,6 +44,18 @@ function usePrevious(value: number) {
   return state.current !== value ? state.current : state.previous;
 }
 
+type MeterTranslator = ReturnType<typeof useTranslations<"tableMeter">>;
+
+/** 미터 문구 두 줄과 보조기기용 이름. 실시간 알림(aria-live)도 같은 문장을 쓴다. */
+export function meterText(t: MeterTranslator, state: ReturnType<typeof meterState>, group = "dining") {
+  const line1 = t("taken", { joined: state.joined, max: state.max });
+  const line2 = state.confirmed
+    ? t("confirmed", { left: state.left })
+    : t("needed", { count: state.needed, group });
+  const label = `${line1}. ${state.confirmed ? `${line2}.` : t("ariaNeeded", { count: state.needed })}`;
+  return { line1, line2, label };
+}
+
 export function TableMeter({
   joined,
   min,
@@ -71,11 +83,7 @@ export function TableMeter({
     return index < state.min ? { kind: "needed" } : { kind: "optional" };
   });
 
-  const line1 = t("taken", { joined: state.joined, max: state.max });
-  const line2 = state.confirmed
-    ? t("confirmed", { left: state.left })
-    : t("needed", { count: state.needed, group });
-  const label = `${line1}. ${state.confirmed ? `${line2}.` : t("ariaNeeded", { count: state.needed })}`;
+  const { line1, line2, label } = meterText(t, state, group);
 
   return (
     <div className={cn("flex flex-col gap-2", className)} data-slot="table-meter" data-confirmed={state.confirmed}>
