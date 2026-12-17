@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 자동 생성 파일 (pnpm gen:types)
+    "src/types/database.ts",
   ]),
 ]);
 

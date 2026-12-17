@@ -1,0 +1,497 @@
+# 02. RPC 계약서
+
+> 기준: `jointable_v2_2_schema.sql`. 이 문서와 SQL이 다르면 **SQL이 사실**이다.
+> 상태 전이와 규칙은 `01-domain-rules.md`, 권한은 `03-permissions.md`, 사용자 문구는 `04-screens.md` 4절.
+
+## 1. 호출 규칙
+
+### 1.1 호출 방식
+
+```ts
+const { data, error } = await supabase.rpc('join_slot', {
+  p_slot_id: slotId,
+  p_swap: false,
+  p_share_social: false,
+});
+```
+
+- 인자 이름은 SQL 그대로 `p_` 접두사를 쓴다. 생략 가능한 인자는 아래 표의 기본값을 따른다.
+- **업무 오류와 시스템 오류를 구분한다.**
+  - **업무 오류:** `error`는 `null`이고 `data`가 `{ ok: false, code: '...' }`. 4절의 코드를 사용자 문구로 매핑한다.
+  - **시스템 오류:** `error`가 채워진다(권한 없음, 잘못된 UUID, CHECK/NOT NULL 위반, 서버 장애 등). 사용자에게는 기본 오류 문구를 보여주고 상세는 서버 로그에만 남긴다. DB 에러 문구를 그대로 노출하지 않는다.
+- 모든 쓰기 RPC는 한 트랜잭션이다. 업무 오류로 `RETURN`해도 그 이전에 실행된 쓰기는 커밋된다. 단, 내부 `BEGIN … EXCEPTION` 블록 안의 쓰기는 오류 시 함께 롤백된다.
+
+### 1.2 응답 타입
+
+```ts
+export type RpcOk<T extends object = {}> = { ok: true } & T;
+export type RpcErr<C extends string = RpcErrorCode> = { ok: false; code: C } & Record<string, unknown>;
+export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = RpcOk<T> | RpcErr<C>;
+```
+
+- 앱은 `lib/rpc/`의 타입 래퍼를 통해서만 RPC를 호출한다. `data`를 `RpcResult`로 **Zod 검증**한 뒤 사용한다.
+- 알 수 없는 `code`가 오면 기본 오류 문구로 처리한다(문서가 SQL보다 늦게 갱신될 수 있다).
+
+### 1.3 호출 주체 표기
+
+| 표기 | 의미 |
+|---|---|
+| 사용자 | 로그인한 사용자의 JWT로 호출 (`auth.uid()` 사용) |
+| 서버 전용 | service role로만 호출 가능. `authenticated`·`anon`에서 EXECUTE 권한이 회수되어 있다 |
+| 내부 | 다른 함수·트리거·크론이 호출. 클라이언트에서 호출하지 않는다 |
+
+### 1.4 멱등성과 중복 호출
+
+| RPC | 같은 요청을 다시 보내면 |
+|---|---|
+| `join_slot` | `ALREADY_JOINED` (교체 중이었다면 롤백되어 기존 일정 유지) |
+| `leave_slot` | `NOT_JOINED` |
+| `complete_onboarding` | `ALREADY_ONBOARDED` |
+| `perform_check_in` | `ALREADY_CHECKED_IN` |
+| `redeem_benefit` | `ALREADY_REDEEMED_OR_INVALID` |
+| `create_slot` | **새 모임이 만들어지지 않는다.** 같은 호스트의 시간이 겹쳐 `TIME_CONFLICT`. 비제휴 장소는 승인 요청을 이미 썼으므로 `VENUE_APPROVAL_REQUIRED`. 버튼 중복 탭은 앱에서도 막는다 |
+| `request_venue_slot` | **새 요청이 만들어진다**(처리 중 요청이 2건이면 `TOO_MANY_REQUESTS`). 버튼 중복 탭은 앱에서 막는다 |
+| `cancel_venue_request` | `REQUEST_NOT_CANCELLABLE` |
+| `resolve_venue_request` | `REQUEST_NOT_OPEN` |
+| `upsert_social_link`, `set_social_sharing`, `remove_social_link` | 같은 결과(멱등) |
+
+### 1.5 값 검증 책임
+
+일부 값 오류는 업무 코드가 아니라 **DB 예외(시스템 오류)**로 나온다. 클라이언트(Zod)가 미리 막는다.
+
+| 대상 | 제약 | 위반 시 |
+|---|---|---|
+| `create_slot` 인원 | `min ≥ 2`, `max ≥ min`, `max ≤ 12` | CHECK 위반 예외 |
+| `create_slot` 필수값 | `title`, `p_start`는 NULL 불가 | NOT NULL 위반 예외 |
+| `complete_onboarding` | `age_group ∈ {20s,30s,40s,50s+}`, `gender ∈ {female,male,nonbinary,undisclosed}`, `nationality`는 대문자 2자리 ISO 코드 | CHECK/길이 위반 예외 |
+| `upsert_social_link` | 플랫폼·ID 형식은 업무 코드(`UNSUPPORTED_PLATFORM`, `INVALID_HANDLE`)로 반환 | |
+| `request_venue_slot` | 장소 이름 1~120자, 주소 300자, 링크 500자, 메모 500자, 인원 2~12 | 업무 코드 `INVALID_INPUT` |
+
+## 2. 사용자 RPC
+
+### 2.1 `complete_onboarding`
+
+최초 1회 프로필을 완성한다.
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_nationality` | text | ✓ | ISO 3166-1 alpha-2, 서버가 대문자로 변환. 영국은 `GB` |
+| `p_age_group` | text | ✓ | `20s` `30s` `40s` `50s+` |
+| `p_gender` | text | ✓ | `female` `male` `nonbinary` `undisclosed` |
+| `p_languages` | text[] | | 없으면 빈 배열 |
+| `p_adult_confirmed` | boolean | ✓ | 만 19세 이상 확인 |
+| `p_accept_terms` | boolean | ✓ | |
+| `p_accept_privacy` | boolean | ✓ | |
+
+**검사 순서:** 로그인 → 세 동의 모두 `true` → 아직 온보딩 전.
+**성공:** `{ ok: true }`. 부작용: 프로필 필드 저장, `adult_confirmed_at`·`terms_accepted_at`·`privacy_accepted_at`=now, `is_onboarded=true`.
+
+| code | 조건 |
+|---|---|
+| `AUTH_REQUIRED` | 로그인 안 됨 |
+| `CONSENT_REQUIRED` | 세 동의 중 하나라도 `false` |
+| `ALREADY_ONBOARDED` | 이미 온보딩 완료 |
+
+### 2.2 `create_slot`
+
+모임을 개설하고 호스트로 참가한다.
+
+| 인자 | 타입 | 필수 | 기본 | 설명 |
+|---|---|---|---|---|
+| `p_category` | text | ✓ | | `activity_categories.code`, `enabled`여야 함 |
+| `p_venue_id` | uuid | ✓ | | 활성 장소 |
+| `p_title` | text | ✓ | | |
+| `p_description` | text | | | |
+| `p_start` | timestamptz | ✓ | | 시작 시각 |
+| `p_duration_min` | int | | 카테고리 기본값 | NULL이면 `default_duration_min` |
+| `p_min` | int | | 카테고리 기본값 | 성사 최소 인원 |
+| `p_max` | int | | 카테고리 기본값 | 최대 정원 |
+| `p_women_only` | boolean | ✓ | | |
+| `p_similar_age` | boolean | ✓ | | 또래 선호 |
+| `p_main_language` | text | | | `EN` `KO` `JA` `ZH` 등 |
+| `p_meeting_point_text` | text | | NULL | 투어·공연 집결지 설명 |
+| `p_details` | jsonb | | `{}` | 카테고리별 확장 필드 |
+| `p_share_social` | boolean | | false | 호스트 SNS 공개 여부 |
+
+**검사 순서 (위에서부터 처음 걸리는 코드가 반환됨)**
+
+1. `AUTH_REQUIRED`
+2. `PROFILE_INCOMPLETE` — 사용자 행 없음, 온보딩 미완료, 정지
+3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
+4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
+5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음
+6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음
+7. `VENUE_NOT_PARTNER` — 카테고리가 제휴 장소를 요구(`requires_partner_venue`)하는데 비제휴 장소이고, 카테고리의 `allow_non_partner_venue`가 꺼져 있음
+8. `WOMEN_ONLY_HOST_REQUIRED` — Women Only인데 호스트가 `female`이 아님
+9. `START_TOO_SOON` (+`min_lead_hours`) — `p_start < now + min_lead_hours`. 기본 3시간이며, 비제휴 흐름은 `non_partner_rules.min_lead_hours`(예: 6시간) 이상
+10. `START_TOO_FAR` (+`max_lead_hours`) — `p_start > now + max_lead_hours` (카테고리에 상한이 있을 때)
+11. `START_TOO_SOON` — 자동 취소 시각(`start − confirm_hours_before`)이 지금부터 1시간 안
+12. `END_TOO_LATE` — 종료 시각(Asia/Seoul)이 `rules.latest_end_local` 초과
+13. (비제휴 흐름만) `VENUE_APPROVAL_REQUIRED` — 호스트의 미사용 승인 요청도 점포의 상시 허용(`standing_approval`)도 없음 / `APPROVAL_OUT_OF_RANGE` — 승인된 시간대 또는 최대 인원(또는 점포의 `max_party_size`)을 벗어남
+14. `VENUE_BUSY` — 겹치는 활성 슬롯 수가 상한 이상. **비제휴 장소의 상한은 1**
+15. `TIME_CONFLICT` — 호스트 본인의 활성 일정과 겹침(참가 행 INSERT 시 제약 위반, 슬롯 INSERT·승인 사용 기록도 롤백)
+
+**비제휴 흐름**이란 `requires_partner_venue`인 카테고리에서 제휴가 아닌 장소를 쓰는 경우이며, 현재는 `dining_meal`만 허용된다.
+
+**성공:** `{ ok: true, slot_id: uuid }`
+**부작용**
+- `slots` 생성: `cancel_deadline = start − 2h`, `confirm_deadline = start − confirm_hours_before`(제휴 기본 1시간, 비제휴 3시간), **`checkin_method` 확정**(제휴 장소이고 카테고리가 `venue_qr`면 `venue_qr`, 그 외 `host_code`), `venue_source` 스냅샷, `approval_id`, 카테고리가 `requires_ticket`이면 `ticket_policy='each_buys_own'`
+- 승인 요청을 사용한 경우 `venue_requests.used_slot_id` 기록(1회용)
+- 호스트 참가 행(`role='host'`, `status='joined'`, `share_social`), 상태 재계산(`min ≥ 2`이므로 개설 직후는 항상 `open`)
+
+### 2.3 `join_slot`
+
+| 인자 | 타입 | 필수 | 기본 | 설명 |
+|---|---|---|---|---|
+| `p_slot_id` | uuid | ✓ | | |
+| `p_swap` | boolean | | false | 겹치는 일정이 정확히 1개일 때 교체 허용 |
+| `p_share_social` | boolean | | false | 이 모임에서 내 SNS 공개 |
+
+**검사 순서**
+
+1. `AUTH_REQUIRED`
+2. `PROFILE_INCOMPLETE`
+3. `SLOT_NOT_FOUND`
+4. `SLOT_CLOSED` — `cancelled`/`completed`이거나 시작 시각 경과
+5. `ADULT_REQUIRED` — 카테고리 `min_age ≥ 19`인데 성인 확인 없음
+6. `WOMEN_ONLY` — Women Only인데 `female`이 아님
+7. `NOT_AVAILABLE` — 활성 참가자 중 차단 관계가 있음(사유 비노출)
+8. `SLOT_FULL` — 활성 참가 수 ≥ `max`
+9. 겹치는 일정 검사
+   - 없음 → 다음 단계
+   - 있고 `p_swap=false` → `TIME_CONFLICT` (+`conflict_slot_id`)
+   - 있고 `p_swap=true`: 2개 이상이면 `MULTIPLE_CONFLICTS`, 호스트 일정이면 `HOST_CANNOT_SWAP`, 체크인한 일정이면 `ALREADY_CHECKED_IN_ELSEWHERE`
+10. 참가 INSERT/복구 — 제약 위반이면 `TIME_CONFLICT`(경쟁 상태), 이미 참여 중이면 `ALREADY_JOINED`. 교체였다면 기존 일정 취소도 롤백된다
+
+**성공:** `{ ok: true, slot_id: uuid, swapped: boolean }`
+**부작용:** 참가 행 생성 또는 `cancelled → joined` 복구(`role='guest'`, `late_cancel=false`, `share_social` 갱신). 교체 시 기존 참가 `cancelled`(`late_cancel=false`). 두 슬롯 모두 상태 재계산(확정/확정 해제 알림 포함). 대상 슬롯 행은 `FOR UPDATE`로 잠긴다.
+
+**UI 흐름:** `TIME_CONFLICT` → 교체 확인 대화상자 → 확인 시 같은 인자로 `p_swap=true` 재호출.
+
+### 2.4 `leave_slot`
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_slot_id` | uuid | ✓ | |
+
+**검사 순서:** `AUTH_REQUIRED` → `SLOT_NOT_FOUND` → `NOT_JOINED`(상태가 `joined`가 아님. **체크인한 뒤에는 취소할 수 없다**).
+**성공 응답은 두 가지다.**
+
+| 응답 | 의미 |
+|---|---|
+| `{ ok: true, late_cancel: boolean }` | 정상 취소. `late_cancel=true`면 마감(`cancel_deadline`) 이후 취소 |
+| `{ ok: true, slot_cancelled: true }` | 호스트가 혼자 남아 떠나서 슬롯이 취소됨 |
+
+**부작용:** 참가 `cancelled`, 늦은 취소면 매너 점수 −0.5(예시값). 호스트가 떠나고 다른 `joined` 게스트가 있으면 가장 먼저 합류한 게스트가 호스트가 되고 `host_promoted` 알림. 상태 재계산(확정 해제 알림 포함).
+
+### 2.5 `upsert_social_link`
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_platform` | text | ✓ | `instagram` `facebook` `x` `threads` `tiktok` `line` `kakaotalk` `wechat` |
+| `p_handle` | text | ✓ | 앞의 `@`는 제거. `^[A-Za-z0-9._-]{1,64}$` |
+| `p_consent` | boolean | ✓ | 수집·공개 범위 동의 |
+
+**검사 순서:** `AUTH_REQUIRED` → `CONSENT_REQUIRED` → `UNSUPPORTED_PLATFORM` → `INVALID_HANDLE`.
+**성공:** `{ ok: true }`. 같은 플랫폼이 이미 있으면 갱신하며, **계정 ID가 바뀌면 인증이 `unverified`로 초기화**된다. URL은 저장하지 않으며 앱이 플랫폼별로 만든다.
+
+### 2.6 `remove_social_link`
+
+| 인자 | 타입 | 필수 |
+|---|---|---|
+| `p_platform` | text | ✓ |
+
+**검사:** `AUTH_REQUIRED`. 대상이 없어도 `{ ok: true }`.
+**부작용:** 연결이 하나도 남지 않으면 사용자의 **모든** 참가 행에서 `share_social=false`.
+
+### 2.7 `set_social_sharing`
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_slot_id` | uuid | ✓ | |
+| `p_share` | boolean | ✓ | |
+
+**검사 순서:** `AUTH_REQUIRED` → `NO_SOCIAL_LINK`(`p_share=true`인데 연결이 없음) → `NOT_JOINED_OR_STARTED`(활성 참가가 아니거나, 공개를 켜는데 이미 시작함).
+**성공:** `{ ok: true }`. 공개 **해제는 시작 후에도** 가능하다.
+
+### 2.8 `get_slot_social_links`
+
+모임에서 열람 가능한 SNS 계정을 반환한다. **업무 오류 코드는 없고, 조건에 맞지 않으면 빈 배열**이다.
+
+| 인자 | 타입 | 필수 |
+|---|---|---|
+| `p_slot_id` | uuid | ✓ |
+
+**반환 행:** `out_user_id`, `out_role`(`host`/`guest`), `out_platform`, `out_handle`, `out_verification`.
+**열람 규칙**
+
+1. 비로그인이면 빈 배열. 본인 계정은 포함하지 않는다.
+2. 해당 참가자가 이 모임에서 공개(`share_social`)를 켠 경우만 반환한다.
+3. 차단 관계(방향 무관)는 제외한다.
+4. 호스트 계정은 호스트가 공개를 켰다면 로그인 사용자 누구나(합류 전 포함) 볼 수 있다.
+5. 게스트 계정은 **나도 참가 중이고 이 모임에서 공개를 켠 경우에만** 볼 수 있다(상호 공개).
+6. Women Only 슬롯은 참가하지 않은 비여성에게 빈 배열.
+
+앱은 `out_platform`과 `out_handle`로 링크 URL을 생성하고 새 창으로 연다.
+
+### 2.9 `issue_checkin_code` (호스트)
+
+| 인자 | 타입 | 필수 |
+|---|---|---|
+| `p_slot_id` | uuid | ✓ |
+
+**검사 순서:** `HOST_ONLY`(슬롯이 없거나 호출자가 호스트가 아님, 로그인 안 한 경우 포함) → `CHECKIN_METHOD_MISMATCH`(슬롯이 `host_code` 방식이 아님) → `OUT_OF_WINDOW`(체크인 창 밖).
+**성공:** `{ ok: true, code: "012345" }` (6자리 숫자 문자열, 10분 유효, 재발급하면 이전 코드는 무효).
+UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.md` G9).
+
+### 2.10 `check_in_with_code` (참가자)
+
+| 인자 | 타입 | 필수 |
+|---|---|---|
+| `p_slot_id` | uuid | ✓ |
+| `p_code` | text | ✓ |
+
+**검사 순서:** `AUTH_REQUIRED` → `CHECKIN_METHOD_MISMATCH`(슬롯이 `host_code` 방식이 아님) → `INVALID_CODE`(코드 불일치·만료·미발급) → `perform_check_in`의 검사(3.1 참조).
+**성공:** `{ ok: true, checked_in_count: number }`.
+**주의:** DB에 시도 횟수 제한이 없다. **서버 계층에서 사용자·슬롯별 rate limit을 반드시 둔다.**
+
+### 2.11 `request_venue_slot`
+
+제휴 장소가 필요한 모임에서 **비제휴 장소**를 쓰고 싶을 때 운영자 확인을 요청한다. 승인되면 호스트는 승인된 장소로 `create_slot`을 호출한다.
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_category` | text | ✓ | `allow_non_partner_venue`가 켜진 카테고리(현재 `dining_meal`) |
+| `p_place_name` | text | ✓ | 1~120자 |
+| `p_place_address` | text | | 최대 300자 |
+| `p_place_link` | text | | 지도 링크 등, 최대 500자(운영자가 장소를 식별하는 용도) |
+| `p_desired_start` | timestamptz | ✓ | 희망 시작 시각 |
+| `p_party_size` | int | ✓ | 2~12 |
+| `p_note` | text | | 최대 500자. **개인정보를 쓰지 않도록 안내한다** |
+
+**검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE` → `CATEGORY_DISABLED` → `NON_PARTNER_NOT_ALLOWED` → `ADULT_REQUIRED` → `HOST_VERIFICATION_REQUIRED` → `INVALID_INPUT` → `REQUEST_TOO_SOON`(+`min_lead_hours`, 기본 24시간) → `START_TOO_FAR`(+`max_lead_hours`) → `TOO_MANY_REQUESTS`(처리 중이거나 미사용 승인인 요청이 2건 이상).
+**성공:** `{ ok: true, request_id: uuid }`. 상태는 `new`.
+점포에는 인원, 시간, 호스트의 first name만 전달한다(운영 절차 기준, DB 규칙 아님).
+
+### 2.12 `cancel_venue_request`
+
+| 인자 | 타입 | 필수 |
+|---|---|---|
+| `p_request_id` | uuid | ✓ |
+
+**검사 순서:** `AUTH_REQUIRED` → `REQUEST_NOT_FOUND`(없거나 내 요청이 아님) → `REQUEST_NOT_CANCELLABLE`(이미 사용·종료·취소됨).
+**성공:** `{ ok: true }`. `new`/`contacting`/미사용 `approved` 요청이 `cancelled`가 된다. **이미 승인된 요청을 취소하면 운영자가 점포에 알려야 한다**(G14).
+
+## 3. 서버 전용 RPC (service role)
+
+클라이언트에서 호출하면 권한 오류(시스템 오류)가 난다. Route Handler/Server Action에서 `lib/supabase/admin.ts`로만 호출한다.
+
+### 3.1 `perform_check_in`
+
+| 인자 | 타입 |
+|---|---|
+| `p_user_id` | uuid |
+| `p_slot_id` | uuid |
+
+**이 함수는 QR 서명을 검증하지 않는다.** 호출 전에 서버가 다음을 확인해야 한다: QR 서명(`venue_id` + HMAC), 요청 사용자 신원, 해당 장소가 슬롯의 장소와 일치하는지, **슬롯의 `checkin_method`가 `venue_qr`인지**.
+
+**검사 순서:** `SLOT_NOT_CONFIRMED`(없거나 `confirmed`/`full`이 아님) → `OUT_OF_WINDOW`(시작 30분 전~종료 밖) → `NOT_JOINED`(참가 행 없음) → `ALREADY_CHECKED_IN` → `NOT_JOINED`(상태가 `joined`가 아님: 취소·노쇼).
+**성공:** `{ ok: true, checked_in_count: number }`.
+**부작용:** 참가 `checked_in`(+`checked_in_at`). **`verified_visits`:** `venue_qr` 슬롯은 즉시 +1, `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1 하고 이후에는 본인만 +1(미만이면 증가 없음). 체크인 인원이 장소 혜택의 `min_checked_in` 이상이면 **체크인한 전원**에게 `benefit_redemptions` 발급(이미 있으면 건너뜀).
+
+### 3.2 `redeem_benefit`
+
+| 인자 | 타입 |
+|---|---|
+| `p_redemption_id` | uuid |
+
+직원 PIN 검증(`venue_secrets.staff_pin_hash`)은 **앱 서버가 먼저** 수행한다.
+**성공:** `{ ok: true }`. **실패:** `ALREADY_REDEEMED_OR_INVALID`(이미 사용했거나 존재하지 않음).
+
+### 3.3 `mark_social_verified`
+
+| 인자 | 타입 | 설명 |
+|---|---|---|
+| `p_user_id` | uuid | |
+| `p_platform` | text | |
+| `p_method` | text | `verified_oauth` 또는 `verified_manual` |
+
+OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
+**성공:** `{ ok: true }`. **실패:** `INVALID_METHOD`, `LINK_NOT_FOUND`.
+
+### 3.4 `resolve_venue_request`
+
+운영자가 점포 확인 결과를 기록한다. **운영자 권한은 앱 서버가 먼저 검증**하고, `p_operator`는 감사용으로 기록된다(G15).
+
+| 인자 | 타입 | 설명 |
+|---|---|---|
+| `p_request_id` | uuid | |
+| `p_operator` | uuid | 처리한 운영자(`users.id`) |
+| `p_decision` | text | `approve` 또는 `reject` |
+| `p_venue_id` | uuid | 승인할 때 필수. 운영자가 미리 등록한 장소(`source='curated'`, `verification_status='approved'`) |
+| `p_approved_start` `p_approved_end` | timestamptz | 점포가 확인해 준 이용 가능 시간대 |
+| `p_party_max` | int | 점포가 확인해 준 최대 인원(2 이상) |
+| `p_reject_reason` | text | 거절할 때 필수: `closed` `no_group` `too_far` `type_not_allowed` `no_answer` `other` |
+
+**검사 순서:** `INVALID_DECISION` → `REQUEST_NOT_FOUND` → `REQUEST_NOT_OPEN`(`new`/`contacting`이 아님) → 승인: `VENUE_INVALID`(활성·approved가 아니거나 카테고리의 허용 유형이 아님) → `INVALID_WINDOW` / 거절: `INVALID_REASON`.
+**성공:** `{ ok: true }`. 부작용: 요청 상태 변경, 사용자에게 `venue_request_approved`(payload: `request_id`, `venue_id`) 또는 `venue_request_rejected`(payload: `request_id`, `reason`) 알림.
+
+### 3.5 `set_venue_request_contacting`
+
+| 인자 | 타입 |
+|---|---|
+| `p_request_id` | uuid |
+| `p_operator` | uuid |
+
+`new` → `contacting`으로 바꾸고 처리 운영자를 기록한다. `new`가 아니면 `REQUEST_NOT_OPEN`. 성공 `{ ok: true }`.
+
+### 3.6 운영자가 비제휴 장소를 등록하는 방법
+
+장소는 RPC가 아니라 서버 코드(service role)가 `venues`에 직접 INSERT한다. 사용자는 장소를 등록할 수 없다.
+
+| 컬럼 | 값 |
+|---|---|
+| `source` | `curated` (`is_partner`는 자동으로 `false`) |
+| `verification_status` | `approved` |
+| `max_concurrent_slots` | 1 (비제휴 장소는 어차피 1로 제한됨) |
+| `standing_approval` | 점포가 상시 허용을 확인해 준 경우에만 `true`, 이때 `max_party_size`도 기록 |
+| `venue_type` | 카테고리의 `allowed_venue_types` 안(`restaurant`) |
+
+## 4. 오류 코드 총괄
+
+| code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
+|---|---|---|---|---|
+| `AUTH_REQUIRED` | 사용자 RPC 대부분 | 로그인 필요 | | 로그인 시트 (의도 보존) |
+| `PROFILE_INCOMPLETE` | `create_slot` `join_slot` | 온보딩 미완료 또는 정지 | | 온보딩 시트 |
+| `CONSENT_REQUIRED` | `complete_onboarding` `upsert_social_link` | 필수 동의 누락 | | 체크 요청 |
+| `ALREADY_ONBOARDED` | `complete_onboarding` | 이미 완료 | | 무시하고 진행 |
+| `ADULT_REQUIRED` | `create_slot` `join_slot` | 성인 확인 필요 | | 확인 안내 |
+| `CATEGORY_DISABLED` | `create_slot` | 아직 열리지 않은 카테고리 | | 오류 문구 |
+| `HOST_VERIFICATION_REQUIRED` | `create_slot` | 호스트 인증 없음 | | 인증 안내 화면 |
+| `VENUE_INVALID` | `create_slot` | 장소 불일치 | | 장소 재선택 |
+| `VENUE_NOT_PARTNER` | `create_slot` | 제휴 장소가 필요한 모임인데 비제휴 장소이며, 해당 카테고리가 비제휴를 허용하지 않음 | | 장소 재선택 |
+| `WOMEN_ONLY_HOST_REQUIRED` | `create_slot` | 여성 호스트만 개설 가능 | | 토글 해제 안내 |
+| `START_TOO_SOON` | `create_slot` | 시작이 너무 빠름 | `min_lead_hours` | 시간 재선택 (최소 여유 시간 표시) |
+| `START_TOO_FAR` | `create_slot` `request_venue_slot` | 너무 먼 미래 | `max_lead_hours` | 시간 재선택 (최대 일수 표시) |
+| `END_TOO_LATE` | `create_slot` | 종료 상한 초과 | | 시간 재선택 (`latest_end_local` 표시) |
+| `VENUE_APPROVAL_REQUIRED` | `create_slot` | 비제휴 장소인데 승인된 요청도 점포의 상시 허용도 없음 | | 장소 요청 화면으로 안내 |
+| `APPROVAL_OUT_OF_RANGE` | `create_slot` | 승인된 시간대·최대 인원을 벗어남 | | 승인 범위를 안내하고 수정 |
+| `VENUE_BUSY` | `create_slot` | 장소 수용량 초과 | | 시간·장소 재선택 |
+| `TIME_CONFLICT` | `create_slot` `join_slot` | 내 일정과 시간 겹침 | `conflict_slot_id` (`join_slot`, 교체 전) | 교체 확인 대화상자 / 시간 재선택 |
+| `MULTIPLE_CONFLICTS` | `join_slot` | 겹치는 일정이 2개 이상 | | 먼저 일정을 정리하도록 안내 |
+| `HOST_CANNOT_SWAP` | `join_slot` | 호스트인 일정은 교체 불가 | | 먼저 취소하도록 안내 |
+| `ALREADY_CHECKED_IN_ELSEWHERE` | `join_slot` | 겹치는 일정에 이미 체크인 | | 안내 문구 |
+| `WOMEN_ONLY` | `join_slot` | 여성 전용 | | 안내 문구 |
+| `NOT_AVAILABLE` | `join_slot` | 차단 관계 등(사유 비노출) | | 일반 문구 |
+| `SLOT_NOT_FOUND` | `join_slot` `leave_slot` | 모임 없음 | | 피드로 이동 |
+| `SLOT_CLOSED` | `join_slot` | 시작했거나 종료·취소 | | 피드로 이동 |
+| `SLOT_FULL` | `join_slot` | 정원 마감 | | 다른 모임 안내 |
+| `ALREADY_JOINED` | `join_slot` | 이미 참여 중 | | 상세 새로고침 |
+| `NOT_JOINED` | `leave_slot` `perform_check_in` | 참여 중이 아니거나 체크인 후 취소 시도 | | 상태 새로고침 |
+| `UNSUPPORTED_PLATFORM` | `upsert_social_link` | 미지원 플랫폼 | | 플랫폼 재선택 |
+| `INVALID_HANDLE` | `upsert_social_link` | 계정 ID 형식 오류 | | 입력 옆 문구 |
+| `NO_SOCIAL_LINK` | `set_social_sharing` | 연결된 SNS 없음 | | SNS 추가 유도 |
+| `NOT_JOINED_OR_STARTED` | `set_social_sharing` | 참가 중이 아니거나 시작 후 공개 켜기 | | 안내 문구 |
+| `HOST_ONLY` | `issue_checkin_code` | 호스트만 가능 | | 안내 문구 |
+| `OUT_OF_WINDOW` | `issue_checkin_code` `perform_check_in` | 체크인 창 밖 | | 창 시간 안내 |
+| `SLOT_NOT_CONFIRMED` | `perform_check_in` | 확정 전 | | 확정 후 가능 안내 |
+| `ALREADY_CHECKED_IN` | `perform_check_in` | 이미 체크인 | | 성공 화면으로 |
+| `INVALID_CODE` | `check_in_with_code` | 코드 오류·만료 | | 재입력 / 새 코드 요청 |
+| `ALREADY_REDEEMED_OR_INVALID` | `redeem_benefit` | 사용 완료 또는 무효 | | 안내 문구 |
+| `INVALID_METHOD` | `mark_social_verified` | 잘못된 인증 방식 | | 서버 로그 |
+| `LINK_NOT_FOUND` | `mark_social_verified` | 연결 없음 | | 서버 로그 |
+| `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
+| `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
+| `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
+| `INVALID_INPUT` | `request_venue_slot` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` | 요청 없음 | | 목록 새로고침 |
+| `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
+| `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
+| `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
+| `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
+| `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
+
+```ts
+export type RpcErrorCode =
+  | 'AUTH_REQUIRED' | 'PROFILE_INCOMPLETE' | 'CONSENT_REQUIRED' | 'ALREADY_ONBOARDED'
+  | 'ADULT_REQUIRED' | 'CATEGORY_DISABLED' | 'HOST_VERIFICATION_REQUIRED'
+  | 'VENUE_INVALID' | 'VENUE_NOT_PARTNER' | 'VENUE_APPROVAL_REQUIRED' | 'APPROVAL_OUT_OF_RANGE'
+  | 'WOMEN_ONLY_HOST_REQUIRED' | 'START_TOO_SOON' | 'START_TOO_FAR' | 'END_TOO_LATE' | 'VENUE_BUSY'
+  | 'TIME_CONFLICT' | 'MULTIPLE_CONFLICTS' | 'HOST_CANNOT_SWAP' | 'ALREADY_CHECKED_IN_ELSEWHERE'
+  | 'WOMEN_ONLY' | 'NOT_AVAILABLE' | 'SLOT_NOT_FOUND' | 'SLOT_CLOSED' | 'SLOT_FULL' | 'ALREADY_JOINED'
+  | 'NOT_JOINED' | 'UNSUPPORTED_PLATFORM' | 'INVALID_HANDLE' | 'NO_SOCIAL_LINK' | 'NOT_JOINED_OR_STARTED'
+  | 'HOST_ONLY' | 'OUT_OF_WINDOW' | 'SLOT_NOT_CONFIRMED' | 'ALREADY_CHECKED_IN' | 'INVALID_CODE'
+  | 'CHECKIN_METHOD_MISMATCH' | 'ALREADY_REDEEMED_OR_INVALID' | 'INVALID_METHOD' | 'LINK_NOT_FOUND'
+  | 'NON_PARTNER_NOT_ALLOWED' | 'REQUEST_TOO_SOON' | 'TOO_MANY_REQUESTS' | 'INVALID_INPUT'
+  | 'REQUEST_NOT_FOUND' | 'REQUEST_NOT_CANCELLABLE' | 'REQUEST_NOT_OPEN'
+  | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
+  | 'RATE_LIMITED';
+```
+
+## 5. 응답 형태 요약 (TypeScript)
+
+```ts
+type CompleteOnboarding = RpcResult<{}>;
+type CreateSlot         = RpcResult<{ slot_id: string }>;
+type JoinSlot           = RpcResult<{ slot_id: string; swapped: boolean }>;     // TIME_CONFLICT는 conflict_slot_id 포함
+type LeaveSlot          = RpcResult<{ late_cancel?: boolean; slot_cancelled?: true }>;
+type UpsertSocialLink   = RpcResult<{}>;
+type RemoveSocialLink   = RpcResult<{}>;
+type SetSocialSharing   = RpcResult<{}>;
+type IssueCheckinCode   = RpcResult<{ code: string }>;
+type CheckInWithCode    = RpcResult<{ checked_in_count: number }>;
+type PerformCheckIn     = RpcResult<{ checked_in_count: number }>;             // 서버 전용
+type RedeemBenefit      = RpcResult<{}>;                                       // 서버 전용
+type MarkSocialVerified = RpcResult<{}>;                                       // 서버 전용
+
+type RequestVenueSlot   = RpcResult<{ request_id: string }>;            // REQUEST_TOO_SOON: min_lead_hours, START_TOO_FAR: max_lead_hours 포함
+type CancelVenueRequest = RpcResult<{}>;
+type ResolveVenueRequest = RpcResult<{}>;                              // 서버 전용
+type SetVenueRequestContacting = RpcResult<{}>;                        // 서버 전용
+// create_slot의 START_TOO_SOON / START_TOO_FAR 오류는 min_lead_hours / max_lead_hours 필드를 포함한다
+
+// get_slot_social_links: 배열을 그대로 반환
+type SlotSocialLink = {
+  out_user_id: string;
+  out_role: 'host' | 'guest';
+  out_platform: 'instagram' | 'facebook' | 'x' | 'threads' | 'tiktok' | 'line' | 'kakaotalk' | 'wechat';
+  out_handle: string;
+  out_verification: 'unverified' | 'verified_oauth' | 'verified_manual';
+};
+```
+
+## 6. 내부 함수 (클라이언트에서 호출하지 않음)
+
+| 함수 | 역할 |
+|---|---|
+| `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
+| `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
+| `slot_maintenance()` | 5분 주기 크론. 자동 취소(`confirm_deadline` 기준) → 노쇼 → 완료 → 장소 요청 만료 순서로 처리. 실행 방법: `cron.schedule('jt-slot-maintenance', '*/5 * * * *', 'SELECT slot_maintenance();')` |
+| `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |
+
+## 7. 읽기 API (RPC가 아닌 직접 조회)
+
+RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는 한 금지다.
+
+| 용도 | 조회 | 비고 |
+|---|---|---|
+| 피드 | `slots`에서 `status in ('open','confirmed','full')`, `start_time > now()`, `start_time` 오름차순. `venues`를 포함 조회 | 카테고리 `enabled`로 필터. 비로그인 가능 |
+| 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`. **`users`를 직접 조회하지 않는다** |
+| 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | |
+| 장소 혜택 | `venue_benefits` (활성) | 문구는 JSONB 다국어 |
+| 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만 |
+| 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
+| 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
+| 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | |
+| 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
+| 알림 | `notifications` (본인), `read_at`만 갱신 | |
+| 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
+| 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값 |
+| 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | |
+| 실시간 | `slots`(좌석 수·상태), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
+
+## 8. 변경 규칙
+
+- RPC를 추가·변경하면 **같은 변경에서** 이 문서의 해당 절, 4절 오류 코드 표, `lib/rpc/` 타입, `04-screens.md`의 사용자 문구를 함께 갱신한다.
+- 오류 코드를 추가하면 `RpcErrorCode`와 `messages/*.json`(`errors.rpc.<CODE>`)에 en·ko 문구를 같이 넣는다.
+- 인자를 추가할 때는 기존 호출이 깨지지 않도록 **기본값을 둔다**.

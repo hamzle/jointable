@@ -1,0 +1,20 @@
+{
+  "common": {
+    "appName": "JoinTable",
+    "seoulTime": "Seoul time",
+    "offline": "You're offline",
+    "tryAgain": "Try again"
+  },
+  "slot": {
+    "noun": {
+      "dining": "table",
+      "tour": "group",
+      "show": "group"
+    }
+  },
+  "errors": {
+    "rpc": {
+      "DEFAULT": "Something went wrong. Try again in a moment."
+    }
+  }
+}

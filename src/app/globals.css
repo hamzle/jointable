@@ -1,26 +1,163 @@
 @import "tailwindcss";
 
+/*
+ * JoinTable 디자인 토큰 (docs/05-design-tokens.md)
+ * 값은 이 파일의 :root에만 정의한다. 컴포넌트에 hex, 임의 radius·그림자 값을 쓰지 않는다.
+ */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  /* 브랜드 */
+  --jt-soju-600: #0e6b4d;
+  --jt-soju-700: #0b5840;
+  --jt-soju-100: #d9eee5;
+  --jt-indigo-600: #27388c;
+  --jt-indigo-100: #e3e7f7;
+  --jt-ember-400: #f2a71b;
+  --jt-ember-100: #fff1cc;
+  --jt-ember-text: #8a5a00;
+  --jt-plum-600: #7a3e8e;
+  --jt-plum-100: #f1e6f5;
+
+  /* 중립 */
+  --jt-bg: #edf2ef;
+  --jt-surface: #ffffff;
+  --jt-surface-sunken: #e1eae5;
+  --jt-border: #cbd7d0;
+  --jt-ink: #1c2331;
+  --jt-muted: #5c6670;
+  --jt-disabled: #8a949c;
+
+  /* 상태 */
+  --jt-danger-600: #b42318;
+  --jt-danger-100: #fdecea;
+  --jt-success: var(--jt-soju-600);
+  --jt-focus: #27388c;
+
+  /* 서체: --font-pretendard는 src/app/fonts.ts(next/font/local)가 주입한다 */
+  --jt-font: var(--font-pretendard), Pretendard, system-ui, -apple-system,
+    "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+
+  /* radius */
+  --jt-r-plate: 50%;
+  --jt-r-chip: 999px;
+  --jt-r-input: 12px;
+  --jt-r-card: 16px;
+  --jt-r-sheet: 28px;
+
+  /* 그림자: 떠 있는 요소에만 */
+  --jt-shadow-sheet: 0 -8px 32px rgba(28, 35, 49, 0.16);
+  --jt-shadow-toast: 0 8px 24px rgba(28, 35, 49, 0.18);
+
+  /* 모션 */
+  --jt-dur-fast: 120ms;
+  --jt-dur-base: 220ms;
+  --jt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
+:lang(ja) {
+  --jt-font: "Pretendard JP Variable", "Hiragino Sans", "Noto Sans JP", system-ui,
+    sans-serif;
+}
+:lang(zh) {
+  --jt-font: "PingFang SC", "Noto Sans SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+
+/*
+ * Tailwind 테마 연결.
+ * 기본 팔레트·radius·그림자·폰트를 initial로 비워서 토큰 밖의 값(bg-gray-500, rounded-lg 등)이
+ * 생성되지 않게 한다. 쓸 수 있는 클래스는 아래에 정의한 이름뿐이다.
+ */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --color-soju-600: var(--jt-soju-600);
+  --color-soju-700: var(--jt-soju-700);
+  --color-soju-100: var(--jt-soju-100);
+  --color-indigo-600: var(--jt-indigo-600);
+  --color-indigo-100: var(--jt-indigo-100);
+  --color-ember-400: var(--jt-ember-400);
+  --color-ember-100: var(--jt-ember-100);
+  --color-ember-text: var(--jt-ember-text);
+  --color-plum-600: var(--jt-plum-600);
+  --color-plum-100: var(--jt-plum-100);
+
+  --color-bg: var(--jt-bg);
+  --color-surface: var(--jt-surface);
+  --color-surface-sunken: var(--jt-surface-sunken);
+  --color-border: var(--jt-border);
+  --color-ink: var(--jt-ink);
+  --color-muted: var(--jt-muted);
+  --color-disabled: var(--jt-disabled);
+
+  --color-danger-600: var(--jt-danger-600);
+  --color-danger-100: var(--jt-danger-100);
+  --color-success: var(--jt-success);
+  --color-focus: var(--jt-focus);
+
+  --font-*: initial;
+  --font-sans: var(--jt-font);
+
+  /* 타이포그래피 (05 3절). 크기/행간/두께를 한 클래스로: text-time, text-title ... */
+  --text-*: initial;
+  --text-time: 1.75rem;
+  --text-time--line-height: 2rem;
+  --text-time--font-weight: 800;
+  --text-time--letter-spacing: -0.01em;
+  --text-title-lg: 1.375rem;
+  --text-title-lg--line-height: 1.75rem;
+  --text-title-lg--font-weight: 700;
+  --text-title: 1.125rem;
+  --text-title--line-height: 1.5rem;
+  --text-title--font-weight: 700;
+  --text-body: 1rem;
+  --text-body--line-height: 1.6;
+  --text-body--font-weight: 400;
+  --text-body-sm: 0.875rem;
+  --text-body-sm--line-height: 1.5;
+  --text-body-sm--font-weight: 400;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 600;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+
+  --radius-*: initial;
+  --radius-plate: var(--jt-r-plate);
+  --radius-chip: var(--jt-r-chip);
+  --radius-input: var(--jt-r-input);
+  --radius-card: var(--jt-r-card);
+  --radius-sheet: var(--jt-r-sheet);
+
+  --shadow-*: initial;
+  --shadow-sheet: var(--jt-shadow-sheet);
+  --shadow-toast: var(--jt-shadow-toast);
+
+  --ease-*: initial;
+  --ease-jt: var(--jt-ease);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    background: var(--jt-bg);
+    color: var(--jt-ink);
+    font-family: var(--jt-font);
   }
-}
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  :focus-visible {
+    outline: 2px solid var(--jt-focus);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }

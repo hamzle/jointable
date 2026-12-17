@@ -1,0 +1,447 @@
+# 04. 화면 명세 · UX 플로우
+
+> 구현 전에 `05-design-tokens.md`(토큰·컴포넌트)와 `02-rpc-contract.md`(RPC 계약)를 함께 읽는다.
+> 와이어프레임은 레이아웃 의도를 보여주는 스케치이며, 색·형태는 `05-design-tokens.md`를 따른다.
+
+## 0. 용어 (사용자에게 보이는 말)
+
+내부 이름(`slot`)을 화면에 노출하지 않는다. 사용자에게는 **활동 그룹별 명사**를 쓴다. 키는 `slot.noun.<group>`.
+
+| 내부 | 사용자 문구 (en) | 비고 |
+|---|---|---|
+| slot (dining) | table | "Join this table", "Host a table" |
+| slot (tour, show) | group | "Join this group", "Host a group" |
+| host | host | |
+| swap | swap | "Swap and join" |
+| checked_in | checked in | |
+
+한 동작은 흐름 전체에서 같은 이름을 쓴다. 버튼이 "Join this table"이면 성공 토스트는 "Joined this table"이다.
+
+## 1. 정보 구조와 라우트
+
+| 탭 | 라우트 | 로그인 | 설명 |
+|---|---|---|---|
+| Tables | `/` | 불필요 | 모임 피드 |
+| (상세) | `/slots/[id]` | 불필요 | 모임 상세, 참여는 로그인 필요 |
+| (개설) | `/slots/new` | 필요 | 단계형 시트 |
+| My | `/my` | 필요 | 내 일정, 체크인, 혜택 |
+| Alerts | `/notifications` | 필요 | 알림 |
+| Me | `/me`, `/me/trust` | 필요 | 프로필, 신뢰 인증, 차단 목록, 언어 |
+
+- 하단 탭 4개. 비로그인 사용자가 My, Alerts, Me를 누르면 로그인 시트를 연다(`intent`를 보존).
+- **진입 경로:** 호텔 로비 QR `/?h=<hotel_code>` → 숙소와 지역을 컨텍스트로 저장하고 Tables로 이동.
+- **의도 보존:** 로그인·온보딩 왕복 중 원래 하려던 동작(`join`, `create`, 슬롯 ID)을 쿠키로 보존하고, 완료 후 서버에서 **재검증하여 실행**한다. 실패하면 사유를 안내한다.
+- 개설은 피드의 "Host a table" 버튼에서 시작한다(탭이 아님).
+
+## 2. 공통 규칙
+
+**모든 화면은 다섯 상태를 가진다:** 로딩(스켈레톤), 정상, 빈 상태, 오류(재시도), 비로그인 대체 화면. 구현 전에 각 상태 문구를 `messages/*.json`에 정의한다.
+
+| 항목 | 규칙 |
+|---|---|
+| 시간 표시 | `Asia/Seoul` 기준. 첫 노출 시 "Seoul time" 보조 문구를 한 번 보여준다. 날짜는 "Today", "Tomorrow", 그 외 "Sat, Dec 20" |
+| 문장 톤 | 일상어, sentence case, 능동태. 오류 문구는 사과하지 않고 **무슨 일인지와 다음 행동**을 말한다 |
+| 구분 기호 | 문구를 가운뎃점(·)으로 잇지 않는다. 줄을 나누거나 별도 요소로 분리한다 |
+| 오프라인 | 상단에 "You're offline" 배너, 쓰기 동작 버튼 비활성 |
+| 인앱 브라우저 | WeChat, LINE, Instagram, KakaoTalk 감지 시 상단 배너로 외부 브라우저 열기 안내 |
+| RPC 오류 | 코드를 4절 표의 문구로 매핑한다. 목록에 없으면 기본 오류 문구를 쓴다 |
+| 중복 방지 | 쓰기 버튼은 처리 중 비활성. 낙관적 UI 금지(참여·개설·체크인) |
+
+## 3. 화면별 명세
+
+### S0. 진입 (`/?h=<hotel_code>`)
+
+- 서버가 `hotels.qr_code`로 숙소를 조회해 지역과 숙소 컨텍스트를 설정한다. 비로그인은 쿠키, 로그인 사용자는 `users.current_hotel_id`.
+- 유효하지 않은 코드면 컨텍스트 없이 피드를 열고 지역 선택을 보여준다.
+- 첫 방문에는 한 줄 소개 시트를 한 번만 보여준다: "Join a table with locals and fellow travelers. Pick a time, show up, eat together." 버튼 "Browse tables".
+
+### S1. 로그인과 온보딩 (바텀시트)
+
+```
+┌──────────────────────────────────┐
+│ ━━                               │
+│ Sign in to join                  │
+│ [ Continue with Google ]         │
+│ [ Continue with Apple  ]         │
+│ [ Continue with email  ]  ← 이메일 OTP (구글 접근이 어려운 지역 대안)
+└──────────────────────────────────┘
+```
+
+온보딩 (`is_onboarded=false`일 때, 1단계 필수 + 2단계 선택):
+
+```
+┌──────────────────────────────────┐
+│ Tell us a little about you       │
+│ Country        [ Search…      ▾ ]│
+│ Age group      (20s)(30s)(40s)(50s+)
+│ Gender         ( ) Female ( ) Male│
+│                ( ) Non-binary     │
+│                ( ) Prefer not to say
+│ Languages you speak  (EN)(KO)(JA)(ZH)…
+│ [ ] I'm 19 or older              │
+│ [ ] I accept the Terms           │
+│ [ ] I accept the Privacy Policy  │
+│ Women-only tables are open to people
+│ who choose Female. You can't change
+│ this later without contacting support.
+│ [ Continue ]                     │
+└──────────────────────────────────┘
+```
+
+- 필수 체크 3개가 모두 켜져야 `Continue`가 활성화된다. 호출: `complete_onboarding`.
+- 2단계(선택) "Add a social account": 플랫폼 칩(Instagram, Facebook, X, Threads, TikTok, LINE, KakaoTalk, WeChat) + 계정 ID 입력 + 동의 체크. 호출: `upsert_social_link`. 버튼 "Add account"와 "Skip for now". 건너뛰어도 게스트로 참여할 수 있음을 알린다.
+- 이름은 소셜 계정 이름을 쓰고, 다른 사람에게는 first name만 보인다고 안내한다.
+
+### S2. 피드 (`/`)
+
+```
+┌──────────────────────────────────┐
+│ Near Hotel Mono, Hongdae   [EN ▾]│  숙소 컨텍스트 + 언어
+├──────────────────────────────────┤
+│ (Today)(Tomorrow)(This week)     │  날짜 칩
+│ (All)(Korean meal)(BBQ and drinks)│ 카테고리 칩
+│ [ ] Women-only tables            │
+├──────────────────────────────────┤
+│ 18:30                 ( Needs 1 more )
+│ Today
+│ Samgyeopsal night in Yeonnam     │
+│ Jeon's Grill, 7 min walk from your hotel
+│ (A)(M)(J)( )( )( )               │  ← Table Meter
+│ 3 of 6 seats taken               │
+│ 1 more person confirms this table│
+│ US  Anna  30s  F  [verified]     │  호스트
+│ (Women only) (Free side dish) (English)
+│ [      Join this table       ]   │  Secondary
+├──────────────────────────────────┤
+│ 20:00                  ( Confirmed )
+│ ... 다음 카드 ...                │
+└──────────────────────────────────┘
+          [ Host a table ]
+  Tables     My     Alerts     Me
+```
+
+- **정렬:** 시작 시각 빠른 순. 같은 시각이면 성사에 가까운 것(채워진 비율이 높은 것) 먼저. 마감(full)은 뒤쪽으로.
+- **그룹 탭**(Dine / Explore / Show)은 `activity_categories.enabled`인 그룹이 2개 이상일 때만 노출한다. Phase 1에서는 숨김.
+- **카드 행동 버튼 규칙**
+
+| 조건 | 버튼 | 동작 |
+|---|---|---|
+| 참여 가능 | "Join this table" | `join_slot` |
+| 내 일정과 시간 겹침(로그인 상태에서 사전 감지) | "Swap and join" | S3 교체 확인 대화상자 |
+| 마감 | "Table is full" (비활성) | |
+| Women only이고 내 성별이 female이 아님 | "Women-only table" (비활성) + 사유 한 줄 | |
+| 이미 참여 중 | "You're in" (비활성) | |
+| 비로그인 | "Join this table" | 로그인 시트(의도 보존) |
+
+- **장소 배지:** 제휴 장소는 "JoinTable partner", 운영자가 점포에 확인한 비제휴 장소는 "Checked with the venue", 고궁·둘레길 같은 공공 장소는 배지 없음. 비제휴 장소는 혜택이 없다는 점을 상세 화면에서 설명한다. 필터에 "Partner places only"를 둔다.
+- **빈 상태:** "No tables here yet." / "Be the first to host one for tonight." / 버튼 "Host a table".
+- **오류:** "We couldn't load tables." / 버튼 "Try again".
+- **실시간:** `slots`의 `joined_count`, `status` 구독. 변경 시 Table Meter의 새 접시 전환과 문구를 갱신하고 `aria-live`로 알린다. 카드 순서는 사용자가 스크롤 중일 때 즉시 재정렬하지 않는다(상단 "New updates" 칩으로 알림).
+- **첫 참여 안전 안내(한 번만, 참여 직전):** 시트 "Before your first table" — 세 줄: "Meet at the public venue shown here." / "Tell a friend where you're going." / "You can cancel free until {deadline}." 버튼 "Got it, join this table" / "Not now".
+
+### S3. 모임 상세 (`/slots/[id]`)
+
+```
+┌──────────────────────────────────┐
+│ ‹ Back                      ⋯    │  ⋯ = Report, Share(후속)
+│ 18:30 to 20:00                   │
+│ Today
+│ Samgyeopsal night in Yeonnam     │
+│ ( Needs 1 more )  (Women only)   │
+│ (A)(M)(J)( )( )( )  큰 미터       │
+│ 3 of 6 seats taken               │
+│ 1 more person confirms this table│
+│ ─────────────────────────────    │
+│ Place                            │
+│ Jeon's Grill  [Official page]    │
+│ 7 min walk from your hotel [Map] │
+│ Language   English               │
+│ Cost       Pay for your own meal. JoinTable doesn't handle payments.
+│ Free cancel until 16:30          │
+│ ─────────────────────────────    │
+│ Who's at this table              │
+│ Host                             │
+│ US Anna 30s F [Account verified] [View accounts]
+│ Guests                           │
+│ KR Min 20s M  4 verified visits  │
+│ ...                              │
+│ ─────────────────────────────    │
+│ [ ] Share my social accounts with this table
+│     Only people who also share can see yours. Turn off anytime.
+│ [        Join this table       ] │  Primary, 하단 고정
+└──────────────────────────────────┘
+```
+
+- **참가자 목록**은 `slot_roster` 뷰만 사용한다(first name, 국적, 연령대, 성별, 방문 횟수, 인증 배지).
+- **SNS 영역** ("View accounts"): `get_slot_social_links` 결과만 표시한다.
+  - 호스트가 공개를 켰다면 로그인 사용자는 합류 전에도 호스트 계정을 볼 수 있다.
+  - 게스트끼리는 서로 이 모임에서 공개를 켠 경우에만 볼 수 있다(상호 공개).
+  - 링크는 새 창, 열기 전 "You're leaving JoinTable" 안내. 링크 URL은 앱에서 플랫폼별로 생성한다.
+  - SNS를 연결하지 않았으면 공개 토글은 비활성이고 "Add an account in Me" 링크를 보여준다.
+- **교체(스왑) 대화상자:** `join_slot`이 `TIME_CONFLICT`를 반환하면 열린다.
+
+```
+┌──────────────────────────────────┐
+│ Swap to this table?              │
+│ You're already booked 18:30 to 20:00:
+│ "Ramen night in Hongdae"         │
+│ If you swap, you'll leave that   │
+│ table and join this one.         │
+│ [ Swap and join ]  [ Keep my table ]
+└──────────────────────────────────┘
+```
+  `Swap and join` → `join_slot(swap=true)`. `HOST_CANNOT_SWAP`이면 호스트라 교체할 수 없다는 안내(4절).
+- **취소 버튼**(참여 중): "Leave this table" → 확인 시트. 마감 시각(`cancel_deadline`) 이후면 "Leaving now counts as a late cancellation and lowers your reliability score."를 추가한다. 호출: `leave_slot`.
+- 호스트가 떠나면 다음 참가자에게 호스트가 넘어간다는 안내를 보여준다("Another guest will become host").
+- **신고:** `⋯` 메뉴와 참가자 행에서 열린다(S8).
+
+### S4. 모임 개설 (`/slots/new`, 풀스크린 시트, 5단계)
+
+```
+ Step 1 of 5   What are you hosting?
+ (Korean meal)(BBQ and drinks)       ← enabled 카테고리만
+ Step 2 of 5   Where?
+ (Partner places)(Confirmed places)(Request a place)
+ [venue list: name, venue badge, walk time from your hotel]
+ Step 3 of 5   When?
+ (date) (time in 30-minute steps)
+ Earliest start: now + {min_lead_hours}   Latest start: now + {max_lead_hours}
+ Step 4 of 5   Who can join?
+ Seats to confirm  [ - 4 + ]   Max seats  [ - 6 + ]
+ [ ] Women only (female hosts only)
+ [ ] Prefer similar ages
+ [ ] Share my social accounts with this table
+ Language [EN ▾]   Title [____]   Note [____]
+ Step 5 of 5   Review
+ Summary + "Free cancel until {start - 2h}".
+ "If fewer than {min} people join by {hours} hour(s) before the start, this table is cancelled automatically."
+ [ Host this table ]
+```
+
+- 단계는 순서가 있는 내용이므로 "Step N of 5" 표기를 쓴다(이 화면에서만).
+- 카테고리별 추가 필드(`details`)는 Zod 스키마로 검증하고 4단계에 추가로 보여준다(Phase 2 이후: 집결지 핀, 난이도 등).
+- **호스트 인증 게이트:** `HOST_VERIFICATION_REQUIRED`가 반환되거나 사전에 인증이 없으면 1단계 진입 전에 막는 화면을 보여준다.
+
+```
+ Verify to host a table
+ Hosts need to confirm who they are so guests feel safe.
+ Choose one:
+  [ Verify a social account ]   [ Verify your phone or ID ]
+ Guests don't need to verify.
+ [ Go to verification ]   (이동 경로: /me/trust)
+```
+
+- **장소 단계(2단계) 탭:** *Partner places*(제휴 장소: 혜택, 테이블 QR), *Confirmed places*(운영자가 점포에 확인해 둔 비제휴 장소: 점포가 상시 허용한 곳, 또는 내 승인된 요청의 장소), *Request a place*(S4b). 비제휴를 허용하지 않는 카테고리(주점, 투어·공연)에서는 *Request a place* 탭을 숨긴다.
+- 승인된 요청의 장소를 고르면 시간 단계에서 **승인된 시간대와 최대 인원**을 안내하고 범위 밖은 선택하지 못하게 한다. 서버가 최종 검증한다(`APPROVAL_OUT_OF_RANGE`).
+- 날짜·시간 선택기는 카테고리 규칙의 **최소 여유 시간 ~ 최대 여유 시간** 범위로 제한한다(제휴 다이닝은 3시간 ~ 72시간이 시작값). 비제휴 장소는 최소 여유가 더 길고 인원 미달 자동 취소가 시작 3시간 전이라는 점을 5단계 확인 화면에 안내한다(자동 취소 시각은 `confirm_hours_before` 값).
+- 오류: `VENUE_BUSY`, `START_TOO_SOON`, `START_TOO_FAR`, `END_TOO_LATE`, `TIME_CONFLICT`, `APPROVAL_OUT_OF_RANGE`는 해당 단계로 돌아가 입력 옆에 문구를 표시한다. `VENUE_APPROVAL_REQUIRED`는 S4b로 안내한다.
+- 성공: 토스트 "Table created" 후 상세 화면으로 이동.
+
+### S4b. 비제휴 장소 요청 (`/slots/request`, 바텀시트)
+
+제휴 장소가 필요한 모임(현재 한식 백반)에서 호스트가 **본인이 봐 둔 비제휴 식당**을 쓰고 싶을 때, 운영자가 점포에 확인해 주는 흐름이다. **승인은 개설 전에 받는다.** 호스트 인증이 필요하며(없으면 인증 게이트), 비제휴를 허용하지 않는 카테고리에서는 이 화면에 들어올 수 없다.
+
+```
+ Request a place
+ We'll check with the restaurant for you.
+ Place name            [______________]   required
+ Address or map link   [______________]
+ When                  (date) (time)      Request by: {start - 24 hours}
+ Group size            [ - 4 + ]
+ Note for our team     [______________]   Please don't include personal details.
+ [ Send request ]
+ Prefer a sure thing?  (partner places open then: 2 to 3 suggestions)
+```
+
+- 마감: 희망 시작 24시간 전까지(`REQUEST_TOO_SOON`), 최대 여유 이내(`START_TOO_FAR`).
+- 안내 문구: "We contact the restaurant for you. We only share the group size, the time and your first name. You pay the restaurant directly; JoinTable doesn't take payments."
+- 대체안: 같은 지역·시간의 제휴 장소 2~3곳을 함께 보여준다(요청 성사 여부가 불확실하므로).
+- 처리 중 요청이 2건이면 `TOO_MANY_REQUESTS`와 함께 기존 요청 목록으로 안내한다.
+- **요청 상태 화면:** My 상단의 "Place requests" 영역에 요청별 카드를 둔다.
+
+| 상태 | 표시 (RequestStatusPill) | 행동 |
+|---|---|---|
+| `new` | Waiting for review | "Cancel request" |
+| `contacting` | Checking with the venue | "Cancel request" |
+| `approved`(미사용) | Approved: {venue}, {시간대}, up to {n} people. Host before {approved_end} | **"Host a table here"** (S4, 장소 선택됨), "Cancel request"(취소하면 "We'll let the restaurant know" 안내) |
+| `approved`(사용됨) | Table created | 상세로 이동 |
+| `rejected` | 사유 문구(아래) + 제휴 장소 대안 2~3곳 | "Browse partner places" |
+| `expired` / `cancelled` | Expired / Cancelled | |
+
+거절 사유 문구
+
+| 사유 코드 | en | ko |
+|---|---|---|
+| `closed` | The place is closed at that time. | 그 시간에는 문을 닫아요. |
+| `no_group` | The place can't take a group then. | 그 시간에는 단체를 받기 어렵대요. |
+| `too_far` | That place is outside our current area. | 아직 서비스 지역이 아니에요. |
+| `type_not_allowed` | We can't host tables at this kind of place yet. | 아직 이런 종류의 장소는 지원하지 않아요. |
+| `no_answer` | We couldn't reach the place in time. | 시간 안에 점포와 연락이 닿지 않았어요. |
+| `other` | We couldn't confirm this place. | 이 장소를 확인하지 못했어요. |
+
+- 요청 결과는 알림(S7)으로도 알린다. 승인된 요청은 승인 시간대가 끝나면 만료되므로 남은 시간을 카드에 표시한다.
+
+### S5. 내 일정과 체크인 (`/my`)
+
+```
+ Upcoming
+ ┌ 18:30  Samgyeopsal night in Yeonnam  ( Confirmed ) ┐
+ │ Today, in 2 h 10 min                               │
+ │ [ Check in ]   (활성: 시작 30분 전부터)             │
+ │ [ ] Share my accounts   [ Leave this table ]       │
+ └────────────────────────────────────────────────────┘
+ Past
+ (완료/취소/no-show 목록, 리뷰 요청 배지)
+```
+
+- 체크인 버튼은 확정(confirmed/full) 상태의 슬롯에서, 시작 30분 전부터 종료까지만 활성화된다. 비활성일 때는 사유 문구("Check-in opens at 18:00").
+- 체크인 방식은 **슬롯의 `checkin_method` 값**으로 정한다(카테고리가 아니다). 제휴 장소만 `venue_qr`, 비제휴 장소와 투어·공연은 `host_code`.
+- **venue_qr (제휴 다이닝):** 카메라 스캔 화면 → 스캔 결과를 서버 Route Handler로 전송 → 서명·참가자·시간 창 검증 후 `perform_check_in`(service role). 카메라 권한이 거부되면 "Allow camera access to scan the table's QR code" 안내와 설정 링크를 보여준다.
+- `host_code` 슬롯은 **체크인 인원이 최소 인원에 도달해야** 방문 인증이 올라간다. 도달 전에는 "Your visit counts once {n} people have checked in."을 보여준다.
+- **host_code (비제휴 다이닝, 투어, 공연):**
+  - 호스트: "Show check-in code" 버튼 → `issue_checkin_code` → 6자리 코드를 큰 글씨로, 10분 카운트다운과 "New code" 버튼.
+  - 참가자: 숫자 키패드 6칸 입력 → `check_in_with_code`. 시도 횟수 제한 시 "Too many attempts. Wait a minute and try again."
+- **체크인 성공 화면:** 중앙 정렬, "You're checked in" + 현재 체크인 인원("3 of 4 checked in") + 혜택 카드.
+- **혜택 카드**
+
+| 상태 | 표시 |
+|---|---|
+| locked | "Check in with N more people to unlock this benefit." |
+| active | 혜택 문구(다국어) + 버튼 "Show to staff" |
+| used | "Used at 19:12" |
+
+  "Show to staff"는 전체 화면으로 혜택 문구와 현재 시각(초 단위)을 보여준다. 사용 처리는 직원 확인 후 **서버가 기록**하며(`redeem_benefit`), 스크린샷으로는 재사용할 수 없다.
+- 리뷰: 종료 후 "How was your table?" 별점 + 태그, 참가자별. 건너뛸 수 있다.
+
+### S6. 신뢰 인증 (`/me/trust`)
+
+```
+ Verification
+ Hosts must verify. Guests can, to build trust.
+ ┌ Social accounts ─────────────────┐
+ │ Instagram  @anna.kr   Verified   │
+ │ TikTok     @anna      Not verified  [Verify]
+ │ [ Add an account ]               │
+ └──────────────────────────────────┘
+ ┌ Identity ────────────────────────┐
+ │ Phone   Not verified  [Verify]   │
+ │ ID      Not verified  [Verify]   │
+ │ We don't store your ID details, only that you passed.
+ └──────────────────────────────────┘
+ Who can see my accounts
+ Only people at a table where you turned on sharing.
+ Hosts who share are visible to signed-in users before they join.
+```
+
+- 계정 추가: `upsert_social_link`(동의 체크 필수). 삭제: `remove_social_link`(삭제하면 모든 모임의 공개가 꺼진다고 안내).
+- 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
+- "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting").
+- 인증 시작은 OAuth(가능한 플랫폼) 또는 운영자 수동 확인 요청. 완료는 서버가 `mark_social_verified`로 기록한다.
+- 본인 인증은 외부 인증 사업자 화면으로 이동하고, 완료 웹훅이 결과만 저장한다.
+
+### S7. 알림 (`/notifications`)
+
+| 타입 | 문구 (en) | 이동 |
+|---|---|---|
+| slot_confirmed | "Your table is confirmed: {title}" | 상세 |
+| slot_unconfirmed | "Someone left. {title} needs {n} more to stay confirmed." | 상세 |
+| slot_auto_cancelled | "{title} was cancelled because not enough people joined." | 피드 |
+| host_promoted | "You're now the host of {title}." | 상세 |
+| reminder | "{title} starts in 2 hours." | My |
+| venue_request_approved | "Good news. {venue} confirmed your group. Host your table now." | My(요청 카드), S4 |
+| venue_request_rejected | "We couldn't get {place}. Here are other places." | My(요청 카드) |
+| venue_request_expired | "Your place request expired." | My(요청 카드) |
+
+읽지 않은 알림은 왼쪽에 `indigo-600` 점과 굵은 제목. 상단 "Mark all as read". 빈 상태: "No alerts yet. We'll tell you when a table is confirmed or changes."
+
+### S8. 신고와 차단 (바텀시트)
+
+- 신고 사유: Harassment, Felt unsafe, No-show, Fake profile, Spam, Social media misuse, Other. 선택 후 자유 입력(선택). 버튼 "Send report".
+- 신고 후: "Thanks. We'll review this." + "Block this person" 제안.
+- 차단: 확인 시트 "Block {first name}? You won't be matched at the same table." 차단 관계는 서로 보이지 않으며, **상대에게 사유를 노출하지 않는다**.
+- 차단 목록은 Me에서 관리(해제 가능).
+
+### S9. 관리자 (`/admin`, 운영자만)
+
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경), 사용자 정지, 슬롯 강제 취소, 제휴 매장·혜택 관리, SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+
+## 4. RPC 오류 코드와 사용자 문구
+
+기본 언어는 en이며 ko를 함께 정의하고, ja와 zh는 이후 번역한다. 키: `errors.rpc.<CODE>`. 괄호 `{}`는 변수.
+
+| CODE | en | ko |
+|---|---|---|
+| AUTH_REQUIRED | Sign in to continue. | 계속하려면 로그인하세요. |
+| PROFILE_INCOMPLETE | Finish your profile to join tables. | 프로필을 완성하면 참여할 수 있어요. |
+| ADULT_REQUIRED | Confirm you're 19 or older to continue. | 계속하려면 만 19세 이상임을 확인해 주세요. |
+| WOMEN_ONLY | This table is for women only. | 여성 전용 모임이에요. |
+| WOMEN_ONLY_HOST_REQUIRED | Only women can host a women-only table. | 여성 전용 모임은 여성 호스트만 열 수 있어요. |
+| NOT_AVAILABLE | This table isn't available to you. | 이 모임에는 참여할 수 없어요. |
+| SLOT_FULL | This table just filled up. Try another one. | 방금 자리가 모두 찼어요. 다른 모임을 찾아보세요. |
+| SLOT_CLOSED | This table has already started or closed. | 이미 시작했거나 마감된 모임이에요. |
+| SLOT_NOT_FOUND | We can't find this table. | 모임을 찾을 수 없어요. |
+| TIME_CONFLICT | (대화상자로 처리: 교체 확인) | (교체 확인 대화상자) |
+| MULTIPLE_CONFLICTS | This overlaps with more than one of your tables. Leave one of them first. | 겹치는 모임이 둘 이상이에요. 먼저 하나를 정리해 주세요. |
+| HOST_CANNOT_SWAP | You're hosting your other table, so you can't swap out of it. Cancel it first to switch. | 다른 모임의 호스트라서 교체할 수 없어요. 바꾸려면 먼저 그 모임을 취소하세요. |
+| ALREADY_CHECKED_IN_ELSEWHERE | You've already checked in to a table at this time. | 같은 시간대 모임에 이미 체크인했어요. |
+| ALREADY_JOINED | You're already at this table. | 이미 참여 중인 모임이에요. |
+| HOST_VERIFICATION_REQUIRED | (호스트 인증 안내 화면으로 이동) | (호스트 인증 안내 화면으로 이동) |
+| CATEGORY_DISABLED | This type of table isn't open yet. | 아직 열리지 않은 종류의 모임이에요. |
+| VENUE_INVALID | This place doesn't match the type you chose. | 선택한 종류와 맞지 않는 장소예요. |
+| VENUE_NOT_PARTNER | This type of table needs a partner place or a place we've confirmed. Request a place first. | 이 모임은 제휴 장소나 확인된 장소에서만 열 수 있어요. 먼저 장소를 요청해 주세요. |
+| VENUE_BUSY | That place is full at this time. Pick another time or place. | 그 시간에는 장소가 가득 찼어요. 다른 시간이나 장소를 골라 주세요. |
+| START_TOO_SOON | Start time must be at least {hours} hours from now. | 시작 시각은 지금부터 최소 {hours}시간 뒤여야 해요. |
+| END_TOO_LATE | This must finish by {time}. | {time}까지 끝나도록 시간을 조정해 주세요. |
+| START_TOO_FAR | You can host up to {days} days ahead. | 최대 {days}일 뒤까지 열 수 있어요. |
+| VENUE_APPROVAL_REQUIRED | (장소 요청 화면으로 이동) | (장소 요청 화면으로 이동) |
+| APPROVAL_OUT_OF_RANGE | This place was confirmed for {window}, up to {n} people. Adjust your table to fit. | 이 장소는 {window}에 최대 {n}명까지 확인됐어요. 모임을 이에 맞춰 주세요. |
+| NON_PARTNER_NOT_ALLOWED | This type of table needs a partner place for now. | 이 종류의 모임은 지금은 제휴 장소에서만 열 수 있어요. |
+| REQUEST_TOO_SOON | Place requests need at least {hours} hours' notice. | 장소 요청은 최소 {hours}시간 전까지 해야 해요. |
+| TOO_MANY_REQUESTS | You already have 2 open requests. Finish or cancel one first. | 진행 중인 요청이 2건 있어요. 하나를 마무리하거나 취소해 주세요. |
+| INVALID_INPUT | Please check the highlighted fields. | 표시된 항목을 확인해 주세요. |
+| REQUEST_NOT_FOUND | We can't find this request. | 요청을 찾을 수 없어요. |
+| REQUEST_NOT_CANCELLABLE | This request can't be cancelled anymore. | 이 요청은 더 이상 취소할 수 없어요. |
+| CHECKIN_METHOD_MISMATCH | This table checks in with the venue's QR code. | 이 모임은 매장 QR 코드로 체크인해요. |
+| NOT_JOINED | You're not part of this table. | 참여 중인 모임이 아니에요. |
+| NOT_JOINED_OR_STARTED | You can't change sharing for this table now. | 지금은 이 모임의 공개 설정을 바꿀 수 없어요. |
+| SLOT_NOT_CONFIRMED | Check-in opens once the table is confirmed. | 모임이 확정되면 체크인할 수 있어요. |
+| OUT_OF_WINDOW | Check-in opens 30 minutes before the start and closes when the table ends. | 체크인은 시작 30분 전부터 종료 시각까지 가능해요. |
+| ALREADY_CHECKED_IN | You're already checked in. | 이미 체크인했어요. |
+| INVALID_CODE | That code isn't valid or has expired. Ask your host for a new one. | 코드가 올바르지 않거나 만료됐어요. 호스트에게 새 코드를 요청하세요. |
+| HOST_ONLY | Only the host can do this. | 호스트만 할 수 있어요. |
+| CONSENT_REQUIRED | Please accept to continue. | 계속하려면 동의가 필요해요. |
+| ALREADY_ONBOARDED | Your profile is already set up. | 이미 프로필 설정을 마쳤어요. |
+| UNSUPPORTED_PLATFORM | We don't support that platform yet. | 아직 지원하지 않는 플랫폼이에요. |
+| INVALID_HANDLE | Use letters, numbers, dots, underscores or hyphens (up to 64). | 영문, 숫자, 점, 밑줄, 하이픈만 쓸 수 있어요(최대 64자). |
+| NO_SOCIAL_LINK | Add a social account first. | 먼저 SNS 계정을 추가해 주세요. |
+| ALREADY_REDEEMED_OR_INVALID | This benefit was already used or isn't valid. | 이미 사용했거나 유효하지 않은 혜택이에요. |
+| RATE_LIMITED (앱 계층) | Too many attempts. Wait a minute and try again. | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요. |
+| (기본값) | Something went wrong. Try again in a moment. | 문제가 생겼어요. 잠시 후 다시 시도해 주세요. |
+
+## 5. 핵심 마이크로카피
+
+| 위치 | en |
+|---|---|
+| 피드 CTA | Host a table |
+| 참여 성공 토스트 | Joined this table |
+| 교체 성공 토스트 | Swapped to this table |
+| 취소 성공 토스트 | You left this table |
+| 개설 성공 토스트 | Table created |
+| 확정 알림 | Your table is confirmed |
+| 인증 배지 설명 | We confirmed this person owns the account. It doesn't guarantee safety. |
+| SNS 공개 토글 | Share my social accounts with this table |
+| SNS 공개 설명 | Only people who also share can see yours. Turn off anytime. |
+| 결제 안내 | Pay for your own meal. JoinTable doesn't handle payments. |
+| 요청 보내기 | Send request |
+| 요청 안내 | We contact the place for you. We only share the group size, the time and your first name. |
+| 비제휴 장소 안내(상세) | Not a partner place, but we checked with them. You pay the venue directly. |
+| 방문 인증 안내(코드 체크인) | Your visit counts once {n} people have checked in. |
+
+## 6. 구현 체크리스트 (화면 단위)
+
+- [ ] 다섯 상태(로딩, 정상, 빈 상태, 오류, 비로그인)가 모두 구현되고 문구가 i18n 키로 존재한다
+- [ ] 쓰기 동작은 RPC만 호출하고, 반환 `code`를 4절 표로 매핑한다
+- [ ] 타인 정보는 `slot_roster`와 `get_slot_social_links`로만 읽는다
+- [ ] 버튼 비활성에는 사유 문구가 있다(이유 없는 비활성 금지)
+- [ ] 키보드·스크린리더 동작, 터치 영역 44px, 200% 확대 확인
+- [ ] en과 ko 문구가 함께 추가되었다

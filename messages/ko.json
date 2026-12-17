@@ -1,0 +1,20 @@
+{
+  "common": {
+    "appName": "JoinTable",
+    "seoulTime": "서울 시간",
+    "offline": "오프라인 상태예요",
+    "tryAgain": "다시 시도"
+  },
+  "slot": {
+    "noun": {
+      "dining": "테이블",
+      "tour": "그룹",
+      "show": "그룹"
+    }
+  },
+  "errors": {
+    "rpc": {
+      "DEFAULT": "문제가 생겼어요. 잠시 후 다시 시도해 주세요."
+    }
+  }
+}
