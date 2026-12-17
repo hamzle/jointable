@@ -8,13 +8,22 @@ import { Button } from "@/components/ui/button";
 import { OFFLINE_REASON_ID, OnlineStatusProvider } from "@/components/shell/online-status";
 import { SignInPromptProvider } from "@/components/shell/sign-in-prompt";
 import { TabBar } from "@/components/shell/tab-bar";
+import { ToastProvider } from "@/components/ui/toast";
 import { detectInAppBrowser, externalBrowserUrl } from "@/lib/browser/in-app";
 import { INTENT_COOKIE, parseIntent, serializeIntent } from "@/lib/intent";
 
-const auth = vi.hoisted(() => ({ status: "signedOut" as "loading" | "signedIn" | "signedOut" }));
-vi.mock("@/components/shell/auth-status", () => ({ useAuthStatus: () => auth.status }));
+const auth = vi.hoisted(() => ({
+  status: "signedOut" as "loading" | "signedIn" | "signedOut",
+  hasCookie: false,
+}));
+vi.mock("@/components/shell/auth-status", () => ({
+  useAuthStatus: () => auth.status,
+  hasSessionCookie: () => auth.hasCookie,
+}));
+vi.mock("@/lib/auth/actions", () => ({ resumeIntentAction: vi.fn(async () => ({ kind: "none" })) }));
 vi.mock("@/lib/i18n/navigation", () => ({
   usePathname: () => "/",
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   Link: ({ href, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => (
     <a href={href} {...rest} />
   ),
@@ -141,13 +150,16 @@ describe("Button offline", () => {
 describe("TabBar", () => {
   beforeEach(() => {
     auth.status = "signedOut";
+    auth.hasCookie = false;
   });
 
   function renderTabBar() {
     return renderWithIntl(
-      <SignInPromptProvider>
-        <TabBar />
-      </SignInPromptProvider>,
+      <ToastProvider>
+        <SignInPromptProvider>
+          <TabBar />
+        </SignInPromptProvider>
+      </ToastProvider>,
     );
   }
 
@@ -182,6 +194,20 @@ describe("TabBar", () => {
     expect(event).toBe(true);
     expect(screen.queryByRole("dialog")).toBeNull();
     expect(document.cookie.includes(INTENT_COOKIE)).toBe(false);
+  });
+
+  it("while the session is still loading, no session cookie means signed out", async () => {
+    auth.status = "loading";
+    renderTabBar();
+    expect(fireEvent.click(screen.getByRole("link", { name: "Me" }))).toBe(false);
+    await waitFor(() => expect(screen.getByRole("dialog", { name: "Sign in to continue" })).toBeTruthy());
+  });
+
+  it("while loading with a session cookie, the tab navigates (the page checks again)", () => {
+    auth.status = "loading";
+    auth.hasCookie = true;
+    renderTabBar();
+    expect(fireEvent.click(screen.getByRole("link", { name: "Me" }))).toBe(true);
   });
 
   it("Tables never asks for sign-in", () => {

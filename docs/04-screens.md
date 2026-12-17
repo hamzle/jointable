@@ -91,6 +91,11 @@
 - 필수 체크 3개가 모두 켜져야 `Continue`가 활성화된다. 호출: `complete_onboarding`.
 - 2단계(선택) "Add a social account": 플랫폼 칩(Instagram, Facebook, X, Threads, TikTok, LINE, KakaoTalk, WeChat) + 계정 ID 입력 + 동의 체크. 호출: `upsert_social_link`. 버튼 "Add account"와 "Skip for now". 건너뛰어도 게스트로 참여할 수 있음을 알린다.
 - 이름은 소셜 계정 이름을 쓰고, 다른 사람에게는 first name만 보인다고 안내한다.
+- 구현 메모(JT-102)
+  - 이메일 OTP는 6자리 코드 메일(`supabase/templates/otp.html`)을 쓴다. 운영 프로젝트도 대시보드의 Magic Link·Confirm signup 템플릿을 같은 내용으로 맞춘다.
+  - 코드 확인(`verifyOtp`)은 브라우저에서 부른다. 시도 제한은 Supabase Auth의 IP당 rate limit이고, 429는 `RATE_LIMITED` 문구로 보인다. 서버에서 부르면 모든 사용자가 서버 IP 하나로 묶이므로 서버로 옮기지 않는다.
+  - OAuth 복귀: `/api/auth/callback`(코드 교환) → `/auth/continue`(의도 실행). 제공자 콘솔 설정과 Redirect URL 등록은 운영 작업이다.
+  - 의도 실행은 서버 Action `resumeIntentAction`. 온보딩 전이면 의도를 남기고 온보딩 단계로, 온보딩을 마치면 다시 부른다(JT-103). 실행 직전에 의도를 지워 한 번만 실행하고 실패해도 자동 재시도하지 않는다.
 
 ### S2. 피드 (`/`)
 

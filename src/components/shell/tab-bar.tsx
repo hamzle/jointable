@@ -7,7 +7,7 @@ import { ICON_PROPS } from "@/components/ui/icon";
 import { Link, usePathname } from "@/lib/i18n/navigation";
 import type { Intent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
-import { useAuthStatus } from "./auth-status";
+import { hasSessionCookie, useAuthStatus } from "./auth-status";
 import { useSignInPrompt } from "./sign-in-prompt";
 
 /**
@@ -49,7 +49,8 @@ export function TabBar() {
                 href={href}
                 aria-current={active ? "page" : undefined}
                 onClick={(event) => {
-                  if (requiresSignIn && href !== "/" && auth === "signedOut") {
+                  const signedOut = auth === "signedOut" || (auth === "loading" && !hasSessionCookie());
+                  if (requiresSignIn && href !== "/" && signedOut) {
                     event.preventDefault();
                     signIn.open({ kind: "navigate", to: href });
                   }

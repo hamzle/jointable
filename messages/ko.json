@@ -92,7 +92,28 @@
     "manual": "주소를 복사해 브라우저에서 열어 주세요."
   },
   "signIn": {
-    "title": "계속하려면 로그인하세요"
+    "title": "계속하려면 로그인하세요",
+    "google": "Google로 계속하기",
+    "apple": "Apple로 계속하기",
+    "email": "이메일로 계속하기",
+    "emailTitle": "이메일로 로그인",
+    "emailLabel": "이메일",
+    "sendCode": "코드 받기",
+    "codeTitle": "코드를 입력하세요",
+    "codeSent": "{email}(으)로 코드를 보냈어요.",
+    "codeLabel": "코드",
+    "verify": "로그인",
+    "resend": "새 코드 받기",
+    "resent": "새 코드를 보냈어요.",
+    "changeEmail": "다른 이메일 쓰기",
+    "onboardingTitle": "간단히 소개해 주세요",
+    "continuing": "로그인하는 중이에요",
+    "joined": "{group, select, dining {테이블에 참여했어요} other {그룹에 참여했어요}}",
+    "errors": {
+      "invalidEmail": "올바른 이메일 주소를 입력해 주세요.",
+      "invalidCode": "코드가 맞지 않아요. 가장 최근 메일을 확인하고 다시 입력해 주세요.",
+      "generic": "로그인하지 못했어요. 다시 시도해 주세요."
+    }
   },
   "feed": {
     "context": {

@@ -190,7 +190,12 @@
     // The public URL that Auth serves on. Defaults to the API external URL with `/auth/v1` appended.
     // "external_url": "",
     // A list of *exact* URLs that auth providers are permitted to redirect to post authentication.
-    "additional_redirect_urls": ["https://127.0.0.1:3000"],
+    // 로컬 개발(3000)과 E2E(3200) 서버의 OAuth 콜백
+    "additional_redirect_urls": [
+      "https://127.0.0.1:3000",
+      "http://localhost:3000/api/auth/callback",
+      "http://localhost:3200/api/auth/callback"
+    ],
     // How long tokens are valid for, in seconds. Defaults to 3600 (1 hour), maximum 604,800 (1 week).
     "jwt_expiry": 3600,
     // JWT issuer URL. If not set, defaults to auth.external_url.
@@ -282,13 +287,18 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // 이메일 OTP(JT-102): 링크 대신 6자리 코드를 보낸다. 운영 프로젝트도 대시보드에서 같은 템플릿을 쓴다.
+      // 신규 사용자는 confirmation, 기존 사용자는 magic_link 메일을 받는다.
+      "template": {
+        "magic_link": {
+          "subject": "Your JoinTable sign-in code",
+          "content_path": "./supabase/templates/otp.html"
+        },
+        "confirmation": {
+          "subject": "Your JoinTable sign-in code",
+          "content_path": "./supabase/templates/otp.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {

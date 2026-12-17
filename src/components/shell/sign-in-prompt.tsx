@@ -1,16 +1,35 @@
 "use client";
 
-import * as React from "react";
+import { Mail } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
+import { z } from "zod";
 
 import { BottomSheet } from "@/components/ui/bottom-sheet";
+import { Button } from "@/components/ui/button";
+import { ICON_PROPS } from "@/components/ui/icon";
+import { useToast } from "@/components/ui/toast";
+import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
+import { usePathname } from "@/lib/i18n/navigation";
 import { saveIntent, type Intent } from "@/lib/intent";
+import { createClient } from "@/lib/supabase/client";
+import { useResumeIntent } from "./use-resume-intent";
 
 /**
- * 로그인이 필요한 동작에서 로그인 시트를 연다. 의도(intent)는 쿠키에 보존한다.
- * 시트 안의 로그인 수단(Google, Apple, 이메일 OTP)은 JT-102에서 채운다.
+ * 로그인 시트(04 S1): Google, Apple, 이메일 OTP. 의도(intent)는 열 때 쿠키에 보존하고,
+ * 로그인 후 서버 Action(resumeIntentAction)이 다시 검증해 실행한다.
+ * 온보딩 단계의 내용은 JT-103에서 채운다.
  */
-const SignInPromptContext = React.createContext<{ open: (intent: Intent) => void } | null>(null);
+type Step = "methods" | "email" | "code" | "onboarding";
+
+type SignInPrompt = {
+  /** 로그인 시트를 연다. intent를 주면 로그인 후 이어서 실행한다. */
+  open: (intent?: Intent) => void;
+  /** 로그인은 됐고 온보딩이 필요할 때(OAuth 복귀 등) */
+  openOnboarding: () => void;
+};
+
+const SignInPromptContext = React.createContext<SignInPrompt | null>(null);
 
 export function useSignInPrompt() {
   const context = React.useContext(SignInPromptContext);
@@ -18,27 +37,239 @@ export function useSignInPrompt() {
   return context;
 }
 
+const emailSchema = z.email();
+const codeSchema = z.string().regex(/^\d{6,10}$/);
+
+const FIELD_CLASS =
+  "h-12 w-full rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
+
 export function SignInPromptProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("signIn");
   const [open, setOpen] = React.useState(false);
+  const [step, setStep] = React.useState<Step>("methods");
+  // 로그인 후 다른 화면으로 옮길 때는 주소가 바뀐 뒤에 시트를 닫는다.
+  // 먼저 닫으면 시트가 넣어 둔 기록을 history.back()으로 지우면서 이동이 취소된다.
+  const pathname = usePathname();
+  const [closeWhenLeaving, setCloseWhenLeaving] = React.useState<string | null>(null);
+  if (closeWhenLeaving !== null && pathname !== closeWhenLeaving) {
+    setCloseWhenLeaving(null);
+    setOpen(false);
+  }
 
-  const value = React.useMemo(
+  const value = React.useMemo<SignInPrompt>(
     () => ({
-      open: (intent: Intent) => {
-        saveIntent(intent);
+      open: (intent) => {
+        if (intent) saveIntent(intent);
+        setStep("methods");
+        setOpen(true);
+      },
+      openOnboarding: () => {
+        setStep("onboarding");
         setOpen(true);
       },
     }),
     [],
   );
 
+  const titles: Record<Step, string> = {
+    methods: t("title"),
+    email: t("emailTitle"),
+    code: t("codeTitle"),
+    onboarding: t("onboardingTitle"),
+  };
+
   return (
     <SignInPromptContext.Provider value={value}>
       {children}
-      <BottomSheet open={open} onOpenChange={setOpen} title={t("title")}>
-        {/* JT-102: 로그인 수단 버튼 */}
-        <div data-slot="sign-in-options" />
+      <BottomSheet open={open} onOpenChange={setOpen} title={titles[step]}>
+        {open && (
+          <SignInFlow
+            step={step}
+            onStep={setStep}
+            onDone={() => setOpen(false)}
+            onNavigated={() => setCloseWhenLeaving(pathname)}
+          />
+        )}
       </BottomSheet>
     </SignInPromptContext.Provider>
   );
+}
+
+function SignInFlow({
+  step,
+  onStep,
+  onDone,
+  onNavigated,
+}: {
+  step: Step;
+  onStep: (step: Step) => void;
+  onDone: () => void;
+  onNavigated: () => void;
+}) {
+  const t = useTranslations("signIn");
+  const tErrors = useTranslations("errors");
+  const toast = useToast();
+  const resume = useResumeIntent();
+  const [email, setEmail] = React.useState("");
+  const [code, setCode] = React.useState("");
+  const [error, setError] = React.useState<string | null>(null);
+  const errorId = React.useId();
+
+  const errorText = (key: AuthErrorKey) =>
+    key === "rateLimited" ? tErrors("rpc.RATE_LIMITED") : t(`errors.${key}`);
+
+  async function startOAuth(provider: "google" | "apple") {
+    const { error: oauthError } = await createClient().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/api/auth/callback` },
+    });
+    // 성공하면 제공자 화면으로 이동한다
+    if (oauthError) toast.show({ tone: "error", message: errorText(authErrorKey(oauthError)) });
+  }
+
+  async function sendCode(isResend = false) {
+    const parsed = emailSchema.safeParse(email.trim());
+    if (!parsed.success) {
+      setError(t("errors.invalidEmail"));
+      return;
+    }
+    const { error: otpError } = await createClient().auth.signInWithOtp({
+      email: parsed.data,
+      options: { shouldCreateUser: true },
+    });
+    if (otpError) {
+      setError(errorText(authErrorKey(otpError)));
+      return;
+    }
+    setError(null);
+    setCode("");
+    if (isResend) toast.show({ message: t("resent") });
+    onStep("code");
+  }
+
+  async function verifyCode() {
+    const token = code.trim();
+    if (!codeSchema.safeParse(token).success) {
+      setError(t("errors.invalidCode"));
+      return;
+    }
+    const { error: verifyError } = await createClient().auth.verifyOtp({
+      email: email.trim(),
+      token,
+      type: "email",
+    });
+    if (verifyError) {
+      setError(errorText(authErrorKey(verifyError)));
+      return;
+    }
+    setError(null);
+    const next = await resume();
+    if (next === "onboarding") onStep("onboarding");
+    else if (next === "navigated") onNavigated();
+    else onDone();
+  }
+
+  const errorMessage = error ? (
+    <p id={errorId} role="alert" className="text-caption text-destructive">
+      {error}
+    </p>
+  ) : null;
+
+  if (step === "methods") {
+    return (
+      <div data-slot="sign-in-options" className="flex flex-col gap-3">
+        <Button variant="secondary" onClick={() => startOAuth("google")}>
+          {t("google")}
+        </Button>
+        <Button variant="secondary" onClick={() => startOAuth("apple")}>
+          {t("apple")}
+        </Button>
+        <Button
+          variant="secondary"
+          offlineSafe
+          onClick={() => {
+            setError(null);
+            onStep("email");
+          }}
+        >
+          <Mail {...ICON_PROPS} />
+          {t("email")}
+        </Button>
+      </div>
+    );
+  }
+
+  if (step === "email") {
+    return (
+      <form className="flex flex-col gap-3" noValidate onSubmit={(event) => event.preventDefault()}>
+        <label className="flex flex-col gap-1.5 text-label text-ink">
+          {t("emailLabel")}
+          <input
+            type="email"
+            name="email"
+            autoComplete="email"
+            inputMode="email"
+            autoFocus
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={FIELD_CLASS}
+          />
+        </label>
+        {errorMessage}
+        <Button type="submit" onClick={() => sendCode()}>
+          {t("sendCode")}
+        </Button>
+      </form>
+    );
+  }
+
+  if (step === "code") {
+    return (
+      <form className="flex flex-col gap-3" noValidate onSubmit={(event) => event.preventDefault()}>
+        <p className="text-body text-muted-foreground">{t("codeSent", { email: email.trim() })}</p>
+        <label className="flex flex-col gap-1.5 text-label text-ink">
+          {t("codeLabel")}
+          <input
+            type="text"
+            name="code"
+            autoComplete="one-time-code"
+            inputMode="numeric"
+            maxLength={10}
+            autoFocus
+            value={code}
+            onChange={(event) => setCode(event.target.value.replace(/\D/g, ""))}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? errorId : undefined}
+            className={`${FIELD_CLASS} tracking-widest`}
+          />
+        </label>
+        {errorMessage}
+        <Button type="submit" onClick={verifyCode}>
+          {t("verify")}
+        </Button>
+        <div className="flex flex-wrap justify-between">
+          <Button type="button" variant="quiet" size="sm" onClick={() => sendCode(true)}>
+            {t("resend")}
+          </Button>
+          <Button
+            type="button"
+            variant="quiet"
+            size="sm"
+            offlineSafe
+            onClick={() => {
+              setError(null);
+              onStep("email");
+            }}
+          >
+            {t("changeEmail")}
+          </Button>
+        </div>
+      </form>
+    );
+  }
+
+  // 온보딩(JT-103): complete_onboarding 후 resume()을 다시 부른다. 의도는 쿠키에 남아 있다.
+  return <div data-slot="onboarding" />;
 }
