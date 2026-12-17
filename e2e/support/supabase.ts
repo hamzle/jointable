@@ -79,6 +79,7 @@ export async function createSlotFixture({
   title = "E2E table",
   min = 2,
   venueId = PARTNER_VENUE_ID,
+  venueSource = "partner",
   status,
   joinedCount,
   womenOnly,
@@ -92,8 +93,9 @@ export async function createSlotFixture({
   title?: string;
   min?: number;
   venueId?: string;
+  venueSource?: "partner" | "curated";
   /** 피드 표시용: 서버가 갱신하는 값을 픽스처에서 직접 정한다 */
-  status?: "open" | "confirmed" | "full";
+  status?: "open" | "confirmed" | "full" | "cancelled";
   joinedCount?: number;
   womenOnly?: boolean;
 }): Promise<string> {
@@ -118,7 +120,7 @@ export async function createSlotFixture({
       cancel_deadline: new Date(start.getTime() - 2 * 60 * 60 * 1000).toISOString(),
       checkin_method: "venue_qr",
       confirm_deadline: new Date(start.getTime() - 60 * 60 * 1000).toISOString(),
-      venue_source: "partner",
+      venue_source: venueSource,
     })
     .select("id")
     .single()

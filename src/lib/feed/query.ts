@@ -50,7 +50,8 @@ function fail(step: string, error: { code?: string } | null): never {
   throw new FeedLoadError(step, error?.code);
 }
 
-function localized(text: Json, locale: string): string | null {
+/** 다국어 JSONB({"en": ..., "ko": ...})에서 로케일 문구를 고른다. 없으면 en. */
+export function localized(text: Json, locale: string): string | null {
   if (!text || typeof text !== "object" || Array.isArray(text)) return null;
   const value = text[locale] ?? text.en;
   return typeof value === "string" && value.trim() ? value : null;

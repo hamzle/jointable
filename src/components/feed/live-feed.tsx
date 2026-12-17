@@ -3,17 +3,15 @@
 import { ArrowUp } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
-import { z } from "zod";
 
 import { SlotCard, type SlotCardData } from "@/components/slot/slot-card";
 import { CardActionButton } from "@/components/slot/card-action-button";
 import { meterText } from "@/components/slot/table-meter";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { sortFeed } from "@/lib/feed/sort";
-import { useRouter } from "@/lib/i18n/navigation";
 import type { FeedViewer } from "@/lib/slot/card-action";
 import { meterState } from "@/lib/slot/meter";
-import { createClient } from "@/lib/supabase/client";
+import { useSlotUpdates, type SlotChange } from "@/lib/realtime/use-slot-updates";
 import { cn } from "@/lib/utils";
 
 /**
@@ -24,18 +22,10 @@ import { cn } from "@/lib/utils";
  * - 구독이 끊겼다 다시 붙거나 브라우저가 다시 온라인이 되면 서버 컴포넌트를 다시 조회해 상태를 맞춘다.
  * 실시간 값은 화면 표시용이다. 참여 가능 여부는 항상 RPC가 판단한다.
  */
-const slotChangeSchema = z.object({
-  id: z.guid(),
-  joined_count: z.number().int(),
-  status: z.string(),
-});
-
 /** 이 거리(px) 안에서 멈춰 있으면 "스크롤 중이 아님"으로 보고 바로 재정렬한다 */
 const TOP_TOLERANCE_PX = 8;
 /** 마지막 스크롤 뒤 이 시간 안이면 스크롤 중으로 본다 */
 const SCROLL_IDLE_MS = 1000;
-
-const LOST_STATUSES = new Set(["CHANNEL_ERROR", "TIMED_OUT", "CLOSED"]);
 
 function sameOrder(a: readonly SlotCardData[], b: readonly SlotCardData[]) {
   return a.length === b.length && a.every((slot, index) => slot.id === b[index]?.id);
@@ -52,15 +42,12 @@ export function LiveFeed({
 }) {
   const t = useTranslations("feed.live");
   const tMeter = useTranslations("tableMeter");
-  const router = useRouter();
 
   // 서버가 새로 조회해 주면(필터 변경, 재연결 후 refresh) 그 결과로 맞춘다
   const [source, setSource] = React.useState(initial);
   const [slots, setSlots] = React.useState(initial);
   const [stale, setStale] = React.useState(false);
   const [announcement, setAnnouncement] = React.useState("");
-  // 구독 상태(테스트와 디버깅용 data-live 속성)
-  const [live, setLive] = React.useState<"connecting" | "subscribed" | "lost">("connecting");
   if (source !== initial) {
     setSource(initial);
     setSlots(initial);
@@ -81,10 +68,7 @@ export function LiveFeed({
     return () => window.removeEventListener("scroll", onScroll);
   }, []);
 
-  const applyChange = React.useEffectEvent((raw: unknown) => {
-    const parsed = slotChangeSchema.safeParse(raw);
-    if (!parsed.success) return;
-    const change = parsed.data;
+  const applyChange = (change: SlotChange) => {
     const current = slotsRef.current;
     const before = current.find((slot) => slot.id === change.id);
     if (!before || (before.joined === change.joined_count && before.status === change.status)) return;
@@ -107,42 +91,11 @@ export function LiveFeed({
     slotsRef.current = next;
     const { label } = meterText(tMeter, meterState(updated), updated.group);
     setAnnouncement(t("announce", { title: updated.title, seats: label }));
-  });
+  };
 
-  const resync = React.useEffectEvent(() => router.refresh());
-
-  const idsKey = React.useMemo(() => initial.map((slot) => slot.id).sort().join(","), [initial]);
-  React.useEffect(() => {
-    if (!idsKey) return;
-    const supabase = createClient();
-    let lost = false;
-    const channel = supabase
-      // 이름은 효과 실행마다 고유하게: 같은 이름을 닫자마자 다시 열면(StrictMode 등) 늦게 온 leave가 새 구독을 닫는다
-      .channel(`feed:${crypto.randomUUID()}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "slots", filter: `id=in.(${idsKey})` },
-        (payload) => applyChange(payload.new),
-      )
-      .subscribe((status) => {
-        if (status === "SUBSCRIBED") {
-          setLive("subscribed");
-          // 끊긴 동안 놓친 변경을 서버 조회로 맞춘다
-          if (lost) resync();
-          lost = false;
-        } else if (LOST_STATUSES.has(status)) {
-          lost = true;
-          setLive("lost");
-        }
-      });
-
-    const onOnline = () => resync();
-    window.addEventListener("online", onOnline);
-    return () => {
-      window.removeEventListener("online", onOnline);
-      void supabase.removeChannel(channel);
-    };
-  }, [idsKey]);
+  // 구독 상태는 data-live 속성으로 남긴다(테스트와 디버깅용)
+  const ids = React.useMemo(() => initial.map((slot) => slot.id), [initial]);
+  const live = useSlotUpdates(ids, applyChange);
 
   const listRef = React.useRef<HTMLUListElement>(null);
   const showUpdates = () => {

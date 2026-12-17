@@ -223,6 +223,14 @@
 - **취소 버튼**(참여 중): "Leave this table" → 확인 시트. 마감 시각(`cancel_deadline`) 이후면 "Leaving now counts as a late cancellation and lowers your reliability score."를 추가한다. 호출: `leave_slot`.
 - 호스트가 떠나면 다음 참가자에게 호스트가 넘어간다는 안내를 보여준다("Another guest will become host").
 - **신고:** `⋯` 메뉴와 참가자 행에서 열린다(S8).
+- 구현 메모(JT-207)
+  - 조회는 `src/lib/slot/detail.ts`. 타인 정보는 `slot_roster`만 읽는다(정적 검사 `tests/slot-detail.test.ts`). 취소·완료 모임은 RLS상 호스트·참가자에게만 보이고, 그 밖에는 "We couldn't find this table." 빈 상태와 "Browse tables"가 보인다. 형식이 틀린 ID도 같다.
+  - 상태·미터·하단 Primary 버튼은 `slots` 구독(`useSlotUpdates`, 피드와 공용)으로 갱신하고 미터 문장을 `aria-live`로 알린다. 취소·완료면 버튼 대신 "This table was cancelled." / "This table has ended."
+  - 하단 버튼 규칙은 카드와 같다(`cardAction`). 참여 중이면 "You're in"(비활성, 사유 한 줄). "Leave this table"은 JT-210.
+  - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 D-7(지도 공급자) 결정 전까지 생략한다.**
+  - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
+  - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.
+  - `⋯` 메뉴의 Report는 JT-602 전까지 안내 토스트만 띄운다(비로그인은 로그인 시트). SNS 영역·공개 토글은 JT-211.
 
 ### S4. 모임 개설 (`/slots/new`, 풀스크린 시트, 5단계)
 

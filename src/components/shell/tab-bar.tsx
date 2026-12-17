@@ -2,6 +2,7 @@
 
 import { Bell, CalendarDays, CircleUser, Soup, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
+import * as React from "react";
 
 import { ICON_PROPS } from "@/components/ui/icon";
 import { Link, usePathname } from "@/lib/i18n/navigation";
@@ -29,9 +30,24 @@ const TABS: Tab[] = [
   { key: "me", href: "/me", icon: CircleUser, requiresSignIn: true, isActive: (p) => p.startsWith("/me") },
 ];
 
+/**
+ * 현재 경로는 Suspense 안에서 읽는다. 동적 경로(/slots/[id])의 정적 셸에서는 선택 탭 없이 그리고,
+ * 요청 시점에 선택 탭이 채워진다.
+ */
 export function TabBar() {
+  return (
+    <React.Suspense fallback={<TabBarView pathname={null} />}>
+      <TabBarWithPath />
+    </React.Suspense>
+  );
+}
+
+function TabBarWithPath() {
+  return <TabBarView pathname={usePathname()} />;
+}
+
+function TabBarView({ pathname }: { pathname: string | null }) {
   const t = useTranslations("tabs");
-  const pathname = usePathname();
   const auth = useAuthStatus();
   const signIn = useSignInPrompt();
 
@@ -42,7 +58,7 @@ export function TabBar() {
     >
       <ul className="flex h-(--jt-tabbar-height)">
         {TABS.map(({ key, href, icon: Icon, requiresSignIn, isActive }) => {
-          const active = isActive(pathname);
+          const active = pathname !== null && isActive(pathname);
           return (
             <li key={key} className="flex flex-1">
               <Link

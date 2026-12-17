@@ -19,10 +19,13 @@ export function CardActionButton({
   slot,
   group,
   viewer,
+  variant = "secondary",
 }: {
   slot: CardActionSlot;
   group: string;
   viewer: FeedViewer;
+  /** 카드는 Secondary, 상세 하단 고정 버튼은 Primary(04 S2·S3) */
+  variant?: "primary" | "secondary";
 }) {
   const t = useTranslations("slotCard.action");
   const tErrors = useTranslations("errors");
@@ -100,7 +103,7 @@ export function CardActionButton({
   return (
     <div className="flex flex-col gap-1.5" data-action={action.kind}>
       <Button
-        variant="secondary"
+        variant={variant}
         className="w-full"
         aria-disabled={disabled || undefined}
         aria-describedby={reason ? reasonId : undefined}

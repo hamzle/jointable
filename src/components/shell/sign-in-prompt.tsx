@@ -45,6 +45,15 @@ const codeSchema = z.string().regex(/^\d{6,10}$/);
 const FIELD_CLASS =
   "h-12 w-full rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
 
+/** 로그인 후 다른 화면으로 옮겨 가면(주소가 바뀌면) 시트를 닫는다 */
+function LeaveWatcher({ from, onLeft }: { from: string; onLeft: () => void }) {
+  const pathname = usePathname();
+  React.useEffect(() => {
+    if (pathname !== from) onLeft();
+  }, [pathname, from, onLeft]);
+  return null;
+}
+
 export function SignInPromptProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("signIn");
   const tSocial = useTranslations("social");
@@ -52,12 +61,11 @@ export function SignInPromptProvider({ children }: { children: React.ReactNode }
   const [step, setStep] = React.useState<Step>("methods");
   // 로그인 후 다른 화면으로 옮길 때는 주소가 바뀐 뒤에 시트를 닫는다.
   // 먼저 닫으면 시트가 넣어 둔 기록을 history.back()으로 지우면서 이동이 취소된다.
-  const pathname = usePathname();
   const [closeWhenLeaving, setCloseWhenLeaving] = React.useState<string | null>(null);
-  if (closeWhenLeaving !== null && pathname !== closeWhenLeaving) {
+  const onLeft = React.useCallback(() => {
     setCloseWhenLeaving(null);
     setOpen(false);
-  }
+  }, []);
 
   const value = React.useMemo<SignInPrompt>(
     () => ({
@@ -85,13 +93,19 @@ export function SignInPromptProvider({ children }: { children: React.ReactNode }
   return (
     <SignInPromptContext.Provider value={value}>
       {children}
+      {closeWhenLeaving !== null ? (
+        // usePathname()은 Suspense 안에서만 읽는다(동적 경로의 정적 셸 생성을 막지 않도록)
+        <React.Suspense fallback={null}>
+          <LeaveWatcher from={closeWhenLeaving} onLeft={onLeft} />
+        </React.Suspense>
+      ) : null}
       <BottomSheet open={open} onOpenChange={setOpen} title={titles[step]}>
         {open && (
           <SignInFlow
             step={step}
             onStep={setStep}
             onDone={() => setOpen(false)}
-            onNavigated={() => setCloseWhenLeaving(pathname)}
+            onNavigated={() => setCloseWhenLeaving(window.location.pathname)}
           />
         )}
       </BottomSheet>
