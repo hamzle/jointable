@@ -56,7 +56,7 @@ test("toasts have no axe violations and 44px targets", async ({ page }) => {
   const region = page.getByRole("status").filter({ hasText: "Joined this table" });
   await expect(region).toBeVisible();
   await expectNoAxeViolations(page);
-  expect(await smallTouchTargets(page, '[role="status"]')).toEqual([]);
+  expect(await smallTouchTargets(page, '[data-slot="toast-region"]')).toEqual([]);
 });
 
 test.describe("every screen state", () => {

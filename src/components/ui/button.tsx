@@ -5,6 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { LoaderCircle } from "lucide-react";
 import { Slot } from "radix-ui";
 
+import { OFFLINE_REASON_ID, useOnline } from "@/components/shell/online-status";
 import { cn } from "@/lib/utils";
 import { ICON_PROPS } from "./icon";
 
@@ -15,6 +16,8 @@ import { ICON_PROPS } from "./icon";
  * - 처리 중: onClick이 Promise를 돌려주거나 pending=true이면 스피너를 보이고 다시 눌러도 핸들러를 부르지 않는다.
  *   disabled 대신 aria-disabled를 써서 처리 중에도 포커스가 버튼에 남는다.
  *   참여·개설·체크인은 낙관적 UI를 쓰지 않으므로 서버 응답이 올 때까지 이 상태를 유지한다.
+ * - 오프라인: primary·secondary(쓰기 동작)는 비활성이 되고 오프라인 배너의 사유 문구를 aria-describedby로 가리킨다.
+ *   네트워크가 필요 없는 버튼은 offlineSafe로 예외 처리한다.
  */
 const buttonVariants = cva(
   "inline-flex shrink-0 items-center justify-center gap-2 rounded-input text-label whitespace-nowrap transition-colors duration-(--jt-dur-fast) ease-jt disabled:pointer-events-none disabled:border-transparent disabled:bg-muted disabled:text-disabled aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:bg-muted aria-disabled:text-disabled [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
@@ -46,6 +49,8 @@ type ButtonProps = Omit<React.ComponentProps<"button">, "onClick"> &
     asChild?: boolean;
     /** 바깥에서 처리 중 상태를 정할 때 (예: 폼 제출 중) */
     pending?: boolean;
+    /** 오프라인에서도 쓸 수 있는 버튼(네트워크 없이 동작) */
+    offlineSafe?: boolean;
     /** Promise를 돌려주면 끝날 때까지 처리 중 상태가 된다 */
     onClick?: (event: React.MouseEvent<HTMLButtonElement>) => void | Promise<unknown>;
   };
@@ -56,6 +61,7 @@ function Button({
   size = "default",
   asChild = false,
   pending = false,
+  offlineSafe = false,
   onClick,
   children,
   ...props
@@ -64,9 +70,11 @@ function Button({
   // state는 다음 렌더까지 반영되지 않으므로, 같은 틱의 연속 탭은 ref로 막는다
   const lock = React.useRef(false);
   const busy = pending || running;
+  const online = useOnline();
+  const offlineBlocked = !online && !offlineSafe && (variant === "primary" || variant === "secondary");
 
   const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (busy || lock.current || props["aria-disabled"] === true) {
+    if (busy || offlineBlocked || lock.current || props["aria-disabled"] === true) {
       event.preventDefault();
       return;
     }
@@ -107,7 +115,13 @@ function Button({
       className={cn(buttonVariants({ variant, size, className }))}
       {...props}
       aria-busy={busy || undefined}
-      aria-disabled={busy || props["aria-disabled"] || undefined}
+      aria-disabled={busy || offlineBlocked || props["aria-disabled"] || undefined}
+      aria-describedby={
+        offlineBlocked
+          ? [props["aria-describedby"], OFFLINE_REASON_ID].filter(Boolean).join(" ")
+          : props["aria-describedby"]
+      }
+      data-offline-blocked={offlineBlocked || undefined}
       onClick={handleClick}
     >
       {busy ? <LoaderCircle {...ICON_PROPS} className="motion-safe:animate-spin" data-testid="button-spinner" /> : null}

@@ -6,7 +6,8 @@
     "tryAgain": "Try again",
     "close": "Close",
     "dismiss": "Dismiss",
-    "loading": "Loading"
+    "loading": "Loading",
+    "offlineReason": "Actions that need the internet are paused until you're back online."
   },
   "slot": {
     "noun": {
@@ -76,5 +77,21 @@
       "ja": "日本語",
       "zh": "中文"
     }
+  },
+  "tabs": {
+    "label": "Main",
+    "tables": "Tables",
+    "my": "My",
+    "alerts": "Alerts",
+    "me": "Me"
+  },
+  "inAppBrowser": {
+    "message": "Open in your browser to sign in",
+    "open": "Open in browser",
+    "copied": "Link copied. Paste it into your browser.",
+    "manual": "Copy the address and open it in your browser."
+  },
+  "signIn": {
+    "title": "Sign in to continue"
   }
 }

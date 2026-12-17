@@ -13,7 +13,7 @@ import { FilterChips } from "@/components/ui/filter-chips";
 import { ScreenState, type ScreenStatus } from "@/components/ui/screen-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StatusPill } from "@/components/ui/status-pill";
-import { ToastProvider, useToast } from "@/components/ui/toast";
+import { useToast } from "@/components/ui/toast";
 
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -153,10 +153,7 @@ function Gallery() {
   );
 }
 
+// 토스트는 앱 셸(layout)의 ToastProvider를 쓴다.
 export function UiGallery() {
-  return (
-    <ToastProvider>
-      <Gallery />
-    </ToastProvider>
-  );
+  return <Gallery />;
 }

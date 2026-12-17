@@ -61,6 +61,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     <ToastContext.Provider value={value}>
       {children}
       <div
+        data-slot="toast-region"
         role="status"
         aria-live="polite"
         className="pointer-events-none fixed inset-x-0 bottom-[calc(var(--jt-tabbar-height)+1rem+env(safe-area-inset-bottom))] z-50 mx-auto flex w-full max-w-md flex-col gap-2 px-4"
