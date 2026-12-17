@@ -126,5 +126,49 @@
       "body": "현지인, 다른 여행자와 한 테이블에 앉아 보세요. 시간을 고르고, 와서, 함께 먹어요.",
       "browse": "테이블 둘러보기"
     }
+  },
+  "onboarding": {
+    "country": "국가",
+    "countryNoResults": "일치하는 국가가 없어요",
+    "ageGroup": "연령대",
+    "ageGroups": {
+      "20s": "20대",
+      "30s": "30대",
+      "40s": "40대",
+      "50plus": "50대 이상"
+    },
+    "gender": "성별",
+    "genders": {
+      "female": "여성",
+      "male": "남성",
+      "nonbinary": "논바이너리",
+      "undisclosed": "밝히지 않음"
+    },
+    "genderNote": "여성 전용 테이블은 '여성'을 고른 분만 참여할 수 있어요. 나중에 바꾸려면 고객지원에 문의해야 해요.",
+    "languages": "사용하는 언어",
+    "languageNames": {
+      "EN": "영어",
+      "KO": "한국어",
+      "JA": "일본어",
+      "ZH": "중국어",
+      "ES": "스페인어",
+      "FR": "프랑스어",
+      "DE": "독일어",
+      "VI": "베트남어"
+    },
+    "firstNameNote": "로그인한 계정의 이름을 써요. 다른 사람에게는 이름(first name)만 보여요.",
+    "consents": {
+      "adult": "만 19세 이상이에요",
+      "terms": "이용약관에 동의해요",
+      "privacy": "개인정보 처리방침에 동의해요"
+    },
+    "consentReason": "세 항목에 모두 체크해야 계속할 수 있어요.",
+    "continue": "계속",
+    "errors": {
+      "country": "국가를 골라 주세요.",
+      "ageGroup": "연령대를 골라 주세요.",
+      "gender": "하나를 골라 주세요.",
+      "languages": "언어를 하나 이상 골라 주세요."
+    }
   }
 }

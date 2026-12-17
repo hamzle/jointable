@@ -8,6 +8,7 @@ import { z } from "zod";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
+import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { useToast } from "@/components/ui/toast";
 import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
 import { usePathname } from "@/lib/i18n/navigation";
@@ -163,6 +164,11 @@ function SignInFlow({
       return;
     }
     setError(null);
+    await continueIntent();
+  }
+
+  /** 로그인·온보딩을 마친 뒤 보존한 의도를 실행한다 */
+  async function continueIntent() {
     const next = await resume();
     if (next === "onboarding") onStep("onboarding");
     else if (next === "navigated") onNavigated();
@@ -270,6 +276,6 @@ function SignInFlow({
     );
   }
 
-  // 온보딩(JT-103): complete_onboarding 후 resume()을 다시 부른다. 의도는 쿠키에 남아 있다.
-  return <div data-slot="onboarding" />;
+  // 온보딩 1단계. 마치면 보존한 의도를 이어서 실행한다(2단계 SNS 연결은 JT-104).
+  return <OnboardingForm onComplete={continueIntent} />;
 }

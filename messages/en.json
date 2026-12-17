@@ -126,5 +126,49 @@
       "body": "Join a table with locals and fellow travelers. Pick a time, show up, eat together.",
       "browse": "Browse tables"
     }
+  },
+  "onboarding": {
+    "country": "Country",
+    "countryNoResults": "No matching country",
+    "ageGroup": "Age group",
+    "ageGroups": {
+      "20s": "20s",
+      "30s": "30s",
+      "40s": "40s",
+      "50plus": "50s+"
+    },
+    "gender": "Gender",
+    "genders": {
+      "female": "Female",
+      "male": "Male",
+      "nonbinary": "Non-binary",
+      "undisclosed": "Prefer not to say"
+    },
+    "genderNote": "Women-only tables are open to people who choose Female. You can't change this later without contacting support.",
+    "languages": "Languages you speak",
+    "languageNames": {
+      "EN": "English",
+      "KO": "Korean",
+      "JA": "Japanese",
+      "ZH": "Chinese",
+      "ES": "Spanish",
+      "FR": "French",
+      "DE": "German",
+      "VI": "Vietnamese"
+    },
+    "firstNameNote": "We use the name from your sign-in account. Other people see only your first name.",
+    "consents": {
+      "adult": "I'm 19 or older",
+      "terms": "I accept the Terms",
+      "privacy": "I accept the Privacy Policy"
+    },
+    "consentReason": "Check all three boxes to continue.",
+    "continue": "Continue",
+    "errors": {
+      "country": "Choose your country.",
+      "ageGroup": "Choose your age group.",
+      "gender": "Choose one option.",
+      "languages": "Choose at least one language."
+    }
   }
 }

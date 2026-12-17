@@ -89,6 +89,9 @@
 ```
 
 - 필수 체크 3개가 모두 켜져야 `Continue`가 활성화된다. 호출: `complete_onboarding`.
+- 사용 언어 칩은 8개: EN KO JA ZH ES FR DE VI(대문자 코드로 저장), **1개 이상 필수**(JT-103에서 결정). 목록은 `src/lib/onboarding/schema.ts`의 `LANGUAGES`.
+- 국가는 ISO 3166-1 alpha-2 249개, 이름은 화면 로케일(`Intl.DisplayNames`), 각 항목은 국기 + 코드 + 이름. 이름이나 코드로 검색한다.
+- 온보딩을 마치면(또는 `ALREADY_ONBOARDED`면) 보존한 의도를 이어서 실행한다. 2단계(SNS)는 JT-104에서 그 사이에 넣는다.
 - 2단계(선택) "Add a social account": 플랫폼 칩(Instagram, Facebook, X, Threads, TikTok, LINE, KakaoTalk, WeChat) + 계정 ID 입력 + 동의 체크. 호출: `upsert_social_link`. 버튼 "Add account"와 "Skip for now". 건너뛰어도 게스트로 참여할 수 있음을 알린다.
 - 이름은 소셜 계정 이름을 쓰고, 다른 사람에게는 first name만 보인다고 안내한다.
 - 구현 메모(JT-102)

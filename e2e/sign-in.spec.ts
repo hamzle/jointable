@@ -109,30 +109,81 @@ test("table filled up in the meantime: SLOT_FULL message and no retry", async ({
   }
 });
 
-test("new user goes to onboarding with the intent kept, then the intent runs", async ({ page, context, baseURL }) => {
+test("new user completes onboarding, then the kept intent runs", async ({ page, context, baseURL }) => {
   const host = await createTestUser();
   const slotId = await createSlotFixture({ hostId: host.id, max: 6, hoursFromNow: 29 });
   const email = `e2e-new-${Date.now()}@example.test`;
+  let userId: string | null = null;
   try {
     await openSignIn(page);
     await setJoinIntent(context, baseURL!, slotId);
     await signInWithEmail(page, email);
 
-    await expect(page.getByRole("dialog", { name: "Tell us a little about you" })).toBeVisible();
+    const sheet = page.getByRole("dialog", { name: "Tell us a little about you" });
+    await expect(sheet).toBeVisible();
     expect(await intentCookie(context)).toBeDefined();
+    const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
+    expect(violations.map((v) => v.id)).toEqual([]);
 
-    // 온보딩 화면은 JT-103. 여기서는 완료 상태를 만든 뒤 복귀 지점으로 이어서 실행한다
-    const { adminClient } = await import("./support/supabase");
-    const { data } = await adminClient().from("users").select("id").eq("email", email).single().throwOnError();
-    await markOnboarded(data.id);
-    await page.goto("/auth/continue");
+    const country = sheet.getByRole("combobox", { name: "Country" });
+    await country.fill("united kingdom");
+    await expect(sheet.getByRole("option", { name: /United Kingdom/ })).toBeVisible();
+    // Esc는 목록만 닫고 시트는 그대로
+    await country.press("Escape");
+    await expect(country).toHaveAttribute("aria-expanded", "false");
+    await expect(sheet).toBeVisible();
+    await country.press("ArrowDown");
+    await sheet.getByRole("option", { name: /United Kingdom/ }).click();
+    await expect(sheet.getByTestId("country-selected")).toContainText("GB");
+
+    await sheet.getByText("30s", { exact: true }).click();
+    await sheet.getByText("Female", { exact: true }).click();
+    await sheet.getByRole("button", { name: "English" }).click();
+    const continueButton = sheet.getByRole("button", { name: "Continue" });
+    await expect(continueButton).toHaveAttribute("aria-disabled", "true");
+    await expect(sheet.getByText("Check all three boxes to continue.")).toBeVisible();
+    for (const name of ["I'm 19 or older", "I accept the Terms", "I accept the Privacy Policy"]) {
+      await sheet.getByRole("checkbox", { name }).check();
+    }
+
+    const rpcRequest = page.waitForRequest("**/rest/v1/rpc/complete_onboarding");
+    await continueButton.click();
+    expect((await rpcRequest).postDataJSON()).toMatchObject({ p_nationality: "GB", p_languages: ["EN"] });
+
     await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    const { adminClient } = await import("./support/supabase");
+    const { data } = await adminClient()
+      .from("users")
+      .select("id, nationality, age_group, gender, languages, is_onboarded")
+      .eq("email", email)
+      .single()
+      .throwOnError();
+    userId = data.id;
+    expect(data).toMatchObject({ nationality: "GB", age_group: "30s", gender: "female", languages: ["EN"], is_onboarded: true });
     expect(await participantRows(slotId, data.id)).toEqual([{ status: "joined" }]);
-    await deleteTestUser(data.id);
   } finally {
     await deleteSlotFixture(slotId);
+    if (userId) await deleteTestUser(userId);
     await deleteTestUser(host.id);
   }
+});
+
+test("onboarding sheet: touch targets are at least 44px", async ({ page }) => {
+  const email = `e2e-touch-${Date.now()}@example.test`;
+  await openSignIn(page);
+  await signInWithEmail(page, email);
+  const sheet = page.getByRole("dialog", { name: "Tell us a little about you" });
+  await expect(sheet).toBeVisible();
+  const small = await sheet.evaluate((root) =>
+    [...root.querySelectorAll<HTMLElement>("button, label:has(input), [role=combobox]")]
+      .map((el) => ({ text: el.textContent?.trim() ?? el.tagName, ...el.getBoundingClientRect().toJSON() }))
+      .filter(({ height }) => height < 44),
+  );
+  expect(small).toEqual([]);
+  const { adminClient } = await import("./support/supabase");
+  const { data } = await adminClient().from("users").select("id").eq("email", email).single().throwOnError();
+  await deleteTestUser(data.id);
 });
 
 test("tab intent: signing in from My lands on My", async ({ page }) => {

@@ -68,6 +68,13 @@ function BottomSheet({ open, onOpenChange, title, description, children, footer,
         <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40 data-[state=closed]:animate-fade-out data-[state=open]:animate-fade-in" />
         <Dialog.Content
           {...(description ? {} : { "aria-describedby": undefined })}
+          onEscapeKeyDown={(event) => {
+            // 시트 안의 열린 목록(combobox)은 Esc로 목록만 닫는다
+            const target = event.target;
+            if (target instanceof Element && target.closest('[role="combobox"][aria-expanded="true"]')) {
+              event.preventDefault();
+            }
+          }}
           onCloseAutoFocus={(event) => {
             const target = returnFocusTo.current;
             if (target?.isConnected) {
