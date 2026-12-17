@@ -51,7 +51,7 @@ src/
   app/[locale]/           # 라우트 (/, /slots/[id], /slots/new, /my, /me/trust, /notifications, /admin). 주소에는 로케일이 붙지 않는다
   components/             # UI 컴포넌트 (SlotCard, TrustBadge, BottomSheet ...)
   lib/
-    supabase/             # client.ts(브라우저) server.ts(서버) admin.ts(service role, server-only)
+    supabase/             # client.ts(브라우저) server.ts(서버) admin.ts(service role) proxy-session.ts(proxy 세션 갱신). 서버 파일은 server-only
     rpc/                  # RPC 타입 래퍼 (join_slot, create_slot ...) + 에러 코드 매핑
     qr/                   # 체크인 QR 서명 생성·검증 (server-only)
     i18n/                 # next-intl 설정
