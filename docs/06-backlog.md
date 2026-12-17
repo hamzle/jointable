@@ -102,7 +102,7 @@
 - **범위 밖** 운영자 전용 코드(`INVALID_DECISION` 등)의 문구는 JT-801에서 추가한다(7절 I-12).
 
 ### JT-007 권한 회귀 테스트
-- **상태** Blocked(`03-permissions.md` 필요, 7절 I-1) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
+- **상태** 최소 집합 완료(`supabase/tests/database/permissions.test.sql`), `03-permissions.md` 수령 후 확장(7절 I-1) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
 - **범위** anon·authenticated·service role 각각으로 테이블·뷰·RPC 접근을 검사하는 통합 테스트.
 - **인수 조건 (최소 집합, 03 수령 후 보강)**
   - Given 로그인 사용자, When `venue_secrets`나 `slot_checkin_codes`를 select하면, Then 0행 또는 권한 오류다(불변식 10).
