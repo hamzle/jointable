@@ -476,7 +476,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 
 | 용도 | 조회 | 비고 |
 |---|---|---|
-| 피드 | `slots`에서 `status in ('open','confirmed','full')`, `start_time > now()`, `start_time` 오름차순. `venues`를 포함 조회 | 카테고리 `enabled`로 필터. 비로그인 가능 |
+| 피드 | `slots`에서 `status in ('open','confirmed','full')`, `start_time > now()`, `start_time` 오름차순. `venues`·`activity_categories`를 포함 조회, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | 카테고리 `enabled`로 필터. 비로그인 가능. 필터는 주소 매개변수 `?group=&cat=&date=today|tomorrow|week&women=1&partner=1&area=<code>|all`(`src/lib/feed/`). 지역 기본값은 숙소·지역 컨텍스트. 지역 필터는 장소 행 기준이라 읽을 수 없는 장소(G19)의 모임은 지역을 고르면 빠진다. 최종 정렬(같은 시각이면 full 뒤로 → 채운 비율 높은 순)은 앱 서버에서 한다 |
 | 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`. **`users`를 직접 조회하지 않는다** |
 | 호텔 QR 진입 | `hotels` (`active`, `qr_code`로 조회), `areas` (`enabled`) | `/?h=<code>`를 proxy가 `/api/entry`로 넘긴다. 사용자 세션 클라이언트로 조회하고, 로그인 사용자는 본인 `users.current_hotel_id`를 갱신한다. 숙소·지역 컨텍스트는 `jt_ctx` 쿠키(표시용, 권한 판단에 쓰지 않음) |
 | 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | |

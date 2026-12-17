@@ -3,7 +3,10 @@
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
+import { meterState } from "@/lib/slot/meter";
 import { cn } from "@/lib/utils";
+
+export { meterState };
 
 /**
  * 테이블 미터(05 6.1): 접시 원으로 자리 상태를 보여준다.
@@ -28,19 +31,6 @@ export type TableMeterProps = {
   size?: "card" | "detail";
   className?: string;
 };
-
-function clampInt(value: number, low: number, high: number) {
-  return Math.min(Math.max(Math.trunc(Number.isFinite(value) ? value : 0), low), high);
-}
-
-/** 입력을 정리한다: max ≥ 1, 0 ≤ joined ≤ max, 1 ≤ min ≤ max */
-export function meterState({ joined, min, max }: Pick<TableMeterProps, "joined" | "min" | "max">) {
-  const safeMax = clampInt(max, 1, Number.MAX_SAFE_INTEGER);
-  const safeJoined = clampInt(joined, 0, safeMax);
-  const safeMin = clampInt(min, 1, safeMax);
-  const needed = Math.max(safeMin - safeJoined, 0);
-  return { joined: safeJoined, min: safeMin, max: safeMax, needed, left: safeMax - safeJoined, confirmed: needed === 0 };
-}
 
 function initialOf(value: string | undefined) {
   const first = value?.trim().codePointAt(0);

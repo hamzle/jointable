@@ -1,27 +1,13 @@
 import { MapPin } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { cookies } from "next/headers";
 import { connection } from "next/server";
 
 import { ICON_PROPS } from "@/components/ui/icon";
-import { areaLabel, CONTEXT_COOKIE, parseFeedContext, type FeedContext } from "@/lib/entry/context";
+import { areaLabel } from "@/lib/entry/context";
+import { resolveFeedContext } from "@/lib/entry/resolve";
 import type { Locale } from "@/lib/i18n/routing";
 import { createClient } from "@/lib/supabase/server";
 import { AreaPicker } from "./area-picker";
-
-type Supabase = Awaited<ReturnType<typeof createClient>>;
-
-/** 쿠키가 없으면 로그인 사용자의 current_hotel_id를 쓴다(다른 기기에서 들어온 경우). */
-async function resolveContext(supabase: Supabase): Promise<FeedContext | null> {
-  const fromCookie = parseFeedContext((await cookies()).get(CONTEXT_COOKIE)?.value);
-  if (fromCookie) return fromCookie;
-
-  const { data: claims } = await supabase.auth.getClaims();
-  const userId = claims?.claims.sub;
-  if (!userId) return null;
-  const { data } = await supabase.from("users").select("current_hotel_id").eq("id", userId).maybeSingle();
-  return data?.current_hotel_id ? { kind: "hotel", hotelId: data.current_hotel_id } : null;
-}
 
 /**
  * 피드 머리(04 S0): 숙소 컨텍스트가 있으면 "Near {hotel}, {area}", 없으면 지역 선택.
@@ -31,7 +17,7 @@ export async function FeedContextHeader({ locale }: { locale: Locale }) {
   // 요청 시점에만 렌더한다(세션 확인이 현재 시각을 읽는다)
   await connection();
   const supabase = await createClient();
-  const context = await resolveContext(supabase);
+  const context = await resolveFeedContext(supabase);
   const t = await getTranslations({ locale, namespace: "feed.context" });
 
   if (context?.kind === "hotel") {

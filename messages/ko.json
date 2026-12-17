@@ -125,6 +125,32 @@
       "title": "JoinTable에 오신 걸 환영해요",
       "body": "현지인, 다른 여행자와 한 테이블에 앉아 보세요. 시간을 고르고, 와서, 함께 먹어요.",
       "browse": "테이블 둘러보기"
+    },
+    "groups": {
+      "label": "활동 종류",
+      "dining": "식사",
+      "tour": "둘러보기",
+      "show": "공연"
+    },
+    "filters": {
+      "area": "지역",
+      "allAreas": "모든 지역",
+      "date": "날짜",
+      "today": "오늘",
+      "tomorrow": "내일",
+      "week": "이번 주",
+      "category": "카테고리",
+      "allCategories": "전체",
+      "more": "추가 필터",
+      "womenOnly": "여성 전용 테이블",
+      "partnerOnly": "제휴 장소만"
+    },
+    "list": {
+      "title": "테이블",
+      "emptyTitle": "아직 열린 테이블이 없어요.",
+      "emptyBody": "오늘 밤 첫 테이블을 열어 보세요.",
+      "hostTable": "테이블 열기",
+      "error": "테이블을 불러오지 못했어요."
     }
   },
   "onboarding": {

@@ -40,3 +40,9 @@ export function timeLabel(start: Date, locale: string): string {
     hourCycle: "h23",
   }).format(start);
 }
+
+/** Asia/Seoul의 "오늘 0시"에서 days일 뒤 0시(UTC 시각). 서울은 서머타임이 없어 +9시간이 고정이다. */
+const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
+export function seoulMidnight(now: Date, days = 0): Date {
+  return new Date((seoulDayNumber(now) + days) * 86_400_000 - SEOUL_OFFSET_MS);
+}

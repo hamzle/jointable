@@ -125,6 +125,32 @@
       "title": "Welcome to JoinTable",
       "body": "Join a table with locals and fellow travelers. Pick a time, show up, eat together.",
       "browse": "Browse tables"
+    },
+    "groups": {
+      "label": "Activity type",
+      "dining": "Dine",
+      "tour": "Explore",
+      "show": "Show"
+    },
+    "filters": {
+      "area": "Area",
+      "allAreas": "All areas",
+      "date": "Date",
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "This week",
+      "category": "Category",
+      "allCategories": "All",
+      "more": "More filters",
+      "womenOnly": "Women-only tables",
+      "partnerOnly": "Partner places only"
+    },
+    "list": {
+      "title": "Tables",
+      "emptyTitle": "No tables here yet.",
+      "emptyBody": "Be the first to host one for tonight.",
+      "hostTable": "Host a table",
+      "error": "We couldn't load tables."
     }
   },
   "onboarding": {

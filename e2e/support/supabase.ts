@@ -75,27 +75,46 @@ export async function createSlotFixture({
   guestIds = [],
   max,
   hoursFromNow = 26,
+  start: fixedStart,
+  title = "E2E table",
+  min = 2,
+  venueId = PARTNER_VENUE_ID,
+  status,
+  joinedCount,
+  womenOnly,
 }: {
   hostId: string;
   guestIds?: string[];
   max: number;
   hoursFromNow?: number;
+  /** 정확한 시작 시각(주면 hoursFromNow는 무시) */
+  start?: Date;
+  title?: string;
+  min?: number;
+  venueId?: string;
+  /** 피드 표시용: 서버가 갱신하는 값을 픽스처에서 직접 정한다 */
+  status?: "open" | "confirmed" | "full";
+  joinedCount?: number;
+  womenOnly?: boolean;
 }): Promise<string> {
   const admin = adminClient();
-  const start = new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
-  start.setUTCMinutes(0, 0, 0);
+  const start = fixedStart ?? new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
+  if (!fixedStart) start.setUTCMinutes(0, 0, 0);
   const end = new Date(start.getTime() + 90 * 60 * 1000);
   const { data } = await admin
     .from("slots")
     .insert({
       host_id: hostId,
       category_code: "dining_meal",
-      venue_id: PARTNER_VENUE_ID,
-      title: "E2E table",
+      venue_id: venueId,
+      title,
       start_time: start.toISOString(),
       end_time: end.toISOString(),
-      min_participants: 2,
+      min_participants: min,
       max_participants: max,
+      ...(status ? { status } : {}),
+      ...(joinedCount !== undefined ? { joined_count: joinedCount } : {}),
+      ...(womenOnly ? { women_only: true } : {}),
       cancel_deadline: new Date(start.getTime() - 2 * 60 * 60 * 1000).toISOString(),
       checkin_method: "venue_qr",
       confirm_deadline: new Date(start.getTime() - 60 * 60 * 1000).toISOString(),

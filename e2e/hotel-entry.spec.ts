@@ -19,7 +19,8 @@ test.describe("with intro dismissed", () => {
     expect(url.pathname).toBe("/");
     expect(url.searchParams.has("h")).toBe(false);
     expect(url.searchParams.get("utm_source")).toBe("lobby");
-    await expect(page.getByRole("group", { name: "Area" })).toHaveCount(0);
+    // 머리의 지역 선택기는 숨는다(피드의 지역 스위치는 JT-204에서 따로 보인다)
+    await expect(page.getByRole("heading", { name: "Pick an area to see tables nearby" })).toHaveCount(0);
 
     // 쿼리 없이 다시 들어와도 컨텍스트가 남는다
     await page.goto("/");

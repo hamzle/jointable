@@ -147,6 +147,13 @@
 - **오류:** "We couldn't load tables." / 버튼 "Try again".
 - **실시간:** `slots`의 `joined_count`, `status` 구독. 변경 시 Table Meter의 새 접시 전환과 문구를 갱신하고 `aria-live`로 알린다. 카드 순서는 사용자가 스크롤 중일 때 즉시 재정렬하지 않는다(상단 "New updates" 칩으로 알림).
 - **첫 참여 안전 안내(한 번만, 참여 직전):** 시트 "Before your first table" — 세 줄: "Meet at the public venue shown here." / "Tell a friend where you're going." / "You can cancel free until {deadline}." 버튼 "Got it, join this table" / "Not now".
+- 구현 메모(JT-204)
+  - 필터는 주소 매개변수로 둔다(공유·뒤로 가기에서 복원). 날짜 칩은 Asia/Seoul 날짜 기준 Today(지금~자정), Tomorrow, This week(오늘 포함 7일). 다시 누르면 해제.
+  - 카테고리 칩은 `activity_categories`(enabled, 현재 그룹) 행의 이름으로 만든다. 1개뿐이면 숨긴다. "Women-only tables"와 "Partner places only"는 토글 칩이다.
+  - 지역 스위치(`?area=`)는 숙소 컨텍스트일 때 칩 줄로 보인다(기본값 = 숙소 지역, "All areas" = `all`). 컨텍스트가 없으면 머리의 지역 선택(쿠키)이 같은 역할을 하고, 고르면 남은 `?area=`를 지운다.
+  - 그룹 탭 이름은 `feed.groups.<group_code>`(Dine / Explore / Show). 그룹을 바꾸면 카테고리 선택을 비운다.
+  - "Host a table"은 목록 아래에 떠 있고(탭바 위), 빈 상태에서는 빈 상태의 버튼이 대신한다. 비로그인이면 로그인 시트(개설 의도 보존) 후 `/slots/new`.
+  - 비로그인도 `slot_roster` 범위(first name, 국적, 연령대, 성별, 방문 횟수, 인증 배지)를 본다(D-2 결정 전 기본안).
 
 ### S3. 모임 상세 (`/slots/[id]`)
 
