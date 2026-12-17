@@ -93,5 +93,17 @@
   },
   "signIn": {
     "title": "Sign in to continue"
+  },
+  "feed": {
+    "context": {
+      "near": "Near {hotel}, {area}",
+      "pickArea": "Pick an area to see tables nearby",
+      "areaLabel": "Area"
+    },
+    "intro": {
+      "title": "Welcome to JoinTable",
+      "body": "Join a table with locals and fellow travelers. Pick a time, show up, eat together.",
+      "browse": "Browse tables"
+    }
   }
 }

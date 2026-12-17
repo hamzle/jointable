@@ -93,5 +93,17 @@
   },
   "signIn": {
     "title": "계속하려면 로그인하세요"
+  },
+  "feed": {
+    "context": {
+      "near": "{area} {hotel} 근처",
+      "pickArea": "가까운 테이블을 보려면 지역을 고르세요",
+      "areaLabel": "지역"
+    },
+    "intro": {
+      "title": "JoinTable에 오신 걸 환영해요",
+      "body": "현지인, 다른 여행자와 한 테이블에 앉아 보세요. 시간을 고르고, 와서, 함께 먹어요.",
+      "browse": "테이블 둘러보기"
+    }
   }
 }
