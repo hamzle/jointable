@@ -3,7 +3,10 @@
     "appName": "JoinTable",
     "seoulTime": "Seoul time",
     "offline": "You're offline",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "close": "Close",
+    "dismiss": "Dismiss",
+    "loading": "Loading"
   },
   "slot": {
     "noun": {
@@ -11,6 +14,12 @@
       "tour": "group",
       "show": "group"
     }
+  },
+  "statusPill": {
+    "open": "{count} more needed",
+    "confirmed": "Confirmed",
+    "full": "Full",
+    "cancelled": "Cancelled"
   },
   "errors": {
     "rpc": {

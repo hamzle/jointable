@@ -3,7 +3,10 @@
     "appName": "JoinTable",
     "seoulTime": "서울 시간",
     "offline": "오프라인 상태예요",
-    "tryAgain": "다시 시도"
+    "tryAgain": "다시 시도",
+    "close": "닫기",
+    "dismiss": "닫기",
+    "loading": "불러오는 중"
   },
   "slot": {
     "noun": {
@@ -11,6 +14,12 @@
       "tour": "그룹",
       "show": "그룹"
     }
+  },
+  "statusPill": {
+    "open": "{count}명 더 필요해요",
+    "confirmed": "확정됨",
+    "full": "마감",
+    "cancelled": "취소됨"
   },
   "errors": {
     "rpc": {

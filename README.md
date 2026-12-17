@@ -27,6 +27,7 @@ pnpm dev
 | `pnpm lint` | ESLint |
 | `pnpm typecheck` | 라우트 타입 생성 후 `tsc --noEmit` |
 | `pnpm test` | Vitest |
+| `pnpm test:e2e` | Playwright: 개발 서버를 띄우고 `e2e/`를 실행. 처음에는 `pnpm exec playwright install chromium`. 미리 설치된 Chromium을 쓰려면 `PW_CHROMIUM_EXECUTABLE=<경로>` |
 | `pnpm test:db` | DB 테스트(pgTAP, `supabase/tests/database`). 로컬 Supabase가 떠 있어야 한다 |
 | `pnpm check:bundle` | `pnpm build` 뒤 실행. 브라우저용 산출물(`.next/static`)에 서버 전용 키가 없는지 검사 |
 | `pnpm gen:types` | 로컬 DB에서 `src/types/database.ts` 생성 (직접 수정 금지) |
@@ -48,3 +49,8 @@ pnpm dev
 | `src/lib/supabase/proxy-session.ts` | `src/proxy.ts` | 세션 쿠키가 있을 때만 토큰 갱신 |
 
 `server.ts`, `admin.ts`, `proxy-session.ts`는 `import "server-only"`로 시작한다. 클라이언트 컴포넌트가 import하면 빌드가 실패한다.
+
+## 공통 UI 컴포넌트
+
+`src/components/ui/`: Button(처리 중 스피너, 중복 탭 차단), BottomSheet, Toast(`ToastProvider`, `useToast`), EmptyState, Skeleton, StatusPill, FilterChips, ScreenState(로딩, 정상, 빈 상태, 오류, 비로그인).
+개발 서버에서 `/dev/ui`로 모두 볼 수 있다(운영 빌드에서는 404). `pnpm test:e2e`가 이 페이지에서 axe 검사와 44px 터치 영역 검사를 한다.

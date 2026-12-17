@@ -25,7 +25,7 @@ MVP는 소셜 다이닝이며, 같은 구조 위에서 고궁·박물관·둘레
 | 다국어 | next-intl (기본 `en`, 지원 `ko` `ja` `zh`) |
 | 검증 | Zod (폼·`details` JSONB·RPC 응답) |
 | 호스팅 | Vercel + Supabase |
-| 테스트 | Vitest(단위·통합), Playwright(E2E) — *기본 제안, 확정 전* |
+| 테스트 | Vitest(단위·통합, 컴포넌트는 jsdom + Testing Library), Playwright(E2E·axe 접근성 검사), pgTAP(DB) |
 | 패키지 매니저 | pnpm — *기본 제안, 확정 전* |
 
 ## 3. 명령어

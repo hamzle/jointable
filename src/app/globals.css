@@ -53,6 +53,9 @@
   --jt-dur-fast: 120ms;
   --jt-dur-base: 220ms;
   --jt-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 레이아웃: 하단 탭바 높이(05 6.7, safe-area 제외). 토스트는 이 위 16px에 뜬다 */
+  --jt-tabbar-height: 56px;
 }
 
 :lang(ja) {
@@ -161,6 +164,12 @@
 
   --ease-*: initial;
   --ease-jt: var(--jt-ease);
+
+  /* 모션은 05 5절에서 허용한 것만: 바텀시트 열림·닫힘(220ms). prefers-reduced-motion이면 base 레이어가 끈다 */
+  --animate-sheet-in: jt-sheet-in var(--jt-dur-base) var(--jt-ease);
+  --animate-sheet-out: jt-sheet-out var(--jt-dur-base) var(--jt-ease);
+  --animate-fade-in: jt-fade-in var(--jt-dur-base) var(--jt-ease);
+  --animate-fade-out: jt-fade-out var(--jt-dur-base) var(--jt-ease);
 }
 
 @layer base {
@@ -184,5 +193,26 @@
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
     }
+  }
+}
+
+@keyframes jt-sheet-in {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes jt-sheet-out {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes jt-fade-in {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes jt-fade-out {
+  to {
+    opacity: 0;
   }
 }

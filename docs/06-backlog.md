@@ -602,7 +602,7 @@
 | D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) | JT-407 | 7절 I-8 |
 | D-15 | 오류 모니터링 도구 | JT-906 | docx 2.1 |
 | D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
-| D-17 | pnpm, Vitest, Playwright 확정 | JT-001 | CLAUDE.md 2 |
+| D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
 | D-18 | 성능 목표 수치 | JT-905 | docx 8.1 |
 
 ---
