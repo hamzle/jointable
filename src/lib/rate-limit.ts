@@ -10,6 +10,7 @@ export type RateLimitRule = { name: string; max: number; windowSeconds: number }
 /** 규칙 값. 수치는 시작값이며 운영하며 조정한다(JT-405 예시: 1분 5회). */
 export const RATE_LIMITS = {
   qrCheckIn: { name: "checkin:qr", max: 5, windowSeconds: 60 },
+  codeCheckIn: { name: "checkin:code", max: 5, windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number } | { error: true };

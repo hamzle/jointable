@@ -11,6 +11,7 @@ import type { Locale } from "@/lib/i18n/routing";
 import { checkinState } from "@/lib/my/checkin";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { createClient } from "@/lib/supabase/server";
+import { CodeEntry } from "./code-entry";
 import { QrScanner } from "./qr-scanner";
 
 /**
@@ -94,15 +95,15 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
   }
 
   if (target.checkinMethod !== "venue_qr") {
-    // host_code: 참가자의 코드 입력은 JT-405에서 만든다. 호스트는 코드를 받으면 체크인된다(JT-404b)
+    // host_code: 참가자는 호스트가 보여 주는 코드를 입력한다(JT-405). 호스트는 코드를 받으면 체크인된다(JT-404b)
     return (
       <>
         {heading}
-        <EmptyState
-          icon={KeyRound}
-          title={target.hosting ? t("hostCode") : t("codeSoon", { group: target.group })}
-          action={back}
-        />
+        {target.hosting ? (
+          <EmptyState icon={KeyRound} title={t("hostCode")} action={back} />
+        ) : (
+          <CodeEntry slotId={target.slotId} min={target.min} />
+        )}
       </>
     );
   }

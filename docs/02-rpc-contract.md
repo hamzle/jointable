@@ -256,6 +256,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 **검사 순서:** `AUTH_REQUIRED` → `CHECKIN_METHOD_MISMATCH`(슬롯이 `host_code` 방식이 아님) → `INVALID_CODE`(코드 불일치·만료·미발급) → `perform_check_in`의 검사(3.1 참조).
 **성공:** `{ ok: true, checked_in_count: number }`.
 **주의:** DB에 시도 횟수 제한이 없다. **서버 계층에서 사용자·슬롯별 rate limit을 반드시 둔다.**
+**구현(JT-405):** Server Action `checkInWithCodeAction` → `src/lib/check-in/code-flow.ts`. 순서: 세션 → 형식(6자리 숫자가 아니면 `INVALID_CODE`, 시도로 세지 않음) → rate limit(`checkin:code:<user>:<slot>` 1분 5회, 3.7. 넘으면 RPC를 부르지 않고 `RATE_LIMITED`, 저장소 오류면 거부) → `check_in_with_code`(사용자 세션). `ALREADY_CHECKED_IN`은 성공으로 처리한다.
 
 ### 2.11 `request_venue_slot`
 

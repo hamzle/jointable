@@ -432,6 +432,12 @@
   - 호스트는 코드를 받는 순간 체크인된다(JT-404b). 창이 열려 있으면 호스트 카드에는 "Check in" 대신 코드 버튼만 있고, 시트에 "You're checked in too."가 보이며 카드가 "You're checked in"으로 바뀐다. 호스트가 체크인 화면 주소로 들어오면 "You check in when you show the check-in code from My schedule."
   - RPC가 만료 시각을 돌려주지 않아 카운트다운은 받은 순간부터 10분(`CHECKIN_CODE_TTL_MS`, SQL 값과 같은지 테스트로 확인). 만료 판단은 서버가 한다.
 
+- 구현 메모(JT-405, 참가자 코드 입력)
+  - `host_code` 모임의 참가자가 체크인 화면에 들어오면 "Enter the 6-digit code from your host"와 6칸 입력. 입력란 하나를 6칸 모양으로 그려 붙여넣기·문자 자동 채우기(`autocomplete="one-time-code"`)가 그대로 동작한다. 숫자 키패드(`inputmode="numeric"`), 숫자만 받고 6자리가 차면 바로 보낸다("Check in" 버튼도 있음).
+  - 실패하면 칸을 비우고 입력란으로 돌아가 오류 문구(4절 `INVALID_CODE`, `RATE_LIMITED`, `CHECKIN_METHOD_MISMATCH` 등).
+  - 성공: "You're checked in". 체크인 인원이 최소 인원 미만이면 "Your visit counts once {n} people have checked in."(BR-22, n = 최소 인원). 이미 체크인이었으면 보조 문구. 인원·혜택 카드는 JT-406.
+  - `venue_qr` 모임에는 코드 입력이 없다(스캔만). 체크인 방식은 생성 후 바뀌지 않는다(DB 트리거).
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```

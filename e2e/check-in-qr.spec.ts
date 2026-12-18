@@ -174,7 +174,8 @@ test("scanning again after check-in answers success (ALREADY_CHECKED_IN), then r
 test("a host_code table refuses QR check-in on the server", async ({ page, context, baseURL }) => {
   await signInContext(context, baseURL!, codeGuest);
   await page.goto(`/slots/${codeSlot}/check-in`);
-  await expect(page.getByText("checks in with a code from your host")).toBeVisible();
+  // host_code 모임은 스캐너 대신 코드 입력(JT-405)
+  await expect(page.getByLabel("Enter the 6-digit code from your host")).toBeVisible();
 
   const response = await page.request.post(`/api/slots/${codeSlot}/check-in/qr`, {
     data: { payload: await venuePayload(otherVenue) },

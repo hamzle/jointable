@@ -516,7 +516,6 @@
   "checkIn": {
     "title": "Check in",
     "back": "Back to My schedule",
-    "codeSoon": "This {group, select, dining {table} other {group}} checks in with a code from your host. Entering the code here is coming soon.",
     "scan": {
       "videoLabel": "Camera view for scanning the QR code",
       "starting": "Turning on the camera",
@@ -538,6 +537,12 @@
       "title": "You're checked in",
       "already": "You'd already checked in to this table."
     },
-    "hostCode": "You check in when you show the check-in code from My schedule."
+    "hostCode": "You check in when you show the check-in code from My schedule.",
+    "code": {
+      "label": "Enter the 6-digit code from your host",
+      "submit": "Check in",
+      "checking": "Checking you in",
+      "visitPending": "Your visit counts once {n} people have checked in."
+    }
   }
 }
