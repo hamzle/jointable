@@ -134,7 +134,10 @@ describe("LeaveButton", () => {
     const { user, sheet } = await openSheet();
     await user.click(within(sheet).getByRole("button", { name: "Leave this table" }));
     expect(mocks.show).toHaveBeenCalledWith({ message: "You left, so this table was cancelled." });
-    expect(mocks.replace).toHaveBeenCalledWith("/");
+    // 피드 이동은 시트가 닫히며 부른 history.back()의 popstate(별도 태스크, 없으면 1초 대기) 뒤에 일어난다.
+    // 바로 확인하면 부하에 따라 popstate가 아직 오지 않아 실패하므로 이동을 기다린다.
+    await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith("/"), { timeout: 2000 });
+    expect(mocks.replace).toHaveBeenCalledTimes(1);
   });
 
   it("shows NOT_JOINED copy and re-reads the server state", async () => {
