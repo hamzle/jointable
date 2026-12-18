@@ -13,7 +13,7 @@ import {
 } from "./support/supabase";
 
 // JT-204: 피드 조회, 정렬, 필터, 그룹 탭, 빈 상태. 다른 스펙도 모임을 만들므로 이 파일의 모임은 고유 제목으로 찾는다.
-// 그룹 탭 테스트는 카테고리 플래그(전역)를 바꾸므로 이 파일은 순서대로 돈다.
+// 그룹 탭이 생기는 경우는 카테고리 플래그(전역)를 바꾸므로 feed-groups.spec.ts에서 따로 돈다.
 test.describe.configure({ mode: "serial" });
 
 const run = randomUUID().slice(0, 8);
@@ -45,12 +45,7 @@ test.beforeAll(async () => {
 test.afterAll(async () => {
   for (const id of slots) await deleteSlotFixture(id);
   for (const user of users) await deleteTestUser(user.id);
-  await setCategoryEnabled("tour_palace", false);
 });
-
-async function setCategoryEnabled(code: string, enabled: boolean) {
-  await adminClient().from("activity_categories").update({ enabled }).eq("code", code).throwOnError();
-}
 
 function card(page: Page, title: string) {
   return page.locator('[data-slot="slot-card"]').filter({ has: page.getByRole("link", { name: title, exact: true }) });
@@ -132,21 +127,4 @@ test("an empty result shows the empty state with Host a table", async ({ page })
   await page.getByRole("button", { name: "Host a table" }).click();
   // 비로그인: 로그인 시트가 열린다(개설 의도 보존)
   await expect(page.getByRole("dialog")).toBeVisible();
-});
-
-test("group tabs appear when a second group is enabled, without code changes", async ({ page }) => {
-  await setCategoryEnabled("tour_palace", true);
-  try {
-    await page.goto("/");
-    const tabs = page.getByTestId("group-tabs");
-    await expect(tabs.getByRole("link", { name: "Dine" })).toHaveAttribute("aria-current", "page");
-    await expect(tabs.getByRole("link", { name: "Explore" })).toBeVisible();
-    await expect(card(page, titles.a)).toBeVisible();
-    await tabs.getByRole("link", { name: "Explore" }).click();
-    await expect(page).toHaveURL(/\?group=tour$/);
-    await expect(tabs.getByRole("link", { name: "Explore" })).toHaveAttribute("aria-current", "page");
-    await expect(card(page, titles.a)).toHaveCount(0);
-  } finally {
-    await setCategoryEnabled("tour_palace", false);
-  }
 });
