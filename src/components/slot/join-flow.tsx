@@ -26,14 +26,17 @@ import { SwapDialog } from "./swap-dialog";
  *    확인하면 이 기기에 표시해 두어(참여가 실패해도) 다시 띄우지 않는다. 기록이 생기면 다른 기기에서도 안 뜬다.
  * 2. 결과로만 화면을 바꾼다(낙관적 UI 없음): 성공 토스트 + 다시 조회, TIME_CONFLICT는 교체 대화상자,
  *    PROFILE_INCOMPLETE는 문구 + 온보딩 시트, 그 밖은 04 4절 문구(NOT_AVAILABLE은 사유를 드러내지 않는다).
+ * 3. 교체(JT-209): 대화상자의 "Swap and join"이 같은 모임으로 join_slot(p_swap=true)을 다시 부른다.
+ *    응답이 올 때까지 대화상자는 열린 채 버튼만 처리 중이고, 성공하면 "Swapped to this table" + 다시 조회(두 모임의 미터),
+ *    실패하면 4절 문구만 보인다(기존 일정은 서버가 그대로 둔다).
  */
 export const FIRST_JOIN_SEEN_KEY = "jt_first_join_seen";
 
 type JoinFlow = {
   /** 참여를 시작한다. 시트가 열리거나 결과가 반영되면 끝난다(버튼은 그동안 처리 중) */
   join: (slotId: string) => Promise<void>;
-  /** 미리 감지한 시간 겹침: 교체 대화상자를 연다 */
-  openSwap: (booking: Booking, group: string) => void;
+  /** 미리 감지한 시간 겹침: slotId(합류하려는 모임)의 교체 대화상자를 연다 */
+  openSwap: (slotId: string, booking: Booking, group: string) => void;
 };
 
 const JoinFlowContext = React.createContext<JoinFlow | null>(null);
@@ -76,10 +79,12 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
   const [safetyOpen, setSafetyOpen] = React.useState(false);
   const [swap, setSwap] = React.useState<{
     open: boolean;
+    slotId: string | null;
     booking: Booking | null;
     group: string;
   }>({
     open: false,
+    slotId: null,
     booking: null,
     group: "dining",
   });
@@ -96,11 +101,20 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
           setSafetyOpen(true);
           return;
         case "joined":
-          toast.show({ message: t("joined", { group: result.group }) });
+          toast.show({
+            message: result.swapped
+              ? t("swapped", { group: result.group })
+              : t("joined", { group: result.group }),
+          });
           router.refresh();
           return;
         case "conflict":
-          setSwap({ open: true, booking: result.booking, group: result.group });
+          setSwap({
+            open: true,
+            slotId,
+            booking: result.booking,
+            group: result.group,
+          });
           return;
         case "profileIncomplete":
           toast.show({
@@ -149,6 +163,18 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
     apply(safety.slotId, result);
   };
 
+  const confirmSwap = async () => {
+    const { slotId } = swap;
+    if (!slotId) return;
+    // 교체할 일정이 있다는 것은 첫 참여가 아니라는 뜻이라 안내를 거치지 않는다
+    const result = await joinSlotAction(slotId, {
+      safetyConfirmed: true,
+      swap: true,
+    });
+    setSwap((current) => ({ ...current, open: false }));
+    apply(slotId, result);
+  };
+
   // 로그인·온보딩 뒤 재개된 참여 요청
   React.useEffect(() => {
     const handle = () => {
@@ -163,7 +189,8 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<JoinFlow>(
     () => ({
       join,
-      openSwap: (booking, group) => setSwap({ open: true, booking, group }),
+      openSwap: (slotId, booking, group) =>
+        setSwap({ open: true, slotId, booking, group }),
     }),
     [join],
   );
@@ -221,6 +248,7 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
         onOpenChange={(open) => setSwap((current) => ({ ...current, open }))}
         group={swap.group}
         booking={swap.booking}
+        onSwap={confirmSwap}
       />
     </JoinFlowContext>
   );

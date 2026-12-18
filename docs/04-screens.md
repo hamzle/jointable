@@ -167,7 +167,7 @@
   - 로그인 사용자는 본인 `users.gender`와 본인 `participants`(joined/checked_in, 종료 전) + 슬롯 시간으로 미리 판단한다. 겹침은 `[start, end)` 기준(DB `tstzrange &&`와 같다).
   - 성별을 아직 입력하지 않았으면(온보딩 전) Women only로 막지 않고 서버(`PROFILE_INCOMPLETE`)에 맡긴다. nonbinary·undisclosed는 서버 규칙대로 비대상이다(정책 미결정, CLAUDE.md 14절).
   - 비활성 버튼은 `aria-disabled`로 포커스를 유지하고, 사유 한 줄을 `aria-describedby`로 연결한다. 호스트면 "You're hosting this table."
-  - "Join this table"은 Server Action(`joinSlotAction`, `p_swap=false`)으로 부른다. 성공하면 피드를 다시 조회하고, `TIME_CONFLICT`면 교체 대화상자를 연다. 교체 실행은 JT-209, 첫 참여 안내·성공 토스트는 JT-208.
+  - "Join this table"은 Server Action(`joinSlotAction`, `p_swap=false`)으로 부른다. 성공하면 피드를 다시 조회하고, `TIME_CONFLICT`면 교체 대화상자를 연다. 교체 실행은 JT-209(S3 교체 대화상자), 첫 참여 안내·성공 토스트는 JT-208.
 - 구현 메모(JT-208, 참여 흐름)
   - 카드·상세 버튼과 로그인 후 재개가 모두 `JoinFlowProvider`(`src/components/slot/join-flow.tsx`)를 거친다. 서버 쪽은 `runJoinFlow`(`src/lib/slot/join.ts`).
   - 첫 참여 판단: 본인 `participants` 행이 하나도 없으면(역할·상태 무관) 서버가 RPC 전에 안내가 필요하다고 돌려준다. 조회가 실패하면 안내를 보여 준다. "Got it"을 누르면 이 기기에 `localStorage.jt_first_join_seen`을 남겨 참여가 실패해도 다시 띄우지 않는다. 새 기기에서는 참여 기록이 생기기 전까지 다시 보인다.
@@ -227,6 +227,11 @@
 └──────────────────────────────────┘
 ```
   `Swap and join` → `join_slot(swap=true)`. `HOST_CANNOT_SWAP`이면 호스트라 교체할 수 없다는 안내(4절).
+  - 구현 메모(JT-209)
+    - 카드의 사전 감지("Swap and join")와 서버의 `TIME_CONFLICT`가 같은 대화상자(`SwapDialog`, 참여 흐름 `JoinFlowProvider`)를 연다. 겹치는 모임 제목·시간은 `conflict_slot_id`로 조회한다.
+    - "Swap and join"은 같은 모임으로 `join_slot(p_swap=true)`를 다시 부른다. 교체할 일정이 있으면 첫 참여가 아니므로 첫 참여 안내를 거치지 않는다.
+    - 응답 전에는 대화상자가 열린 채 버튼만 처리 중이다(낙관적 UI 없음). 성공하면 토스트 "Swapped to this table"(그룹은 "group") 후 다시 조회해 두 모임의 미터가 함께 바뀐다.
+    - `MULTIPLE_CONFLICTS`·`HOST_CANNOT_SWAP`·`ALREADY_CHECKED_IN_ELSEWHERE`·`SLOT_FULL`은 대화상자를 닫고 4절 문구만 보인다. 기존 일정은 서버가 그대로 둔다(합류가 실패하면 취소도 롤백, pgTAP `swap.test.sql`).
 - **취소 버튼**(참여 중): "Leave this table" → 확인 시트. 마감 시각(`cancel_deadline`) 이후면 "Leaving now counts as a late cancellation and lowers your reliability score."를 추가한다. 호출: `leave_slot`.
 - 호스트가 떠나면 다음 참가자에게 호스트가 넘어간다는 안내를 보여준다("Another guest will become host").
 - **신고:** `⋯` 메뉴와 참가자 행에서 열린다(S8).

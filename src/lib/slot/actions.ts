@@ -8,14 +8,14 @@ import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { createClient } from "@/lib/supabase/server";
 import { runJoinFlow, type JoinFlowResult } from "./join";
 
-/** 카드·상세·로그인 후 재개에서 쓰는 참여(join_slot, p_swap=false). 교체 실행은 JT-209. */
+/** 카드·상세·로그인 후 재개에서 쓰는 참여(join_slot). swap=true는 교체 대화상자의 "Swap and join"(JT-209). */
 export type JoinActionResult = JoinFlowResult;
 
 const slotIdSchema = z.guid();
 
 export async function joinSlotAction(
   slotId: string,
-  options: { safetyConfirmed?: boolean } = {},
+  options: { safetyConfirmed?: boolean; swap?: boolean } = {},
 ): Promise<JoinActionResult> {
   const locale = (await getLocale()) as Locale;
   const parsed = slotIdSchema.safeParse(slotId);
@@ -29,5 +29,6 @@ export async function joinSlotAction(
     slotId: parsed.data,
     locale,
     safetyConfirmed: options.safetyConfirmed === true,
+    swap: options.swap === true,
   });
 }

@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { FIRST_JOIN_SEEN_KEY, JoinFlowProvider, useJoinFlow } from "@/components/slot/join-flow";
+import type { Booking } from "@/lib/slot/card-action";
 import { requestJoin } from "@/lib/slot/join-requests";
 
 const mocks = vi.hoisted(() => ({
@@ -174,5 +175,91 @@ describe("resumed joins", () => {
     requestJoin(SLOT_ID);
     await act(async () => void renderFlow());
     expect(mocks.join).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("swap (JT-209)", () => {
+  const BOOKING: Booking = {
+    slotId: "00000000-0000-4000-8000-00000000b001",
+    title: "Ramen night in Hongdae",
+    startTime: "2026-12-20T10:00:00.000Z",
+    endTime: "2026-12-20T11:30:00.000Z",
+    role: "guest",
+  };
+  const CONFLICT = { kind: "conflict", group: "dining", booking: BOOKING };
+
+  async function openDialog() {
+    window.localStorage.setItem(FIRST_JOIN_SEEN_KEY, "1");
+    mocks.join.mockResolvedValueOnce(CONFLICT);
+    renderFlow();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "start" }));
+    const dialog = await screen.findByRole("dialog", { name: "Swap to this table?" });
+    return { user, dialog };
+  }
+
+  it("re-calls join_slot with swap and keeps the dialog pending until the answer", async () => {
+    const { user, dialog } = await openDialog();
+    let answer!: (value: unknown) => void;
+    mocks.join.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    const swapButton = within(dialog).getByRole("button", { name: "Swap and join" });
+    await user.click(swapButton);
+
+    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true, swap: true });
+    // 응답 전: 대화상자는 열린 채 버튼만 처리 중, 화면은 바뀌지 않는다
+    expect(swapButton.getAttribute("aria-busy")).toBe("true");
+    expect(screen.getByRole("dialog", { name: "Swap to this table?" })).toBeTruthy();
+    expect(mocks.refresh).not.toHaveBeenCalled();
+
+    await act(async () => answer({ kind: "joined", group: "dining", swapped: true }));
+    expect(mocks.show).toHaveBeenCalledWith({ message: "Swapped to this table" });
+    expect(mocks.refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { name: "Swap to this table?" })).toBeNull();
+  });
+
+  it.each(["MULTIPLE_CONFLICTS", "HOST_CANNOT_SWAP", "ALREADY_CHECKED_IN_ELSEWHERE", "SLOT_FULL"] as const)(
+    "%s shows its copy and changes nothing",
+    async (code) => {
+      const { user, dialog } = await openDialog();
+      mocks.join.mockResolvedValueOnce({ kind: "failed", message: { kind: "message", key: code, values: {} } });
+      await user.click(within(dialog).getByRole("button", { name: "Swap and join" }));
+      expect(mocks.show).toHaveBeenCalledWith({ tone: "error", message: en.errors.rpc[code] });
+      expect(mocks.refresh).not.toHaveBeenCalled();
+    },
+  );
+
+  it("Keep my table closes without calling the server", async () => {
+    const { user, dialog } = await openDialog();
+    await user.click(within(dialog).getByRole("button", { name: "Keep my table" }));
+    expect(mocks.join).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog", { name: "Swap to this table?" })).toBeNull();
+  });
+
+  it("swaps from a detected overlap opened by the card", async () => {
+    function Card() {
+      const flow = useJoinFlow();
+      return (
+        <button type="button" onClick={() => flow.openSwap(SLOT_ID, BOOKING, "dining")}>
+          card swap
+        </button>
+      );
+    }
+    mocks.join.mockResolvedValueOnce({ kind: "joined", group: "dining", swapped: true });
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
+        <OnlineStatusProvider>
+          <JoinFlowProvider>
+            <Card />
+          </JoinFlowProvider>
+        </OnlineStatusProvider>
+      </NextIntlClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "card swap" }));
+    const dialog = await screen.findByRole("dialog", { name: "Swap to this table?" });
+    expect(mocks.join).not.toHaveBeenCalled();
+    await user.click(within(dialog).getByRole("button", { name: "Swap and join" }));
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true, swap: true });
+    expect(mocks.show).toHaveBeenCalledWith({ message: "Swapped to this table" });
   });
 });

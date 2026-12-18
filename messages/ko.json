@@ -274,7 +274,8 @@
     "title": "이 {group, select, dining {테이블로} other {그룹으로}} 바꿀까요?",
     "booked": "이미 {window}에 예약이 있어요:",
     "body": "바꾸면 그 {group, select, dining {테이블} other {그룹}}에서 나가고 이 {group, select, dining {테이블} other {그룹}}에 참여해요.",
-    "keep": "지금 {group, select, dining {테이블} other {그룹}} 유지하기"
+    "keep": "지금 {group, select, dining {테이블} other {그룹}} 유지하기",
+    "confirm": "교체하고 참여하기"
   },
   "slotDetail": {
     "back": "뒤로",
@@ -319,6 +320,7 @@
       "freeCancel": "{deadline}까지 무료로 취소할 수 있어요.",
       "confirm": "확인했어요, {group, select, dining {테이블} other {그룹}}에 참여할게요",
       "notNow": "다음에 할게요"
-    }
+    },
+    "swapped": "{group, select, dining {이 테이블로 바꿨어요} other {이 그룹으로 바꿨어요}}"
   }
 }

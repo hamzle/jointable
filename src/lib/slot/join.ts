@@ -11,12 +11,14 @@ import type { Booking } from "./card-action";
  * 참여 흐름(04 S2 "첫 참여 안전 안내", 02 2.3). 낙관적 UI 없이 RPC 결과로만 화면을 바꾼다.
  * - 첫 참여(본인 participants 행이 하나도 없음)이고 안내를 아직 확인하지 않았으면 RPC를 부르지 않고 needsSafety
  * - TIME_CONFLICT면 겹치는 내 모임(제목·시간)을 함께 돌려준다(교체 대화상자용, 참가자라 읽을 수 있다)
+ * - swap=true는 교체 대화상자의 "Swap and join"(01 BR-04). 기존 일정 취소와 합류는 join_slot이 한 블록에서 처리하고,
+ *   실패(MULTIPLE_CONFLICTS·HOST_CANNOT_SWAP·ALREADY_CHECKED_IN_ELSEWHERE·SLOT_FULL 등)면 기존 일정은 그대로다
  * - PROFILE_INCOMPLETE는 온보딩, AUTH_REQUIRED는 로그인으로 보낸다
  * 첫 참여 판단은 안내 표시용일 뿐 권한과 무관하다. 규칙 검사는 join_slot이 한다.
  */
 export type JoinFlowResult =
   | { kind: "needsSafety"; cancelDeadline: string; group: string }
-  | { kind: "joined"; group: string }
+  | { kind: "joined"; group: string; swapped: boolean }
   | { kind: "conflict"; group: string; booking: Booking | null }
   | { kind: "profileIncomplete" }
   | { kind: "signedOut" }
@@ -30,7 +32,8 @@ export async function runJoinFlow(
     slotId,
     locale,
     safetyConfirmed,
-  }: { slotId: string; locale: Locale; safetyConfirmed: boolean },
+    swap = false,
+  }: { slotId: string; locale: Locale; safetyConfirmed: boolean; swap?: boolean },
 ): Promise<JoinFlowResult> {
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims.sub;
@@ -45,7 +48,8 @@ export async function runJoinFlow(
     console.error("[join] slot lookup failed", slotRes.error.code);
   const group = slotRes.data?.activity_categories?.group_code ?? DEFAULT_GROUP;
 
-  if (!safetyConfirmed && slotRes.data) {
+  // 교체는 겹치는 참가가 있다는 뜻이라 첫 참여가 아니다
+  if (!safetyConfirmed && !swap && slotRes.data) {
     const { count, error } = await db
       .from("participants")
       .select("id", { count: "exact", head: true })
@@ -63,10 +67,10 @@ export async function runJoinFlow(
 
   const outcome = await joinSlot(db, {
     p_slot_id: slotId,
-    p_swap: false,
+    p_swap: swap,
     p_share_social: false,
   });
-  if (outcome.ok) return { kind: "joined", group };
+  if (outcome.ok) return { kind: "joined", group, swapped: outcome.data.swapped };
   if (outcome.kind === "business") {
     switch (outcome.code) {
       case "TIME_CONFLICT":

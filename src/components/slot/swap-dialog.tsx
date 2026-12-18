@@ -8,20 +8,24 @@ import { TIME_ZONE } from "@/lib/i18n/routing";
 import type { Booking } from "@/lib/slot/card-action";
 
 /**
- * 교체 확인 대화상자(04 S3)의 틀. 사전 감지("Swap and join")나 서버의 TIME_CONFLICT로 열린다.
- * "Swap and join"(join_slot p_swap=true)은 JT-209에서 붙인다. 지금은 겹치는 일정을 보여 주고 "Keep my table"만 둔다.
+ * 교체 확인 대화상자(04 S3). 사전 감지("Swap and join")나 서버의 TIME_CONFLICT로 열린다.
+ * "Swap and join"은 onSwap(join_slot p_swap=true)을 부르고, 응답이 올 때까지 버튼이 처리 중으로 남는다.
+ * "Keep my table"은 아무것도 바꾸지 않고 닫는다.
  */
 export function SwapDialog({
   open,
   onOpenChange,
   group,
   booking,
+  onSwap,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   group: string;
   /** 겹치는 내 일정. 서버가 알려 준 모임을 내 일정에서 찾지 못하면 null */
   booking: Booking | null;
+  /** "Swap and join": 결과를 반영하고 끝나는 Promise(그동안 버튼은 처리 중) */
+  onSwap: () => Promise<void>;
 }) {
   const t = useTranslations("swap");
   const locale = useLocale();
@@ -38,9 +42,14 @@ export function SwapDialog({
       onOpenChange={onOpenChange}
       title={t("title", { group })}
       footer={
-        <Button variant="secondary" offlineSafe className="w-full" onClick={() => onOpenChange(false)}>
-          {t("keep", { group })}
-        </Button>
+        <div className="flex flex-col gap-2">
+          <Button className="w-full" onClick={onSwap}>
+            {t("confirm")}
+          </Button>
+          <Button variant="secondary" offlineSafe className="w-full" onClick={() => onOpenChange(false)}>
+            {t("keep", { group })}
+          </Button>
+        </div>
       }
     >
       <div className="flex flex-col gap-2 text-body text-ink" data-testid="swap-dialog">

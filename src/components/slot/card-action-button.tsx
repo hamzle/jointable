@@ -75,7 +75,7 @@ export function CardActionButton({
         signIn.open({ kind: "join", slotId: slot.id });
         return;
       case "swap":
-        joinFlow.openSwap(action.conflict, group);
+        joinFlow.openSwap(slot.id, action.conflict, group);
         return;
       case "join":
         // 처리 중에는 버튼이 pending이고 미터는 바뀌지 않는다(결과 후 다시 조회)

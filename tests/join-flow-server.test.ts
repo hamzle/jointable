@@ -67,11 +67,11 @@ describe("runJoinFlow", () => {
 
   it("joins directly with any past participation or after confirming", async () => {
     const past = fakeDb({ history: 1 });
-    expect(await runJoinFlow(past.db, input)).toEqual({ kind: "joined", group: "dining" });
+    expect(await runJoinFlow(past.db, input)).toEqual({ kind: "joined", group: "dining", swapped: false });
     expect(past.rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: false, p_share_social: false });
 
     const confirmed = fakeDb();
-    expect(await runJoinFlow(confirmed.db, { ...input, safetyConfirmed: true })).toEqual({ kind: "joined", group: "dining" });
+    expect(await runJoinFlow(confirmed.db, { ...input, safetyConfirmed: true })).toEqual({ kind: "joined", group: "dining", swapped: false });
     expect(confirmed.participants).not.toHaveBeenCalled();
   });
 
@@ -104,4 +104,22 @@ describe("runJoinFlow", () => {
       message: { kind: "message", key: "NOT_AVAILABLE", values: {} },
     });
   });
+
+  it("swaps with p_swap=true without asking about the first join", async () => {
+    const { db, rpc, participants } = fakeDb({ rpcResult: { ok: true, slot_id: SLOT_ID, swapped: true } });
+    expect(await runJoinFlow(db, { ...input, swap: true })).toEqual({ kind: "joined", group: "dining", swapped: true });
+    expect(participants).not.toHaveBeenCalled();
+    expect(rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: true, p_share_social: false });
+  });
+
+  it.each(["MULTIPLE_CONFLICTS", "HOST_CANNOT_SWAP", "ALREADY_CHECKED_IN_ELSEWHERE", "SLOT_FULL"])(
+    "returns the %s copy for a refused swap",
+    async (code) => {
+      const { db } = fakeDb({ rpcResult: { ok: false, code } });
+      expect(await runJoinFlow(db, { ...input, swap: true })).toEqual({
+        kind: "failed",
+        message: { kind: "message", key: code, values: {} },
+      });
+    },
+  );
 });
