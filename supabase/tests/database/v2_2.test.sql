@@ -40,7 +40,8 @@ BEGIN
   PERFORM set_config('role', 'postgres', TRUE);
 END $$;
 
--- 서울 기준 날짜 d일 뒤 hh:00 (시간 상한·하한 경계를 피하기 위해 정시를 쓴다)
+-- 서울 기준 날짜 d일 뒤 hh:00 (시간 상한·하한 경계를 피하기 위해 정시를 쓴다).
+-- dining_meal 상한이 72시간이라 d=2까지만 쓴다(d=3은 서울 16시 전에 돌리면 START_TOO_FAR가 된다).
 CREATE FUNCTION tests.at(p_days INT, p_hour INT) RETURNS TIMESTAMPTZ
 LANGUAGE sql AS $$
   SELECT ((date_trunc('day', NOW() AT TIME ZONE 'Asia/Seoul') + make_interval(days => p_days, hours => p_hour))
@@ -130,7 +131,7 @@ SELECT is(request_venue_slot('dining_meal', '   ', NULL, NULL, tests.at(2, 19), 
   'INVALID_INPUT', '빈 장소 이름은 INVALID_INPUT');
 SELECT ok((request_venue_slot('dining_meal', 'Mangwon Noodle House', NULL, NULL, tests.at(2, 19), 4)->>'ok')::BOOLEAN,
   '요청 1 생성');
-SELECT ok((request_venue_slot('dining_meal', 'Other place', NULL, NULL, tests.at(3, 19), 4)->>'ok')::BOOLEAN,
+SELECT ok((request_venue_slot('dining_meal', 'Other place', NULL, NULL, tests.at(2, 21), 4)->>'ok')::BOOLEAN,
   '요청 2 생성');
 SELECT is(request_venue_slot('dining_meal', 'Third place', NULL, NULL, tests.at(2, 12), 4)->>'code',
   'TOO_MANY_REQUESTS', '처리 중 요청 2건이면 TOO_MANY_REQUESTS');
@@ -194,14 +195,14 @@ SELECT is(create_slot('dining_meal', '00000000-0000-4000-8000-000000000302', 't'
                       NOW() + INTERVAL '4 hours', 90, 4, 6, FALSE, FALSE, 'EN')->>'code',
   'START_TOO_SOON', '비제휴는 6시간 이상 앞이어야 한다');
 SELECT is(create_slot('dining_meal', '00000000-0000-4000-8000-000000000302', 't', NULL,
-                      tests.at(3, 12), 90, 4, 8, FALSE, FALSE, 'EN')->>'code',
+                      tests.at(2, 14), 90, 4, 8, FALSE, FALSE, 'EN')->>'code',
   'APPROVAL_OUT_OF_RANGE', '상시 허용 인원 초과');
 SELECT ok((create_slot('dining_meal', '00000000-0000-4000-8000-000000000302', 'standing', NULL,
-                       tests.at(3, 12), 90, 4, 6, TRUE, FALSE, 'EN')->>'ok')::BOOLEAN,
+                       tests.at(2, 14), 90, 4, 6, TRUE, FALSE, 'EN')->>'ok')::BOOLEAN,
   '상시 허용 장소 개설 성공');
 SELECT tests.login('00000000-0000-4000-a000-0000000000a2');
 SELECT is(create_slot('dining_meal', '00000000-0000-4000-8000-000000000302', 't', NULL,
-                      tests.at(3, 12) + INTERVAL '30 minutes', 90, 4, 6, FALSE, FALSE, 'EN')->>'code',
+                      tests.at(2, 14) + INTERVAL '30 minutes', 90, 4, 6, FALSE, FALSE, 'EN')->>'code',
   'VENUE_BUSY', '비제휴 장소는 동시 모임 1개');
 SELECT tests.logout();
 
