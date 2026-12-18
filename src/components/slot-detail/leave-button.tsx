@@ -22,6 +22,7 @@ export function LeaveButton({
   cancelDeadline,
   hosting,
   joined,
+  cancelledHref = "/",
 }: {
   slotId: string;
   group: string;
@@ -29,6 +30,8 @@ export function LeaveButton({
   hosting: boolean;
   /** 현재 인원(joined + checked_in). 호스트 혼자면 1 */
   joined: number;
+  /** 모임이 취소된 뒤 갈 곳. 상세는 피드("/"), 내 일정은 그 화면을 다시 조회("/my") */
+  cancelledHref?: "/" | "/my";
 }) {
   const t = useTranslations("leave");
   const tErrors = useTranslations("errors");
@@ -52,7 +55,8 @@ export function LeaveButton({
       const settled = afterHistoryBack();
       setOpen(false);
       await settled;
-      router.replace("/");
+      if (cancelledHref === "/") router.replace("/");
+      else router.refresh();
       return;
     }
     setOpen(false);

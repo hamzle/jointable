@@ -1,15 +1,32 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
+import { Suspense } from "react";
+
+import { MySchedule } from "@/components/my/my-schedule";
+import { Skeleton } from "@/components/ui/skeleton";
 import type { Locale } from "@/lib/i18n/routing";
 
-// 탭 자리만 잡아 둔 빈 화면. 내용과 로그인 확인은 해당 백로그 항목에서 만든다(JT-3xx 내 일정).
+// 내 일정(04 S5). 목록은 요청 시점에 세션으로 읽는다.
 export default async function MyPage({ params }: PageProps<"/[locale]/my">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
-  const t = await getTranslations("tabs");
+  const t = await getTranslations("my");
 
   return (
-    <main className="px-4 py-6">
-      <h1 className="text-title-lg">{t("my")}</h1>
+    <main className="flex flex-col gap-4 px-4 py-6">
+      <h1 className="text-title-lg text-ink">{t("title")}</h1>
+      <Suspense fallback={<MyLoading />}>
+        <MySchedule locale={locale as Locale} />
+      </Suspense>
     </main>
+  );
+}
+
+function MyLoading() {
+  return (
+    <div aria-busy="true" className="flex flex-col gap-3" data-testid="my-loading">
+      <Skeleton className="h-6 w-1/3" />
+      <Skeleton className="h-48 w-full rounded-card" />
+      <Skeleton className="h-48 w-full rounded-card" />
+    </div>
   );
 }

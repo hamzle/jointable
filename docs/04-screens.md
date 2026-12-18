@@ -410,6 +410,15 @@
   "Show to staff"는 전체 화면으로 혜택 문구와 현재 시각(초 단위)을 보여준다. 사용 처리는 직원 확인 후 **서버가 기록**하며(`redeem_benefit`), 스크린샷으로는 재사용할 수 없다.
 - 리뷰: 종료 후 "How was your table?" 별점 + 태그, 참가자별. 건너뛸 수 있다.
 
+- 구현 메모(JT-401, 내 일정)
+  - 목록은 `src/lib/my/schedule.ts`(사용자 세션, RLS). Upcoming: 참여 중(joined/checked_in)이고 모임이 open/confirmed/full이며 아직 끝나지 않은 것(이른 순). Past: 끝났거나(종료 시각 경과, completed) 취소된 모임(최근 30개). 내가 나간 모임은 모임 자체가 취소된 경우만 Past에 보인다. Past 표시는 No-show(참가 노쇼) > Cancelled(모임 취소) > Completed.
+  - 카드: 시작 시각, "Today, in 2 h 10 min"(시작 후 "Happening now"), 상태 알약, 제목(상세 링크), 장소, 호스트면 "You're hosting this table", 체크인 버튼, SNS 공개 토글(상세와 같은 규칙), "Leave this table"(체크인 후에는 숨김, 모임이 취소되면 이 화면을 다시 조회).
+  - 체크인 버튼 판단은 `src/lib/my/checkin.ts`: 확정(confirmed/full) + 시작 30분 전~종료 + 참여 중. 비활성 사유는 "Check-in opens once the table is confirmed." / "Check-in opens at 18:00."(다른 날이면 "Check-in opens Tomorrow at 18:00.") 체크인 후에는 "You're checked in".
+  - 시각은 기기 시계로 다시 계산한다(`useClock`: 다음 분 또는 체크인 창이 열리는 순간). 상태·좌석은 slots Realtime으로 갱신한다.
+  - 활성 버튼은 `/slots/{id}/check-in`으로 간다. 이 화면은 JT-403(QR)·JT-404(코드) 전까지 임시 화면이다.
+  - "Place requests" 영역은 자리만 잡아 두었다(JT-702).
+  - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /my), 오류(다시 시도), 일정 없음("Find a table"), Upcoming만 비었으면 한 줄 안내.
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```

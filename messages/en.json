@@ -472,5 +472,38 @@
     "intro": "We'll check with the restaurant for you.",
     "soon": "Sending a request here is coming soon.",
     "back": "Back to hosting"
+  },
+  "my": {
+    "title": "My schedule",
+    "upcoming": "Upcoming",
+    "past": "Past",
+    "startsInHours": "{day}, in {hours} h {minutes} min",
+    "startsInMinutes": "{day}, in {minutes} min",
+    "happening": "Happening now",
+    "hosting": "You're hosting this {group, select, dining {table} other {group}}",
+    "checkIn": "Check in",
+    "checkedIn": "You're checked in",
+    "notConfirmed": "Check-in opens once the {group, select, dining {table} other {group}} is confirmed.",
+    "opensAt": "Check-in opens at {time}.",
+    "opensOn": "Check-in opens {day} at {time}.",
+    "closed": "Check-in has closed for this {group, select, dining {table} other {group}}.",
+    "noUpcoming": "Nothing coming up.",
+    "findTable": "Find a table",
+    "emptyTitle": "No tables yet",
+    "emptyBody": "Tables you join or host show up here.",
+    "signedOutTitle": "Sign in to see your tables",
+    "signedOutBody": "Your upcoming and past tables show up here once you sign in.",
+    "signIn": "Sign in",
+    "error": "We couldn't load your schedule.",
+    "pastLabel": {
+      "completed": "Completed",
+      "cancelled": "Cancelled",
+      "noShow": "No-show"
+    }
+  },
+  "checkIn": {
+    "title": "Check in",
+    "soon": "Checking in here is coming soon.",
+    "back": "Back to My schedule"
   }
 }

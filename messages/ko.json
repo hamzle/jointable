@@ -472,5 +472,38 @@
     "intro": "저희가 식당에 확인해 드려요.",
     "soon": "요청 보내기는 곧 여기서 할 수 있어요.",
     "back": "모임 만들기로 돌아가기"
+  },
+  "my": {
+    "title": "내 일정",
+    "upcoming": "다가오는 일정",
+    "past": "지난 일정",
+    "startsInHours": "{day}, {hours}시간 {minutes}분 뒤",
+    "startsInMinutes": "{day}, {minutes}분 뒤",
+    "happening": "지금 진행 중",
+    "hosting": "내가 여는 {group, select, dining {테이블} other {모임}}이에요",
+    "checkIn": "체크인",
+    "checkedIn": "체크인했어요",
+    "notConfirmed": "{group, select, dining {테이블} other {모임}}이 확정되면 체크인할 수 있어요.",
+    "opensAt": "{time}부터 체크인할 수 있어요.",
+    "opensOn": "{day} {time}부터 체크인할 수 있어요.",
+    "closed": "이 {group, select, dining {테이블} other {모임}}의 체크인이 끝났어요.",
+    "noUpcoming": "다가오는 일정이 없어요.",
+    "findTable": "테이블 찾기",
+    "emptyTitle": "아직 일정이 없어요",
+    "emptyBody": "참여하거나 여는 테이블이 여기에 보여요.",
+    "signedOutTitle": "로그인하고 내 일정을 확인하세요",
+    "signedOutBody": "로그인하면 다가오는 일정과 지난 일정이 여기에 보여요.",
+    "signIn": "로그인",
+    "error": "일정을 불러오지 못했어요.",
+    "pastLabel": {
+      "completed": "완료",
+      "cancelled": "취소됨",
+      "noShow": "노쇼"
+    }
+  },
+  "checkIn": {
+    "title": "체크인",
+    "soon": "이 화면의 체크인은 곧 열려요.",
+    "back": "내 일정으로 돌아가기"
   }
 }
