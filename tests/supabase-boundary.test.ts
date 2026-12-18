@@ -31,7 +31,14 @@ function firstStatement(code: string): string {
 }
 
 describe("server-only boundary", () => {
-  it.each(["src/lib/supabase/admin.ts", "src/lib/supabase/server.ts", "src/lib/supabase/proxy-session.ts"])(
+  it.each([
+    "src/lib/supabase/admin.ts",
+    "src/lib/supabase/server.ts",
+    "src/lib/supabase/proxy-session.ts",
+    "src/lib/qr/index.ts",
+    "src/lib/qr/payload.ts",
+    "src/lib/qr/venue-secret.ts",
+  ])(
     "%s starts with import 'server-only'",
     (path) => {
       const file = files.find((f) => f.path === path);
@@ -59,6 +66,25 @@ describe("server-only boundary", () => {
       .filter((f) => /@\/lib\/supabase\/(admin|server|proxy-session)["']/.test(f.code))
       .map((f) => f.path);
     expect(offenders).toEqual([]);
+  });
+
+  it("every lib/qr module is server-only", () => {
+    const qr = files.filter((f) => f.path.startsWith("src/lib/qr/"));
+    expect(qr.length).toBeGreaterThan(0);
+    expect(qr.filter((f) => firstStatement(f.code) !== 'import "server-only";').map((f) => f.path)).toEqual([]);
+  });
+
+  it("client components do not import lib/qr", () => {
+    const offenders = files
+      .filter((f) => /^\s*["']use client["']/m.test(f.code))
+      .filter((f) => /["']@\/lib\/qr(\/[^"']*)?["']/.test(f.code))
+      .map((f) => f.path);
+    expect(offenders).toEqual([]);
+  });
+
+  it("only lib/qr/venue-secret.ts queries venue_secrets", () => {
+    const readers = files.filter((f) => /\.from\(\s*["']venue_secrets["']\s*\)/.test(f.code)).map((f) => f.path);
+    expect(readers).toEqual(["src/lib/qr/venue-secret.ts"]);
   });
 
   it("no NEXT_PUBLIC_ variable other than the public ones is read in src", () => {

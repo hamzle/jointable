@@ -296,6 +296,8 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 
 **이 함수는 QR 서명을 검증하지 않는다.** 호출 전에 서버가 다음을 확인해야 한다: QR 서명(`venue_id` + HMAC), 요청 사용자 신원, 해당 장소가 슬롯의 장소와 일치하는지, **슬롯의 `checkin_method`가 `venue_qr`인지**.
 
+**체크인 QR 페이로드 (`src/lib/qr`, server-only):** `v1.<venue_id>.<서명>`. 서명은 `base64url(HMAC-SHA256(venue_secrets.qr_secret, "jointable:venue-qr:v1:<venue_id>"))`(패딩 없는 43자). 검증은 `verifyVenueQr(payload)` → `{ ok: true, venueId }` / `{ ok: false }`(형식 오류·모르는 버전·키 없음·서명 불일치를 구분하지 않는다). 서명 비교는 상수 시간. `v1`은 키 교체·형식 변경 대비 버전 필드이며 모르는 버전은 거부한다. `qr_secret`은 service role로만 읽고 로그에 남기지 않는다. 클라이언트 번들 포함 여부는 `pnpm check:bundle`이 서명 접두사로 검사한다.
+
 **검사 순서:** `SLOT_NOT_CONFIRMED`(없거나 `confirmed`/`full`이 아님) → `OUT_OF_WINDOW`(시작 30분 전~종료 밖) → `NOT_JOINED`(참가 행 없음) → `ALREADY_CHECKED_IN` → `NOT_JOINED`(상태가 `joined`가 아님: 취소·노쇼).
 **성공:** `{ ok: true, checked_in_count: number }`.
 **부작용:** 참가 `checked_in`(+`checked_in_at`). **`verified_visits`:** `venue_qr` 슬롯은 즉시 +1, `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1 하고 이후에는 본인만 +1(미만이면 증가 없음). 체크인 인원이 장소 혜택의 `min_checked_in` 이상이면 **체크인한 전원**에게 `benefit_redemptions` 발급(이미 있으면 건너뜀).
