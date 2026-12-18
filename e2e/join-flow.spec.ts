@@ -82,7 +82,8 @@ test("first join shows the safety sheet and joins only after Got it", async ({ p
 
   await sheet.getByRole("button", { name: "Got it, join this table" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "You're in" })).toHaveAttribute("aria-disabled", "true");
+  // 상세에서는 참여 중이면 나가기 버튼으로 바뀐다(JT-210)
+  await expect(page.getByRole("button", { name: "Leave this table" })).toBeVisible();
   expect(await participantRows(slots[0]!, guest.id)).toEqual([{ status: "joined" }]);
   expect(await page.evaluate((key) => localStorage.getItem(key), FIRST_JOIN_SEEN_KEY)).toBe("1");
 });
@@ -115,7 +116,7 @@ test("later joins skip the sheet (server record, even on a new device) and never
   release();
 
   await expect(page.getByRole("status").filter({ hasText: "Joined this table" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "You're in" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Leave this table" })).toBeVisible();
   await expect(meter(page)).not.toHaveText(before!);
   await expect(page.getByRole("dialog", { name: "Before your first table" })).toHaveCount(0);
   expect(await participantRows(slots[1]!, guest.id)).toEqual([{ status: "joined" }]);

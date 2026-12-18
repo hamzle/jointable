@@ -10,6 +10,7 @@ import { StatusPill, type PillStatus } from "@/components/ui/status-pill";
 import { useSlotUpdates, type SlotChange } from "@/lib/realtime/use-slot-updates";
 import type { FeedViewer } from "@/lib/slot/card-action";
 import { meterState } from "@/lib/slot/meter";
+import { LeaveButton } from "./leave-button";
 
 /**
  * 상세의 실시간 부분(04 S3): 상태·태그, 큰 미터, 하단 고정 행동 버튼이 같은 slots 구독 값을 쓴다.
@@ -25,6 +26,8 @@ export type LiveSlot = {
   womenOnly: boolean;
   startTime: string;
   endTime: string;
+  /** 무료 취소 마감. 지나서 나가면 늦은 취소(JT-210) */
+  cancelDeadline: string;
   participants: MeterParticipant[];
 };
 
@@ -105,7 +108,10 @@ export function LiveMeter() {
   );
 }
 
-/** 하단 고정 Primary 버튼. 취소·완료면 버튼 대신 한 줄 안내 */
+/**
+ * 하단 고정 버튼. 취소·완료면 버튼 대신 한 줄 안내.
+ * 참여 중(joined)이면 "Leave this table"(JT-210), 체크인했으면 나갈 수 없어 "You're in"(비활성)을 그대로 둔다.
+ */
 export function LiveAction() {
   const { slot, viewer } = useLive();
   const t = useTranslations("slotDetail");
@@ -114,6 +120,18 @@ export function LiveAction() {
       <p className="py-3 text-center text-body-sm text-muted-foreground" data-testid="detail-closed">
         {slot.status === "cancelled" ? t("cancelled", { group: slot.group }) : t("ended", { group: slot.group })}
       </p>
+    );
+  }
+  const mine = viewer.kind === "signedIn" ? viewer.bookings.find((b) => b.slotId === slot.id) : undefined;
+  if (mine?.status === "joined") {
+    return (
+      <LeaveButton
+        slotId={slot.id}
+        group={slot.group}
+        cancelDeadline={slot.cancelDeadline}
+        hosting={mine.role === "host"}
+        joined={slot.joined}
+      />
     );
   }
   return <CardActionButton slot={slot} group={slot.group} viewer={viewer} variant="primary" />;

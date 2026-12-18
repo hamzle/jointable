@@ -116,7 +116,7 @@ test("a cancelled table shows Cancelled and no join button to its guest", async 
   await page.goto(`/slots/${cancelledSlot}`);
   await expect(page.getByTestId("detail-status").getByText("Cancelled")).toBeVisible();
   await expect(page.getByTestId("detail-closed")).toHaveText("This table was cancelled.");
-  await expect(page.getByRole("button", { name: /Join this table|You're in/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: /Join this table|You're in|Leave this table/ })).toHaveCount(0);
 });
 
 test("the detail updates live and the menu offers Report", async ({ page }) => {

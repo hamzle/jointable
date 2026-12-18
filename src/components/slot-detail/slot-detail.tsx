@@ -123,6 +123,7 @@ async function DetailBody({
         womenOnly: detail.womenOnly,
         startTime: detail.startTime,
         endTime: detail.endTime,
+        cancelDeadline: detail.cancelDeadline,
         participants: detail.members.map((m) => ({
           initial: m.firstName?.trim().charAt(0).toUpperCase() || "?",
           isHost: m.role === "host",

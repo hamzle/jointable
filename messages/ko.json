@@ -322,5 +322,17 @@
       "notNow": "다음에 할게요"
     },
     "swapped": "{group, select, dining {이 테이블로 바꿨어요} other {이 그룹으로 바꿨어요}}"
+  },
+  "leave": {
+    "button": "{group, select, dining {테이블에서} other {그룹에서}} 나가기",
+    "title": "이 {group, select, dining {테이블에서} other {그룹에서}} 나갈까요?",
+    "seat": "내 자리는 다른 사람에게 열려요.",
+    "late": "지금 나가면 늦은 취소로 기록되고 신뢰 점수가 낮아져요.",
+    "hostHandover": "다른 게스트가 호스트가 돼요.",
+    "hostAlone": "아직 참여한 사람이 없어서 이 {group, select, dining {테이블은} other {그룹은}} 취소돼요.",
+    "confirm": "{group, select, dining {테이블에서} other {그룹에서}} 나가기",
+    "stay": "계속 참여하기",
+    "left": "{group, select, dining {테이블에서} other {그룹에서}} 나왔어요",
+    "cancelled": "나가면서 이 {group, select, dining {테이블이} other {그룹이}} 취소됐어요."
   }
 }

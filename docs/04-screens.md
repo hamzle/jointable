@@ -234,11 +234,16 @@
     - `MULTIPLE_CONFLICTS`·`HOST_CANNOT_SWAP`·`ALREADY_CHECKED_IN_ELSEWHERE`·`SLOT_FULL`은 대화상자를 닫고 4절 문구만 보인다. 기존 일정은 서버가 그대로 둔다(합류가 실패하면 취소도 롤백, pgTAP `swap.test.sql`).
 - **취소 버튼**(참여 중): "Leave this table" → 확인 시트. 마감 시각(`cancel_deadline`) 이후면 "Leaving now counts as a late cancellation and lowers your reliability score."를 추가한다. 호출: `leave_slot`.
 - 호스트가 떠나면 다음 참가자에게 호스트가 넘어간다는 안내를 보여준다("Another guest will become host").
+- 구현 메모(JT-210, 나가기)
+  - 상세 하단 버튼: 본인 참가가 `joined`면 "Leave this table"(Destructive), `checked_in`이면 나갈 수 없으므로 "You're in"(비활성)을 그대로 둔다(서버도 `NOT_JOINED`). 피드 카드에는 나가기 버튼이 없다.
+  - 확인 시트: "Your seat opens up for someone else." + 호스트면 다른 참가자가 있을 때 "Another guest will become host.", 혼자면 "No one else has joined yet, so this table will be cancelled." 시트를 여는 시각이 `cancel_deadline` 이후면 늦은 취소 경고를 덧붙인다. 버튼은 "Leave this table"(Destructive) / "Stay".
+  - 응답 `{ late_cancel }`이면 토스트 "You left this table" 후 다시 조회한다. `{ slot_cancelled }`면 "You left, so this table was cancelled." 후 피드로 이동한다. 실패하면 4절 문구 후 다시 조회한다.
+  - 시작 후 나가기(G8, D-9)는 결정 전까지 서버 동작대로 허용하고 늦은 취소로 안내한다.
 - **신고:** `⋯` 메뉴와 참가자 행에서 열린다(S8).
 - 구현 메모(JT-207)
   - 조회는 `src/lib/slot/detail.ts`. 타인 정보는 `slot_roster`만 읽는다(정적 검사 `tests/slot-detail.test.ts`). 취소·완료 모임은 RLS상 호스트·참가자에게만 보이고, 그 밖에는 "We couldn't find this table." 빈 상태와 "Browse tables"가 보인다. 형식이 틀린 ID도 같다.
   - 상태·미터·하단 Primary 버튼은 `slots` 구독(`useSlotUpdates`, 피드와 공용)으로 갱신하고 미터 문장을 `aria-live`로 알린다. 취소·완료면 버튼 대신 "This table was cancelled." / "This table has ended."
-  - 하단 버튼 규칙은 카드와 같다(`cardAction`). 참여 중이면 "You're in"(비활성, 사유 한 줄). "Leave this table"은 JT-210.
+  - 하단 버튼 규칙은 카드와 같다(`cardAction`). 참여 중이면 "You're in"(비활성, 사유 한 줄). 상세에서는 `joined`일 때 "Leave this table"로 바뀐다(JT-210).
   - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 D-7(지도 공급자) 결정 전까지 생략한다.**
   - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
   - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.

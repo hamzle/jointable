@@ -322,5 +322,17 @@
       "notNow": "Not now"
     },
     "swapped": "{group, select, dining {Swapped to this table} other {Swapped to this group}}"
+  },
+  "leave": {
+    "button": "Leave this {group, select, dining {table} other {group}}",
+    "title": "Leave this {group, select, dining {table} other {group}}?",
+    "seat": "Your seat opens up for someone else.",
+    "late": "Leaving now counts as a late cancellation and lowers your reliability score.",
+    "hostHandover": "Another guest will become host.",
+    "hostAlone": "No one else has joined yet, so this {group, select, dining {table} other {group}} will be cancelled.",
+    "confirm": "Leave this {group, select, dining {table} other {group}}",
+    "stay": "Stay",
+    "left": "You left this {group, select, dining {table} other {group}}",
+    "cancelled": "You left, so this {group, select, dining {table} other {group}} was cancelled."
   }
 }
