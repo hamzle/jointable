@@ -4,11 +4,15 @@ import { MapPin, Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 
+import { useSignInPrompt } from "@/components/shell/sign-in-prompt";
 import { VenueBadge } from "@/components/slot/venue-badge";
 import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
-import { Link } from "@/lib/i18n/navigation";
+import { useToast } from "@/components/ui/toast";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { clearIntent, readIntent } from "@/lib/intent";
+import { createSlotAction } from "@/lib/slot/actions";
+import type { CreateErrorField, CreateErrorMessage, CreateStep } from "@/lib/slot/create";
 import type { CreateHost } from "@/lib/slot/create-options";
 import {
   NOTE_MAX,
@@ -22,7 +26,7 @@ import {
   type WhoInput,
 } from "@/lib/slot/create-form";
 import { LANGUAGES } from "@/lib/onboarding/schema";
-import { startBounds, startDays, startWindow, type StartDay, type StartWindow } from "@/lib/slot/create-time";
+import { confirmHoursBefore, startBounds, startDays, startWindow, type StartDay, type StartWindow } from "@/lib/slot/create-time";
 import {
   venueTabs,
   venuesForTab,
@@ -33,13 +37,17 @@ import {
 } from "@/lib/slot/create-venues";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { cn } from "@/lib/utils";
+import { HostGate } from "./host-gate";
 
 /**
  * 모임 개설 단계(04 S4, "Step N of 5"). 1단계(카테고리)와 2단계(장소)는 JT-302, 3단계(시간)는 JT-303.
- * 4단계(인원·옵션)는 JT-304, 5단계(확인)는 JT-305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
+ * 4단계(인원·옵션)는 JT-304, 5단계(확인과 생성)는 JT-305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
  */
 const TOTAL_STEPS = 5;
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = CreateStep;
+/** 무료 취소 마감은 시작 2시간 전으로 개설 시 고정된다(create_slot: cancel_deadline = start − 2h, 01 3절) */
+const FREE_CANCEL_HOURS = 2;
+type ServerError = { step: CreateStep; field: CreateErrorField; message: CreateErrorMessage };
 
 export type CreateWizardProps = {
   categories: CreateCategory[];
@@ -50,6 +58,10 @@ export type CreateWizardProps = {
 
 export function CreateWizard({ categories, venues, approvals, host }: CreateWizardProps) {
   const t = useTranslations("createSlot");
+  const tErrors = useTranslations("errors");
+  const router = useRouter();
+  const toast = useToast();
+  const signIn = useSignInPrompt();
   const [step, setStep] = React.useState<Step>(1);
   const [categoryCode, setCategoryCode] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<VenueTab>("partner");
@@ -62,6 +74,10 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
   // 4단계: 카테고리·장소를 바꾸면 처음 값으로 돌아간다. 오류는 "Next"를 누른 뒤부터 보인다
   const [who, setWho] = React.useState<WhoInput | null>(null);
   const [whoChecked, setWhoChecked] = React.useState(false);
+  // 5단계: create_slot이 거절하면 고칠 단계로 돌아가 입력 옆에 문구를 보인다. 그 값을 바꾸면 지운다
+  const [serverError, setServerError] = React.useState<ServerError | null>(null);
+  const [gate, setGate] = React.useState(false);
+  const submitting = React.useRef(false);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
 
   // 게이트를 거쳐 보존한 개설 의도는 여기까지 왔으면 이룬 것이므로 지운다(JT-301)
@@ -112,6 +128,7 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
     setStart(null);
     setWho(null);
     setWhoChecked(false);
+    setServerError(null);
   };
 
   const chooseVenue = (id: string) => {
@@ -120,6 +137,73 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
     setStart(null);
     setWho(null);
     setWhoChecked(false);
+    setServerError(null);
+  };
+
+  const chooseStart = (iso: string | null) => {
+    setStart(iso);
+    if (serverError?.step === 3) setServerError(null);
+  };
+
+  const changeWho = (next: WhoInput) => {
+    setWho(next);
+    if (serverError?.step === 4) setServerError(null);
+  };
+
+  const errorText = (message: CreateErrorMessage) =>
+    message.kind === "create"
+      ? t(`review.errors.${message.key}`)
+      : message.kind === "message"
+        ? tErrors(`rpc.${message.key}`, message.values)
+        : tErrors("rpc.DEFAULT");
+  const errorFor = (at: CreateStep) => (serverError?.step === at ? errorText(serverError.message) : null);
+
+  const submit = async () => {
+    // 버튼은 처리 중 비활성이지만(Button), 연속 탭이 같은 틱에 들어와도 한 번만 부른다
+    if (submitting.current || !category || !venue || !start || !who) return;
+    submitting.current = true;
+    try {
+      const result = await createSlotAction({
+        category: category.code,
+        venueId: venue.id,
+        start,
+        min: who.min,
+        max: who.max,
+        womenOnly: who.womenOnly,
+        similarAge: who.similarAge,
+        shareSocial: who.shareSocial,
+        language: who.language,
+        title: who.title,
+        note: who.note,
+        details: who.details,
+      });
+      switch (result.kind) {
+        case "created":
+          toast.show({ message: t("review.created", { group: category.group }) });
+          router.replace(`/slots/${result.slotId}`);
+          return; // 이동하는 동안 다시 누르지 못하게 잠금을 풀지 않는다
+        case "signedOut":
+          signIn.open();
+          break;
+        case "hostGate":
+          setGate(true);
+          break;
+        case "requestPlace":
+          setTab("request");
+          setServerError({ step: 2, field: "venue", message: { kind: "create", key: "approvalRequired" } });
+          go(2);
+          break;
+        case "failed":
+          setServerError(result);
+          if (result.step === 4) setWhoChecked(true);
+          if (result.step !== 5) go(result.step);
+          break;
+      }
+    } catch {
+      // 네트워크 오류 등: 서버 결과를 받지 못했다
+      setServerError({ step: 5, field: "form", message: { kind: "message", key: "DEFAULT", values: {} } });
+    }
+    submitting.current = false;
   };
 
   const nextFromWho = () => {
@@ -142,6 +226,8 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
   // 4단계는 누르면 Zod로 검사하므로 항상 누를 수 있다
   const canNext = step === 1 ? !!category : step === 2 ? !!venueId : step === 3 ? !!start : step === 4;
 
+  if (gate) return <HostGate />;
+
   return (
     <section aria-labelledby="create-step-title" className="flex flex-col gap-4 pb-6" data-testid={`create-step-${step}`}>
       <div className="flex flex-col gap-1">
@@ -152,7 +238,10 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
       </div>
 
       {step === 1 ? (
-        <StepCategory categories={categories} value={categoryCode} onChange={chooseCategory} />
+        <>
+          <ErrorNote text={errorFor(1)} />
+          <StepCategory categories={categories} value={categoryCode} onChange={chooseCategory} />
+        </>
       ) : step === 2 && category ? (
         <StepVenue
           category={category}
@@ -162,6 +251,7 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
           approvedIds={new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId))}
           value={venueId}
           onChange={chooseVenue}
+          error={errorFor(2)}
         />
       ) : step === 3 ? (
         <StepTime
@@ -169,19 +259,34 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
           dayKey={dayKey}
           onDay={setDayKey}
           value={start}
-          onChange={setStart}
+          onChange={chooseStart}
+          error={errorFor(3)}
           latestEndLocal={timeRange?.latestEndLocal ?? null}
           approvals={venueApprovals}
         />
       ) : step === 4 && who && category ? (
         <StepWho
           value={who}
-          onChange={setWho}
+          onChange={changeWho}
           errors={errors}
+          serverErrors={
+            serverError?.step === 4 && (serverError.field === "max" || serverError.field === "womenOnly")
+              ? { [serverError.field]: errorText(serverError.message) }
+              : {}
+          }
           group={category.group}
           cap={cap}
           canWomenOnly={whoCtx.canWomenOnly}
           canShareSocial={whoCtx.canShareSocial}
+        />
+      ) : step === 5 && category && venue && start && who ? (
+        <StepReview
+          category={category}
+          venue={venue}
+          start={start}
+          who={who}
+          confirmHours={confirmHoursBefore(category, venue)}
+          error={errorFor(5)}
         />
       ) : null}
 
@@ -191,7 +296,11 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
             {t("back")}
           </Button>
         ) : null}
-        {step < 5 ? (
+        {step === 5 ? (
+          <Button className="flex-1" onClick={submit} data-testid="create-submit">
+            {t("review.submit", { group: category?.group ?? "dining" })}
+          </Button>
+        ) : (
           <Button
             offlineSafe
             className="flex-1"
@@ -203,7 +312,7 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
           >
             {t("next")}
           </Button>
-        ) : null}
+        )}
       </div>
     </section>
   );
@@ -215,6 +324,7 @@ function StepWho({
   value,
   onChange,
   errors,
+  serverErrors,
   group,
   cap,
   canWomenOnly,
@@ -223,6 +333,8 @@ function StepWho({
   value: WhoInput;
   onChange: (next: WhoInput) => void;
   errors: Partial<Record<WhoField, string>>;
+  /** create_slot이 거절한 필드의 문구(이미 번역됨). 입력 검사 오류보다 먼저 보인다 */
+  serverErrors: Partial<Record<WhoField, string>>;
   group: string;
   cap: number;
   canWomenOnly: boolean;
@@ -232,6 +344,7 @@ function StepWho({
   const tLang = useTranslations("onboarding.languageNames");
   const set = <K extends WhoField>(field: K, next: WhoInput[K]) => onChange({ ...value, [field]: next });
   const error = (field: WhoField) => {
+    if (serverErrors[field]) return serverErrors[field];
     const key = errors[field];
     if (!key) return null;
     return t(`errors.${key}` as "errors.seatsRange", {
@@ -520,6 +633,7 @@ function StepVenue({
   approvedIds,
   value,
   onChange,
+  error,
 }: {
   category: CreateCategory;
   tab: VenueTab;
@@ -528,6 +642,7 @@ function StepVenue({
   approvedIds: Set<string>;
   value: string | null;
   onChange: (id: string) => void;
+  error: string | null;
 }) {
   const t = useTranslations("createSlot");
   const tDetail = useTranslations("slotDetail");
@@ -536,6 +651,7 @@ function StepVenue({
 
   return (
     <div className="flex flex-col gap-3">
+      <ErrorNote text={error} />
       <div role="tablist" aria-label={t("step2Title")} className="flex gap-2 overflow-x-auto" data-testid="venue-tabs">
         {tabs.map((value) => (
           <button
@@ -604,6 +720,7 @@ function StepTime({
   onChange,
   latestEndLocal,
   approvals,
+  error,
 }: {
   days: StartDay[];
   dayKey: string | null;
@@ -613,6 +730,8 @@ function StepTime({
   latestEndLocal: string | null;
   /** 승인 요청 장소면 그 요청들(승인 시간대와 최대 인원 안내) */
   approvals: CreateApproval[];
+  /** create_slot이 거절한 이유(시간 관련). 시간 선택 아래에 보인다 */
+  error: string | null;
 }) {
   const t = useTranslations("createSlot.time");
   const tCommon = useTranslations("common");
@@ -632,9 +751,12 @@ function StepTime({
 
   if (!day || !bounds) {
     return (
-      <p className="text-body text-muted-foreground" data-testid="no-times">
-        {t("none")}
-      </p>
+      <div className="flex flex-col gap-3">
+        <ErrorNote text={error} />
+        <p className="text-body text-muted-foreground" data-testid="no-times">
+          {t("none")}
+        </p>
+      </div>
     );
   }
 
@@ -694,8 +816,9 @@ function StepTime({
           id={`${id}-time`}
           value={value ?? ""}
           onChange={(e) => onChange(e.target.value || null)}
-          aria-describedby={`${id}-range`}
-          className="min-h-11 rounded-input border border-border bg-surface px-3 text-body text-ink"
+          aria-describedby={error ? `${id}-range ${id}-error` : `${id}-range`}
+          aria-invalid={error ? true : undefined}
+          className="min-h-11 rounded-input border border-border bg-surface px-3 text-body text-ink aria-invalid:border-destructive"
           data-testid="start-time"
         >
           <option value="" disabled>
@@ -710,12 +833,95 @@ function StepTime({
         <p id={`${id}-range`} className="text-body-sm text-muted-foreground" data-testid="start-range">
           {t("range", { earliest: when(bounds.first), latest: when(bounds.last) })}
         </p>
+        {error ? (
+          <p id={`${id}-error`} role="alert" className="text-body-sm text-destructive" data-testid="start-error">
+            {error}
+          </p>
+        ) : null}
         {latestEndLocal ? (
           <p className="text-body-sm text-muted-foreground" data-testid="end-limit">
             {t("endBy", { time: latestEndLocal })}
           </p>
         ) : null}
       </div>
+    </div>
+  );
+}
+
+/** 단계 위쪽의 오류 문구(create_slot 거절). 바로 읽히도록 role="alert" */
+function ErrorNote({ text }: { text: string | null }) {
+  if (!text) return null;
+  return (
+    <p role="alert" className="rounded-card bg-surface-sunken p-3 text-body-sm text-destructive" data-testid="create-error">
+      {text}
+    </p>
+  );
+}
+
+function StepReview({
+  category,
+  venue,
+  start,
+  who,
+  confirmHours,
+  error,
+}: {
+  category: CreateCategory;
+  venue: CreateVenue;
+  start: string;
+  who: WhoInput;
+  confirmHours: number | null;
+  error: string | null;
+}) {
+  const t = useTranslations("createSlot.review");
+  const tWho = useTranslations("createSlot.who");
+  const tLang = useTranslations("onboarding.languageNames");
+  const tCard = useTranslations("slotCard");
+  const tCommon = useTranslations("common");
+  const locale = useLocale();
+  const [now] = React.useState(() => new Date());
+  const when = (date: Date) => {
+    const label = dayLabel(date, now, locale);
+    return `${label.kind === "date" ? label.text : tCard(label.kind)} ${timeLabel(date, locale)}`;
+  };
+  const startDate = new Date(start);
+  const freeCancel = new Date(startDate.getTime() - FREE_CANCEL_HOURS * 3_600_000);
+  const group = category.group;
+  const options = [
+    who.womenOnly ? tWho("womenOnly") : null,
+    who.similarAge ? tWho("similarAge") : null,
+    who.shareSocial ? t("sharing") : null,
+  ].filter((x): x is string => !!x);
+  const rows: [string, string][] = [
+    [t("what"), category.label],
+    [t("where"), venue.name],
+    [t("when"), `${when(startDate)} (${tCommon("seoulTime")})`],
+    [t("seats"), t("seatsValue", { min: who.min, max: who.max })],
+    [tWho("language"), `${tLang(who.language as "EN")} (${who.language})`],
+    [tWho("title"), who.title.trim()],
+  ];
+  if (who.note.trim()) rows.push([t("note"), who.note.trim()]);
+  if (options.length) rows.push([t("options"), options.join(", ")]);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <ErrorNote text={error} />
+      <dl className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4" data-testid="review-summary">
+        {rows.map(([label, value]) => (
+          <div key={label} className="flex flex-col gap-0.5">
+            <dt className="text-caption text-muted-foreground">{label}</dt>
+            <dd className="text-body text-ink break-words whitespace-pre-line">{value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-body-sm text-ink" data-testid="review-free-cancel">
+        {t("freeCancel", { when: when(freeCancel) })}
+      </p>
+      <p className="text-body-sm text-muted-foreground" data-testid="review-auto-cancel">
+        {confirmHours === null
+          ? t("autoCancelNoHours", { min: who.min, group })
+          : t("autoCancel", { min: who.min, hours: confirmHours, group })}
+      </p>
     </div>
   );
 }

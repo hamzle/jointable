@@ -317,7 +317,16 @@
   - Women only는 내 성별이 `female`일 때만 켤 수 있고, 아니면 비활성 + 사유. SNS 공개는 SNS 계정이 하나라도 있어야 켤 수 있다(기본 꺼짐). Prefer similar ages는 누구나.
   - 제목은 필수(60자), 메모는 선택(500자). 길이 한도는 DB에 없어 화면에서 정한 값이다.
   - `details`는 카테고리 코드를 키로 한 스키마 맵(`src/lib/slot/create-details.ts`). Phase 1은 전부 빈 객체이고, 맵에 없는 카테고리는 다음으로 갈 수 없다. 모든 카테고리 코드에 스키마가 있는지 Vitest(마이그레이션)와 E2E(DB)로 검사한다.
-  - 5단계는 제목만 있고 JT-305에서 채운다.
+- 구현 메모(JT-305, 5단계 확인과 생성)
+  - 요약(활동, 장소, 시작(Seoul time), 인원, 진행 언어, 제목, 메모, 켠 옵션), "Free cancel until {start − 2h}"(개설 시 고정되는 `cancel_deadline`), 자동 취소 안내(`confirm_hours_before`, 비제휴 흐름은 `non_partner_rules` 값. 값이 없으면 시간 없이 안내).
+  - "Host this table"은 Server Action(`createSlotAction`)이 형식을 Zod로 다시 검사한 뒤 `create_slot`을 한 번 부른다(`p_duration_min`은 NULL = 카테고리 기본값). 버튼은 처리 중 비활성이고 연속 탭이 같은 틱에 들어와도 한 번만 호출한다.
+  - 성공: 토스트 "Table created" 후 상세로 이동(`replace`, 뒤로 가기로 개설 화면에 돌아오지 않음).
+  - 오류는 `src/lib/slot/create.ts`가 고칠 단계로 돌려보내고 입력 옆에 문구를 보인다. 그 값을 바꾸면 문구가 사라진다.
+    - 3단계(시간 선택 아래): `START_TOO_SOON`(+hours), `START_TOO_FAR`, `END_TOO_LATE`, `VENUE_BUSY`, `TIME_CONFLICT`("This overlaps with one of your plans. Pick another time."), 승인 시간대가 있는 `APPROVAL_OUT_OF_RANGE`
+    - 4단계: 상시 허용 인원만 있는 `APPROVAL_OUT_OF_RANGE`(최대 인원), `WOMEN_ONLY_HOST_REQUIRED`(Women only)
+    - 2단계: `VENUE_INVALID`, `VENUE_NOT_PARTNER` / 1단계: `CATEGORY_DISABLED`
+    - `VENUE_APPROVAL_REQUIRED`: 2단계의 Request a place 탭(S4b 링크)과 안내 문구. `HOST_VERIFICATION_REQUIRED`: 호스트 인증 게이트. `AUTH_REQUIRED`: 로그인 시트
+    - 그 밖(`ADULT_REQUIRED`, `PROFILE_INCOMPLETE`, 시스템 오류)은 5단계에 머물며 문구를 보인다
 
 - **장소 단계(2단계) 탭:** *Partner places*(제휴 장소: 혜택, 테이블 QR), *Confirmed places*(운영자가 점포에 확인해 둔 비제휴 장소: 점포가 상시 허용한 곳, 또는 내 승인된 요청의 장소), *Request a place*(S4b). 비제휴를 허용하지 않는 카테고리(주점, 투어·공연)에서는 *Request a place* 탭을 숨긴다.
 - 승인된 요청의 장소를 고르면 시간 단계에서 **승인된 시간대와 최대 인원**을 안내하고 범위 밖은 선택하지 못하게 한다. 서버가 최종 검증한다(`APPROVAL_OUT_OF_RANGE`).

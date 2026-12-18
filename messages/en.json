@@ -440,6 +440,25 @@
         "noteTooLong": "Keep it to {limit} characters.",
         "details": "Check the extra details for this activity."
       }
+    },
+    "review": {
+      "what": "Activity",
+      "where": "Place",
+      "when": "Start",
+      "seats": "Seats",
+      "seatsValue": "{min} to confirm, up to {max}",
+      "note": "Note",
+      "options": "Options",
+      "sharing": "Sharing your social accounts",
+      "freeCancel": "Free cancel until {when}.",
+      "autoCancel": "If fewer than {min} people join by {hours, plural, one {# hour} other {# hours}} before the start, this {group, select, dining {table} other {group}} is cancelled automatically.",
+      "autoCancelNoHours": "If fewer than {min} people join before the start, this {group, select, dining {table} other {group}} is cancelled automatically.",
+      "submit": "Host this {group, select, dining {table} other {group}}",
+      "created": "{group, select, dining {Table} other {Group}} created",
+      "errors": {
+        "timeConflict": "This overlaps with one of your plans. Pick another time.",
+        "approvalRequired": "This place needs an approved request first. Request it here, or pick another place."
+      }
     }
   },
   "trust": {

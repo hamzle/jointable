@@ -16,6 +16,7 @@ import type { CreateApproval, CreateCategory, CreateVenue } from "./create-venue
 const leadRulesSchema = z.looseObject({
   min_lead_hours: z.number().nonnegative().optional(),
   max_lead_hours: z.number().positive().optional(),
+  confirm_hours_before: z.number().nonnegative().optional(),
   latest_end_local: z
     .string()
     .regex(/^\d{2}:\d{2}$/)
@@ -27,6 +28,9 @@ export type TimeRules = {
   maxLeadHours: number | null;
   latestEndLocal: string | null;
   nonPartnerMinLeadHours: number | null;
+  /** 자동 취소 판정 시각(시작 N시간 전). 5단계 안내용 */
+  confirmHoursBefore: number | null;
+  nonPartnerConfirmHoursBefore: number | null;
   durationMin: number;
 };
 
@@ -40,6 +44,8 @@ export function parseTimeRules(rules: unknown, nonPartnerRules: unknown, duratio
     maxLeadHours: r.max_lead_hours ?? null,
     latestEndLocal: r.latest_end_local ?? null,
     nonPartnerMinLeadHours: np.min_lead_hours ?? null,
+    confirmHoursBefore: r.confirm_hours_before ?? null,
+    nonPartnerConfirmHoursBefore: np.confirm_hours_before ?? null,
     durationMin,
   };
 }
@@ -160,4 +166,11 @@ export function startBounds(days: StartDay[]): { first: Date; last: Date } | nul
   const first = allowed[0];
   const last = allowed[allowed.length - 1];
   return first && last ? { first, last } : null;
+}
+
+/** 자동 취소 안내 시각(시작 N시간 전). 비제휴 흐름은 non_partner_rules 값. 값이 없으면 null(시간 없이 안내) */
+export function confirmHoursBefore(category: CreateCategory, venue: CreateVenue): number | null {
+  return isNonPartnerFlow(category, venue)
+    ? category.time.nonPartnerConfirmHoursBefore
+    : category.time.confirmHoursBefore;
 }

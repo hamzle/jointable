@@ -110,6 +110,41 @@ test("changing the category rules in the DB changes the range without a deploy",
   }
 });
 
+test("START_TOO_SOON from the server goes back to step 3 with the hours", async ({ page }) => {
+  // 화면이 범위를 계산한 뒤 DB 규칙이 바뀐 경우: create_slot이 최종 판단한다(JT-305)
+  const db = adminClient();
+  const { data: original } = await db
+    .from("activity_categories")
+    .select("rules")
+    .eq("code", "dining_drink")
+    .single()
+    .throwOnError();
+  try {
+    await toTime(page, "Chimaek & BBQ", /Seogyo Chicken Pub/);
+    await page.getByTestId("start-days").locator("label").first().click();
+    const first = await page.getByTestId("start-time").locator("option:not([disabled])").first().getAttribute("value");
+    await page.getByTestId("start-time").selectOption(first!);
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await page.getByRole("textbox", { name: "Title" }).fill("E2E too soon");
+    await page.getByRole("button", { name: "Next", exact: true }).click();
+    await expect(page.getByText("Step 5 of 5")).toBeVisible();
+
+    await db
+      .from("activity_categories")
+      .update({ rules: { ...(original.rules as object), min_lead_hours: 80 } })
+      .eq("code", "dining_drink")
+      .throwOnError();
+    await page.getByRole("button", { name: "Host this table" }).click();
+    await expect(page.getByText("Step 3 of 5")).toBeVisible();
+    await expect(page.getByTestId("start-error")).toHaveText("Start time must be at least 80 hours from now.");
+    await expect(page.getByTestId("start-time")).toHaveAttribute("aria-invalid", "true");
+    const { count } = await db.from("slots").select("id", { count: "exact", head: true }).eq("host_id", host.id);
+    expect(count).toBe(0);
+  } finally {
+    await db.from("activity_categories").update({ rules: original.rules }).eq("code", "dining_drink").throwOnError();
+  }
+});
+
 test("an approved request keeps the start inside the approved window", async ({ page }) => {
   // 30시간 뒤 정각(30분 단위)부터 3시간. 모임 길이(90분)를 빼면 시작은 4개 시각만 된다
   const start = Math.ceil((Date.now() + 30 * HOUR) / (30 * 60_000)) * 30 * 60_000;

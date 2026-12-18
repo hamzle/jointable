@@ -18,13 +18,24 @@ import {
 import type { CreateHost } from "@/lib/slot/create-options";
 import { OPEN_ENDED_DAYS, parseTimeRules, startBounds, startDays, startWindow, type StartDay } from "@/lib/slot/create-time";
 
+const mocks = vi.hoisted(() => ({
+  create: vi.fn(),
+  show: vi.fn(),
+  replace: vi.fn(),
+  push: vi.fn(),
+  open: vi.fn(),
+}));
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...rest}>
       {children}
     </a>
   ),
+  useRouter: () => ({ replace: mocks.replace, push: mocks.push }),
 }));
+vi.mock("@/lib/slot/actions", () => ({ createSlotAction: mocks.create }));
+vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: mocks.show }) }));
+vi.mock("@/components/shell/sign-in-prompt", () => ({ useSignInPrompt: () => ({ open: mocks.open }) }));
 
 // 시드와 같은 모양의 카테고리 값. 테스트는 코드가 아니라 값으로 동작을 확인한다
 const meal: CreateCategory = {
@@ -36,7 +47,11 @@ const meal: CreateCategory = {
   group: "dining",
   defaultMin: 4,
   defaultMax: 6,
-  time: parseTimeRules({ min_lead_hours: 3, max_lead_hours: 72 }, { min_lead_hours: 6 }, 90),
+  time: parseTimeRules(
+    { min_lead_hours: 3, max_lead_hours: 72, confirm_hours_before: 1 },
+    { min_lead_hours: 6, confirm_hours_before: 3 },
+    90,
+  ),
 };
 const drink: CreateCategory = {
   code: "dining_drink",
@@ -188,6 +203,8 @@ describe("start time range", () => {
       maxLeadHours: null,
       latestEndLocal: null,
       nonPartnerMinLeadHours: null,
+      confirmHoursBefore: null,
+      nonPartnerConfirmHoursBefore: null,
       durationMin: 90,
     });
   });
@@ -196,6 +213,7 @@ describe("start time range", () => {
 describe("CreateWizard", () => {
   beforeEach(() => {
     document.cookie = `${INTENT_COOKIE}=; Path=/; Max-Age=0`;
+    for (const mock of Object.values(mocks)) mock.mockReset();
   });
   afterEach(cleanup);
 
@@ -260,6 +278,9 @@ describe("CreateWizard", () => {
     afterEach(() => {
       vi.useRealTimers();
     });
+
+    const waitForHeadingFocus = () =>
+      vi.waitFor(() => expect(document.activeElement?.id).toBe("create-step-title"));
 
     async function toTime(user: ReturnType<typeof userEvent.setup>, place: RegExp, tab = 0) {
       await user.click(screen.getByRole("radio", { name: "Korean Meal" }));
@@ -335,6 +356,7 @@ describe("CreateWizard", () => {
       await user.selectOptions(select, first);
       await user.click(screen.getByRole("button", { name: "Next" }));
       expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+      await waitForHeadingFocus();
     }
 
     it("step 4: category defaults, then Zod stops min above max next to the input", async () => {
@@ -410,6 +432,166 @@ describe("CreateWizard", () => {
       expect(max.value).toBe("4");
       expect(screen.getByText("This place takes up to 4 people.")).toBeTruthy();
       expect((screen.getByRole("button", { name: "More: Max seats" }) as HTMLButtonElement).disabled).toBe(true);
+    });
+
+    /** 오늘 19:00(서울) 시작, 제목을 넣고 5단계까지 */
+    async function toReview(user: ReturnType<typeof userEvent.setup>, place = /partner-restaurant/, tab = 0) {
+      await toTime(user, place, tab);
+      const select = screen.getByRole("combobox", { name: "Start time" });
+      const first = within(select)
+        .getAllByRole("option")
+        .find((o) => !(o as HTMLOptionElement).disabled && (o as HTMLOptionElement).value)!;
+      await user.selectOptions(select, place.source.includes("partner") ? "2026-12-18T10:00:00.000Z" : first);
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      // 단계가 바뀌면 다음 프레임에 제목으로 포커스가 간다. 그 뒤에 입력해야 글자가 빠지지 않는다
+      await waitForHeadingFocus();
+      await user.type(screen.getByRole("textbox", { name: "Title" }), "Bibimbap night");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByText("Step 5 of 5")).toBeTruthy();
+    }
+    const CREATED = "00000000-0000-4000-8000-00000000c001";
+
+    it("step 5: shows the summary, free cancel and auto-cancel, then creates once", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      const summary = screen.getByTestId("review-summary").textContent;
+      expect(summary).toContain("Korean Meal");
+      expect(summary).toContain("partner-restaurant");
+      expect(summary).toContain("Today 19:00 (Seoul time)");
+      expect(summary).toContain("4 to confirm, up to 6");
+      expect(summary).toContain("Korean (KO)");
+      expect(screen.getByTestId("review-free-cancel").textContent).toBe("Free cancel until Today 17:00.");
+      expect(screen.getByTestId("review-auto-cancel").textContent).toBe(
+        "If fewer than 4 people join by 1 hour before the start, this table is cancelled automatically.",
+      );
+
+      let resolve!: (value: unknown) => void;
+      mocks.create.mockReturnValueOnce(new Promise((r) => (resolve = r)));
+      const submit = screen.getByRole("button", { name: "Host this table" });
+      await user.dblClick(submit);
+      await user.click(submit);
+      resolve({ kind: "created", slotId: CREATED });
+      await vi.waitFor(() => expect(mocks.replace).toHaveBeenCalledWith(`/slots/${CREATED}`));
+      expect(mocks.create).toHaveBeenCalledTimes(1);
+      expect(mocks.create).toHaveBeenCalledWith({
+        category: "dining_meal",
+        venueId: "partner-restaurant",
+        start: "2026-12-18T10:00:00.000Z",
+        min: 4,
+        max: 6,
+        womenOnly: false,
+        similarAge: false,
+        shareSocial: false,
+        language: "KO",
+        title: "Bibimbap night",
+        note: "",
+        details: {},
+      });
+      expect(mocks.show).toHaveBeenCalledWith({ message: "Table created" });
+    });
+
+    it("step 5: a non-partner place says the auto-cancel comes 3 hours before", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user, /curated-approved/, 1);
+      expect(screen.getByTestId("review-auto-cancel").textContent).toContain("by 3 hours before the start");
+    });
+
+    it("step 5: START_TOO_SOON goes back to step 3 with the hours filled in", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({
+        kind: "failed",
+        step: 3,
+        field: "start",
+        message: { kind: "message", key: "START_TOO_SOON", values: { hours: 48 } },
+      });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByText("Step 3 of 5")).toBeTruthy());
+      const error = screen.getByTestId("start-error");
+      expect(error.textContent).toBe("Start time must be at least 48 hours from now.");
+      const select = screen.getByRole("combobox", { name: "Start time" });
+      expect(select.getAttribute("aria-invalid")).toBe("true");
+      expect(select.getAttribute("aria-describedby")).toContain(error.id);
+
+      // 시간을 다시 고르면 문구가 사라지고 같은 입력으로 다시 확인할 수 있다
+      await user.selectOptions(select, "2026-12-18T10:30:00.000Z");
+      expect(screen.queryByTestId("start-error")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect((screen.getByRole("textbox", { name: "Title" }) as HTMLInputElement).value).toBe("Bibimbap night");
+    });
+
+    it("step 5: TIME_CONFLICT and VENUE_BUSY also go back to the time", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({
+        kind: "failed",
+        step: 3,
+        field: "start",
+        message: { kind: "create", key: "timeConflict" },
+      });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByTestId("start-error").textContent).toBe(en.createSlot.review.errors.timeConflict));
+    });
+
+    it("step 5: women only and party size go back to step 4 next to the input", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({
+        kind: "failed",
+        step: 4,
+        field: "max",
+        message: { kind: "message", key: "APPROVAL_OUT_OF_RANGE", values: { scope: "party", window: "", n: 4 } },
+      });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByText("Step 4 of 5")).toBeTruthy());
+      const max = screen.getByRole("spinbutton", { name: "Max seats" });
+      expect(max.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByText("This place takes groups of up to 4 people. Adjust your table to fit.")).toBeTruthy();
+      await user.click(screen.getByRole("button", { name: "Fewer: Max seats" }));
+      expect(max.getAttribute("aria-invalid")).toBeNull();
+    });
+
+    it("step 5: VENUE_APPROVAL_REQUIRED goes to Request a place, HOST_VERIFICATION_REQUIRED opens the gate", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({ kind: "requestPlace" });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByText("Step 2 of 5")).toBeTruthy());
+      expect(screen.getByRole("tab", { name: "Request a place" }).getAttribute("aria-selected")).toBe("true");
+      expect(screen.getByTestId("create-error").textContent).toBe(en.createSlot.review.errors.approvalRequired);
+      expect(screen.getByRole("link", { name: "Request a place" })).toBeTruthy();
+
+      cleanup();
+      renderWizard();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({ kind: "hostGate" });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByTestId("host-gate")).toBeTruthy());
+    });
+
+    it("step 5: other failures stay on the review with the message", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toReview(user);
+      mocks.create.mockResolvedValueOnce({
+        kind: "failed",
+        step: 5,
+        field: "form",
+        message: { kind: "message", key: "DEFAULT", values: {} },
+      });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(screen.getByTestId("create-error").textContent).toBe(en.errors.rpc.DEFAULT));
+      expect(screen.getByText("Step 5 of 5")).toBeTruthy();
+      mocks.create.mockResolvedValueOnce({ kind: "signedOut" });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      await vi.waitFor(() => expect(mocks.open).toHaveBeenCalledTimes(1));
+      expect(mocks.create).toHaveBeenCalledTimes(2);
     });
 
     it("says so when no start time is left for the place", async () => {

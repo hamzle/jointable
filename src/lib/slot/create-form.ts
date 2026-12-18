@@ -98,3 +98,26 @@ export function defaultWho(category: CreateCategory, cap: number, languages: str
     details: {},
   };
 }
+
+/**
+ * 서버 액션이 받는 개설 입력의 모양(장소 상한·성별 같은 맥락 없이 형식만). 맥락 검사는 create_slot이 한다.
+ * 1.5절의 DB 예외(인원 CHECK, NOT NULL)가 나지 않도록 형식은 여기서 다시 막는다.
+ */
+export const createInputSchema = z
+  .object({
+    category: z.string().min(1).max(64),
+    venueId: z.guid(),
+    start: z.iso.datetime({ offset: true }),
+    min: z.int().min(SEATS_MIN).max(SEATS_MAX),
+    max: z.int().min(SEATS_MIN).max(SEATS_MAX),
+    womenOnly: z.boolean(),
+    similarAge: z.boolean(),
+    shareSocial: z.boolean(),
+    language: z.enum(LANGUAGES),
+    title: z.string().trim().min(1).max(TITLE_MAX),
+    note: z.string().trim().max(NOTE_MAX),
+    details: z.record(z.string(), z.json()),
+  })
+  .refine((v) => v.max >= v.min)
+  .refine((v) => detailsSchemaFor(v.category)?.safeParse(v.details).success === true);
+export type CreateInput = z.infer<typeof createInputSchema>;

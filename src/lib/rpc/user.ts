@@ -10,8 +10,12 @@ import {
 export const completeOnboarding = (db: Db, args: RpcArgs<"complete_onboarding">) =>
   callRpc(db, "complete_onboarding", args, emptyOk);
 
-export const createSlot = (db: Db, args: RpcArgs<"create_slot">) =>
-  callRpc(db, "create_slot", args, createSlotOk);
+// 02 2.2: 기본값이 없는 인자도 NULL이면 카테고리 기본값·빈 값을 쓴다. 생성된 타입은 NULL을 받지 않아 여기서만 넓힌다.
+type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };
+export type CreateSlotArgs = Nullable<RpcArgs<"create_slot">, "p_description" | "p_duration_min" | "p_main_language">;
+
+export const createSlot = (db: Db, args: CreateSlotArgs) =>
+  callRpc(db, "create_slot", args as RpcArgs<"create_slot">, createSlotOk);
 
 export const joinSlot = (db: Db, args: RpcArgs<"join_slot">) =>
   callRpc(db, "join_slot", args, joinSlotOk);

@@ -440,6 +440,25 @@
         "noteTooLong": "{limit}자 이내로 적어 주세요.",
         "details": "이 활동의 추가 정보를 확인해 주세요."
       }
+    },
+    "review": {
+      "what": "활동",
+      "where": "장소",
+      "when": "시작",
+      "seats": "인원",
+      "seatsValue": "{min}명이면 확정, 최대 {max}명",
+      "note": "메모",
+      "options": "옵션",
+      "sharing": "내 SNS 계정 공개",
+      "freeCancel": "{when}까지 무료로 취소할 수 있어요.",
+      "autoCancel": "시작 {hours}시간 전까지 {min}명이 모이지 않으면 이 {group, select, dining {테이블} other {모임}}은 자동으로 취소돼요.",
+      "autoCancelNoHours": "시작 전까지 {min}명이 모이지 않으면 이 {group, select, dining {테이블} other {모임}}은 자동으로 취소돼요.",
+      "submit": "이 {group, select, dining {테이블} other {모임}} 열기",
+      "created": "{group, select, dining {테이블} other {모임}}을 열었어요",
+      "errors": {
+        "timeConflict": "내 다른 일정과 시간이 겹쳐요. 다른 시간을 고르세요.",
+        "approvalRequired": "이 장소는 먼저 요청이 승인되어야 해요. 여기서 요청하거나 다른 장소를 고르세요."
+      }
     }
   },
   "trust": {
