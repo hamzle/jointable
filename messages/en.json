@@ -380,6 +380,23 @@
       "identity": "Verify your phone or ID",
       "guests": "Guests don't need to verify.",
       "go": "Go to verification"
+    },
+    "step2Title": "Where?",
+    "step3Title": "When?",
+    "next": "Next",
+    "back": "Back",
+    "noCategories": "No activities are open for hosting right now.",
+    "noVenues": "No places here yet.",
+    "approvedRequest": "Approved for your request",
+    "tabs": {
+      "partner": "Partner places",
+      "confirmed": "Confirmed places",
+      "request": "Request a place"
+    },
+    "request": {
+      "body": "Have a restaurant in mind? We'll check with the restaurant for you.",
+      "hint": "Ask at least a day before. You can host there once the restaurant says yes.",
+      "cta": "Request a place"
     }
   },
   "trust": {
@@ -387,5 +404,11 @@
     "intro": "Hosts must verify. Guests can, to build trust.",
     "soon": "Adding and verifying accounts here is coming soon.",
     "backToHosting": "Back to hosting"
+  },
+  "requestPlace": {
+    "title": "Request a place",
+    "intro": "We'll check with the restaurant for you.",
+    "soon": "Sending a request here is coming soon.",
+    "back": "Back to hosting"
   }
 }

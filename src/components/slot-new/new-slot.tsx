@@ -2,23 +2,33 @@ import { connection } from "next/server";
 import type * as React from "react";
 
 import { BackButton } from "@/components/slot-detail/detail-menu";
+import { resolveFeedContext } from "@/lib/entry/resolve";
+import type { Locale } from "@/lib/i18n/routing";
+import { CreateOptionsError, loadCreateOptions, type CreateOptions } from "@/lib/slot/create-options";
 import { HostAccessError, loadHostAccess, type HostAccess } from "@/lib/slot/host-access";
 import { createClient } from "@/lib/supabase/server";
 import { HostGate } from "./host-gate";
-import { NewSlotError, NewSlotOnboarding, NewSlotSignedOut, NewSlotStepOne } from "./new-slot-states";
+import { CreateWizard } from "./create-wizard";
+import { NewSlotError, NewSlotOnboarding, NewSlotSignedOut } from "./new-slot-states";
 
 /**
- * 모임 개설 진입(04 S4, JT-301): 비로그인 → 로그인, 온보딩 전 → 온보딩, 호스트 인증 없음 → 게이트, 그 밖 → 1단계.
+ * 모임 개설 진입(04 S4, JT-301): 비로그인 → 로그인, 온보딩 전 → 온보딩, 호스트 인증 없음 → 게이트, 그 밖 → 단계(JT-302~).
  * 화면 판단은 보조 수단이며 최종 판단은 create_slot이 한다.
  */
-export async function NewSlot() {
+export async function NewSlot({ locale }: { locale: Locale }) {
   await connection();
   let access: HostAccess;
+  let options: CreateOptions | null = null;
   try {
-    access = await loadHostAccess(await createClient());
+    const db = await createClient();
+    access = await loadHostAccess(db);
+    if (access.kind === "ready") {
+      options = await loadCreateOptions(db, { locale, context: await resolveFeedContext(db), now: new Date() });
+    }
   } catch (error) {
-    if (error instanceof HostAccessError) console.error("[slot] host access failed", error.step, error.code);
-    else console.error("[slot] host access failed");
+    if (error instanceof HostAccessError || error instanceof CreateOptionsError)
+      console.error("[slot] create entry failed", error.step, error.code);
+    else console.error("[slot] create entry failed");
     return (
       <Shell>
         <NewSlotError />
@@ -33,9 +43,9 @@ export async function NewSlot() {
         <NewSlotOnboarding />
       ) : access.kind === "gate" ? (
         <HostGate />
-      ) : (
-        <NewSlotStepOne />
-      )}
+      ) : options ? (
+        <CreateWizard {...options} />
+      ) : null}
     </Shell>
   );
 }

@@ -6,8 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { HostGate } from "@/components/slot-new/host-gate";
-import { NewSlotStepOne } from "@/components/slot-new/new-slot-states";
-import { INTENT_COOKIE, readIntent, saveIntent } from "@/lib/intent";
+import { INTENT_COOKIE, readIntent } from "@/lib/intent";
 import type { Db } from "@/lib/rpc/call";
 import { HostAccessError, loadHostAccess } from "@/lib/slot/host-access";
 import { opensHostGate } from "@/lib/slot/host-gate";
@@ -134,19 +133,5 @@ describe("HostGate", () => {
     await userEvent.setup().click(screen.getByRole("button", { name: "Go to verification" }));
     expect(readIntent()).toEqual({ kind: "create" });
     expect(mocks.push).toHaveBeenCalledWith("/me/trust");
-  });
-});
-
-describe("NewSlotStepOne", () => {
-  it("clears a fulfilled create intent but leaves other intents alone", () => {
-    saveIntent({ kind: "create" });
-    renderWithIntl(<NewSlotStepOne />);
-    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
-    expect(readIntent()).toBeNull();
-    cleanup();
-
-    saveIntent({ kind: "navigate", to: "/my" });
-    renderWithIntl(<NewSlotStepOne />);
-    expect(readIntent()).toEqual({ kind: "navigate", to: "/my" });
   });
 });

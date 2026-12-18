@@ -12,7 +12,7 @@ export default async function NewSlotPage({ params }: PageProps<"/[locale]/slots
   return (
     <main className="flex flex-col gap-4 px-4 py-2">
       <Suspense fallback={<NewSlotLoading />}>
-        <NewSlot />
+        <NewSlot locale={locale as Locale} />
       </Suspense>
     </main>
   );

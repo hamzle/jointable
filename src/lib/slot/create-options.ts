@@ -1,0 +1,82 @@
+import "server-only";
+
+import { areaLabel, type FeedContext } from "@/lib/entry/context";
+import type { Db } from "@/lib/rpc/call";
+import { sortVenues, type CreateApproval, type CreateCategory, type CreateVenue } from "./create-venues";
+
+/**
+ * 개설 1~2단계에 필요한 값(04 S4). 사용자 세션으로 읽어 RLS가 그대로 적용된다.
+ * - 카테고리: enabled만 보이는 RLS
+ * - 장소: active이고 verification_status='approved'만 보이는 RLS. 도보 시간은 숙소 컨텍스트일 때만
+ * - 승인 요청: 본인 행만 보이는 RLS. 미사용이고 승인 시간대가 끝나지 않은 것만
+ */
+export type CreateOptions = { categories: CreateCategory[]; venues: CreateVenue[]; approvals: CreateApproval[] };
+
+export class CreateOptionsError extends Error {
+  constructor(readonly step: string, readonly code: string | undefined) {
+    super(`create options ${step} failed`);
+  }
+}
+
+export async function loadCreateOptions(
+  db: Db,
+  { locale, context, now }: { locale: string; context: FeedContext | null; now: Date },
+): Promise<CreateOptions> {
+  const [categoriesRes, venuesRes, approvalsRes, walkRes] = await Promise.all([
+    db
+      .from("activity_categories")
+      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue")
+      .eq("enabled", true)
+      .order("code"),
+    db.from("venues").select("id, name_ko, name_en, venue_type, source, standing_approval, areas(label_ko, label_en)"),
+    db
+      .from("venue_requests")
+      .select("id, category_code, approved_venue_id, approved_start, approved_end, approved_party_max")
+      .eq("status", "approved")
+      .is("used_slot_id", null)
+      .gt("approved_end", now.toISOString()),
+    context?.kind === "hotel"
+      ? db.from("venue_walk_times").select("venue_id, walk_minutes").eq("hotel_id", context.hotelId)
+      : Promise.resolve({ data: [] as { venue_id: string; walk_minutes: number }[], error: null }),
+  ]);
+  if (categoriesRes.error) throw new CreateOptionsError("categories", categoriesRes.error.code);
+  if (venuesRes.error) throw new CreateOptionsError("venues", venuesRes.error.code);
+  if (approvalsRes.error) throw new CreateOptionsError("approvals", approvalsRes.error.code);
+  if (walkRes.error) throw new CreateOptionsError("walk", walkRes.error.code);
+
+  const walk = new Map(walkRes.data.map((w) => [w.venue_id, w.walk_minutes]));
+  const venues: CreateVenue[] = venuesRes.data.map((v) => ({
+    id: v.id,
+    name: locale === "ko" ? v.name_ko : (v.name_en ?? v.name_ko),
+    venueType: v.venue_type,
+    source: v.source,
+    standingApproval: v.standing_approval,
+    walkMinutes: walk.get(v.id) ?? null,
+    areaLabel: v.areas ? areaLabel(v.areas, locale) : null,
+  }));
+
+  return {
+    categories: categoriesRes.data.map((c) => ({
+      code: c.code,
+      label: locale === "ko" ? c.label_ko : c.label_en,
+      allowedVenueTypes: c.allowed_venue_types,
+      requiresPartnerVenue: c.requires_partner_venue,
+      allowNonPartnerVenue: c.allow_non_partner_venue,
+    })),
+    venues: sortVenues(venues, locale),
+    approvals: approvalsRes.data.flatMap((r) =>
+      r.approved_venue_id && r.approved_start && r.approved_end && r.approved_party_max
+        ? [
+            {
+              requestId: r.id,
+              categoryCode: r.category_code,
+              venueId: r.approved_venue_id,
+              start: r.approved_start,
+              end: r.approved_end,
+              partyMax: r.approved_party_max,
+            },
+          ]
+        : [],
+    ),
+  };
+}

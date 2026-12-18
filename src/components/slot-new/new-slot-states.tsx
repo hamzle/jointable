@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ScreenState } from "@/components/ui/screen-state";
 import { useRouter } from "@/lib/i18n/navigation";
-import { clearIntent, readIntent, saveIntent } from "@/lib/intent";
+import { saveIntent } from "@/lib/intent";
 
 /** 비로그인: 로그인 시트(개설 의도 보존). 로그인 후 /slots/new로 돌아온다 */
 export function NewSlotSignedOut() {
@@ -50,25 +50,6 @@ export function NewSlotOnboarding() {
         </Button>
       }
     />
-  );
-}
-
-/**
- * 1단계(04 S4). 카테고리 선택은 JT-302에서 채운다.
- * 게이트를 거쳐 보존한 개설 의도는 여기까지 왔으면 이룬 것이므로 지운다.
- */
-export function NewSlotStepOne() {
-  const t = useTranslations("createSlot");
-  React.useEffect(() => {
-    if (readIntent()?.kind === "create") clearIntent();
-  }, []);
-  return (
-    <section aria-labelledby="create-step-title" className="flex flex-col gap-1" data-testid="create-step-1">
-      <p className="text-label text-muted-foreground">{t("step", { n: 1, total: 5 })}</p>
-      <h1 id="create-step-title" className="text-title text-ink">
-        {t("step1Title")}
-      </h1>
-    </section>
   );
 }
 

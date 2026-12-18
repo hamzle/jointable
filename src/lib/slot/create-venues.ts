@@ -1,0 +1,70 @@
+/**
+ * 개설 2단계의 탭과 장소 목록 규칙(04 S4, 01 5절·BR-19). 카테고리 값만 읽는다(이름 분기 없음).
+ * 화면 표시용이며 최종 판단은 create_slot이 한다(VENUE_INVALID, VENUE_NOT_PARTNER, VENUE_APPROVAL_REQUIRED).
+ * - Partner places: 제휴 장소(source='partner')
+ * - Confirmed places: 비제휴 장소를 쓸 수 있는 카테고리에서만. 제휴가 필요한 카테고리면 점포의 상시 허용 장소와
+ *   내 미사용 승인 요청의 장소만, 제휴가 필요 없는 카테고리면 운영자가 등록한 장소 전부
+ * - Request a place: allow_non_partner_venue인 카테고리에서만
+ * 모든 목록은 allowed_venue_types 안의 장소만 남긴다.
+ */
+export type VenueTab = "partner" | "confirmed" | "request";
+
+export type CreateCategory = {
+  code: string;
+  label: string;
+  allowedVenueTypes: string[];
+  requiresPartnerVenue: boolean;
+  allowNonPartnerVenue: boolean;
+};
+
+export type CreateVenue = {
+  id: string;
+  name: string;
+  venueType: string;
+  source: string;
+  standingApproval: boolean;
+  walkMinutes: number | null;
+  areaLabel: string | null;
+};
+
+/** 내 미사용 승인 요청(1회용). 시간대·인원 제한은 3·4단계에서 쓴다 */
+export type CreateApproval = {
+  requestId: string;
+  categoryCode: string;
+  venueId: string;
+  start: string;
+  end: string;
+  partyMax: number;
+};
+
+export function venueTabs(category: CreateCategory): VenueTab[] {
+  const tabs: VenueTab[] = ["partner"];
+  if (!category.requiresPartnerVenue || category.allowNonPartnerVenue) tabs.push("confirmed");
+  if (category.allowNonPartnerVenue) tabs.push("request");
+  return tabs;
+}
+
+export function venuesForTab(
+  category: CreateCategory,
+  tab: VenueTab,
+  venues: CreateVenue[],
+  approvals: CreateApproval[],
+): CreateVenue[] {
+  if (tab === "request" || !venueTabs(category).includes(tab)) return [];
+  const allowed = venues.filter((v) => category.allowedVenueTypes.includes(v.venueType));
+  if (tab === "partner") return allowed.filter((v) => v.source === "partner");
+  const approved = new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId));
+  return allowed.filter(
+    (v) =>
+      v.source === "curated" && (!category.requiresPartnerVenue || v.standingApproval || approved.has(v.id)),
+  );
+}
+
+/** 가까운 곳(도보 시간)부터, 같으면 이름순 */
+export function sortVenues(venues: CreateVenue[], locale: string): CreateVenue[] {
+  return [...venues].sort(
+    (a, b) =>
+      (a.walkMinutes ?? Number.POSITIVE_INFINITY) - (b.walkMinutes ?? Number.POSITIVE_INFINITY) ||
+      a.name.localeCompare(b.name, locale),
+  );
+}
