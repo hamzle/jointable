@@ -9,7 +9,7 @@ import type { Db } from "@/lib/rpc/call";
  *   (그 카테고리는 인증 없이 개설할 수 있으므로). 카테고리 이름으로 분기하지 않는다
  * 조회에 실패하면 HostAccessError를 던지고 화면은 오류 상태(다시 시도)를 보인다.
  */
-export type HostAccess = { kind: "signedOut" } | { kind: "onboarding" } | { kind: "gate" } | { kind: "ready" };
+export type HostAccess = { kind: "signedOut" } | { kind: "onboarding" } | { kind: "gate" } | { kind: "ready"; userId: string };
 
 export class HostAccessError extends Error {
   constructor(readonly step: string, readonly code: string | undefined) {
@@ -43,5 +43,5 @@ export async function loadHostAccess(db: Db): Promise<HostAccess> {
 
   if (!profile.data?.is_onboarded) return { kind: "onboarding" };
   const trusted = (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
-  return trusted || (openCategories.count ?? 0) > 0 ? { kind: "ready" } : { kind: "gate" };
+  return trusted || (openCategories.count ?? 0) > 0 ? { kind: "ready", userId } : { kind: "gate" };
 }

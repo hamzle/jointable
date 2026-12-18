@@ -11,7 +11,21 @@ import { sortVenues, type CreateApproval, type CreateCategory, type CreateVenue 
  * - 장소: active이고 verification_status='approved'만 보이는 RLS. 도보 시간은 숙소 컨텍스트일 때만
  * - 승인 요청: 본인 행만 보이는 RLS. 미사용이고 승인 시간대가 끝나지 않은 것만
  */
-export type CreateOptions = { categories: CreateCategory[]; venues: CreateVenue[]; approvals: CreateApproval[] };
+export type CreateHost = {
+  /** users.gender. Women only를 켤 수 있는지 화면에 미리 보이기 위함(BR-03) */
+  gender: string | null;
+  /** 진행 언어 기본값(사용 언어의 첫 번째) */
+  languages: string[];
+  /** SNS 계정 연결 여부(인증 여부와 무관). 없으면 공개 토글이 비활성 */
+  hasSocialLink: boolean;
+};
+
+export type CreateOptions = {
+  categories: CreateCategory[];
+  venues: CreateVenue[];
+  approvals: CreateApproval[];
+  host: CreateHost;
+};
 
 export class CreateOptionsError extends Error {
   constructor(readonly step: string, readonly code: string | undefined) {
@@ -21,15 +35,15 @@ export class CreateOptionsError extends Error {
 
 export async function loadCreateOptions(
   db: Db,
-  { locale, context, now }: { locale: string; context: FeedContext | null; now: Date },
+  { locale, context, now, userId }: { locale: string; context: FeedContext | null; now: Date; userId: string },
 ): Promise<CreateOptions> {
-  const [categoriesRes, venuesRes, approvalsRes, walkRes] = await Promise.all([
+  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes, linksRes] = await Promise.all([
     db
       .from("activity_categories")
-      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, rules, non_partner_rules, default_duration_min")
+      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
       .eq("enabled", true)
       .order("code"),
-    db.from("venues").select("id, name_ko, name_en, venue_type, source, standing_approval, areas(label_ko, label_en)"),
+    db.from("venues").select("id, name_ko, name_en, venue_type, source, standing_approval, max_party_size, areas(label_ko, label_en)"),
     db
       .from("venue_requests")
       .select("id, category_code, approved_venue_id, approved_start, approved_end, approved_party_max")
@@ -39,11 +53,15 @@ export async function loadCreateOptions(
     context?.kind === "hotel"
       ? db.from("venue_walk_times").select("venue_id, walk_minutes").eq("hotel_id", context.hotelId)
       : Promise.resolve({ data: [] as { venue_id: string; walk_minutes: number }[], error: null }),
+    db.from("users").select("gender, languages").eq("id", userId).maybeSingle(),
+    db.from("social_links").select("id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   if (categoriesRes.error) throw new CreateOptionsError("categories", categoriesRes.error.code);
   if (venuesRes.error) throw new CreateOptionsError("venues", venuesRes.error.code);
   if (approvalsRes.error) throw new CreateOptionsError("approvals", approvalsRes.error.code);
   if (walkRes.error) throw new CreateOptionsError("walk", walkRes.error.code);
+  if (profileRes.error) throw new CreateOptionsError("profile", profileRes.error.code);
+  if (linksRes.error) throw new CreateOptionsError("social", linksRes.error.code);
 
   const walk = new Map(walkRes.data.map((w) => [w.venue_id, w.walk_minutes]));
   const venues: CreateVenue[] = venuesRes.data.map((v) => ({
@@ -52,6 +70,7 @@ export async function loadCreateOptions(
     venueType: v.venue_type,
     source: v.source,
     standingApproval: v.standing_approval,
+    maxPartySize: v.max_party_size,
     walkMinutes: walk.get(v.id) ?? null,
     areaLabel: v.areas ? areaLabel(v.areas, locale) : null,
   }));
@@ -63,6 +82,9 @@ export async function loadCreateOptions(
       allowedVenueTypes: c.allowed_venue_types,
       requiresPartnerVenue: c.requires_partner_venue,
       allowNonPartnerVenue: c.allow_non_partner_venue,
+      group: c.group_code,
+      defaultMin: c.default_min,
+      defaultMax: c.default_max,
       time: parseTimeRules(c.rules, c.non_partner_rules, c.default_duration_min),
     })),
     venues: sortVenues(venues, locale),
@@ -80,5 +102,10 @@ export async function loadCreateOptions(
           ]
         : [],
     ),
+    host: {
+      gender: profileRes.data?.gender ?? null,
+      languages: profileRes.data?.languages ?? [],
+      hasSocialLink: (linksRes.count ?? 0) > 0,
+    },
   };
 }

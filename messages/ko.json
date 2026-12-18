@@ -384,6 +384,7 @@
     "step2Title": "어디서 만날까요?",
     "step3Title": "언제 만날까요?",
     "step4Title": "누가 함께하나요?",
+    "step5Title": "확인",
     "next": "다음",
     "back": "이전",
     "noCategories": "지금은 열 수 있는 모임 종류가 없어요.",
@@ -407,6 +408,38 @@
       "approved": "식당이 {from}부터 {to}까지, 최대 {people}명으로 승인했어요. 이 시간 안에서 시작 시간을 고르세요.",
       "endBy": "{time}까지 끝나야 해요.",
       "none": "지금은 이 장소에서 고를 수 있는 시작 시간이 없어요. 다른 장소를 골라 주세요."
+    },
+    "who": {
+      "seatsMin": "확정 인원",
+      "seatsMinHint": "나를 포함해 이 인원이 모이면 {group, select, dining {테이블} other {모임}}이 확정돼요.",
+      "seatsMax": "최대 인원",
+      "seatCapHint": "이 장소는 최대 {n}명까지 받아요.",
+      "decrease": "줄이기: {label}",
+      "increase": "늘리기: {label}",
+      "womenOnly": "여성 전용",
+      "womenOnlyHint": "성별을 여성으로 고른 사람만 이 {group, select, dining {테이블} other {모임}}에 함께할 수 있어요.",
+      "womenOnlyReason": "여성 전용 {group, select, dining {테이블} other {모임}}은 성별을 여성으로 고른 사람만 열 수 있어요.",
+      "similarAge": "비슷한 또래 선호",
+      "similarAgeHint": "또래를 원한다는 표시가 게스트에게 보여요. 누구나 함께할 수는 있어요.",
+      "shareSocial": "이 {group, select, dining {테이블} other {모임}}에 내 SNS 계정 공개",
+      "shareSocialHint": "켜기 전에는 공개되지 않아요. 함께 공개한 게스트끼리 서로의 계정을 볼 수 있어요.",
+      "shareSocialReason": "공개하려면 먼저 SNS 계정을 추가하세요.",
+      "language": "진행 언어",
+      "title": "제목",
+      "titleHint": "게스트가 {group, select, dining {테이블} other {모임}} 카드에서 보는 짧은 한 줄이에요.",
+      "note": "메모 (선택)",
+      "errors": {
+        "seatsRange": "{min}부터 {max} 사이의 숫자를 고르세요.",
+        "seatCap": "이 장소는 최대 {n}명까지 받아요.",
+        "maxBelowMin": "최대 인원은 확정 인원보다 적을 수 없어요.",
+        "womenOnly": "여성 전용은 성별을 여성으로 고른 사람만 열 수 있어요.",
+        "shareSocial": "공개하려면 먼저 SNS 계정을 추가하세요.",
+        "language": "진행 언어를 고르세요.",
+        "titleRequired": "제목을 입력하세요.",
+        "titleTooLong": "{limit}자 이내로 적어 주세요.",
+        "noteTooLong": "{limit}자 이내로 적어 주세요.",
+        "details": "이 활동의 추가 정보를 확인해 주세요."
+      }
     }
   },
   "trust": {

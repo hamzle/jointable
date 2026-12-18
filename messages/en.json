@@ -384,6 +384,7 @@
     "step2Title": "Where?",
     "step3Title": "When?",
     "step4Title": "Who can join?",
+    "step5Title": "Review",
     "next": "Next",
     "back": "Back",
     "noCategories": "No activities are open for hosting right now.",
@@ -407,6 +408,38 @@
       "approved": "The restaurant approved {from} to {to}, up to {people} people. Pick a start time in that window.",
       "endBy": "It needs to end by {time}.",
       "none": "No start times are open for this place right now. Choose another place."
+    },
+    "who": {
+      "seatsMin": "Seats to confirm",
+      "seatsMinHint": "The {group, select, dining {table} other {group}} is confirmed once this many people, you included, have joined.",
+      "seatsMax": "Max seats",
+      "seatCapHint": "This place takes up to {n} people.",
+      "decrease": "Fewer: {label}",
+      "increase": "More: {label}",
+      "womenOnly": "Women only",
+      "womenOnlyHint": "Only people who chose Female can join this {group, select, dining {table} other {group}}.",
+      "womenOnlyReason": "Women-only {group, select, dining {tables} other {groups}} can be hosted by people who chose Female.",
+      "similarAge": "Prefer similar ages",
+      "similarAgeHint": "Guests see that you'd like people around your age. Anyone can still join.",
+      "shareSocial": "Share my social accounts with this {group, select, dining {table} other {group}}",
+      "shareSocialHint": "Off unless you turn it on. Guests who also share can see each other's accounts.",
+      "shareSocialReason": "Add a social account first to share it.",
+      "language": "Language",
+      "title": "Title",
+      "titleHint": "A short line guests see on the {group, select, dining {table} other {group}} card.",
+      "note": "Note (optional)",
+      "errors": {
+        "seatsRange": "Choose a number from {min} to {max}.",
+        "seatCap": "This place takes up to {n} people.",
+        "maxBelowMin": "Max seats can't be fewer than seats to confirm.",
+        "womenOnly": "Only people who chose Female can host women-only.",
+        "shareSocial": "Add a social account first to share it.",
+        "language": "Choose a language.",
+        "titleRequired": "Add a title.",
+        "titleTooLong": "Keep it to {limit} characters.",
+        "noteTooLong": "Keep it to {limit} characters.",
+        "details": "Check the extra details for this activity."
+      }
     }
   },
   "trust": {

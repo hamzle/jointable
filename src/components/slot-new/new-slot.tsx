@@ -23,7 +23,7 @@ export async function NewSlot({ locale }: { locale: Locale }) {
     const db = await createClient();
     access = await loadHostAccess(db);
     if (access.kind === "ready") {
-      options = await loadCreateOptions(db, { locale, context: await resolveFeedContext(db), now: new Date() });
+      options = await loadCreateOptions(db, { locale, context: await resolveFeedContext(db), now: new Date(), userId: access.userId });
     }
   } catch (error) {
     if (error instanceof HostAccessError || error instanceof CreateOptionsError)

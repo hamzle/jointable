@@ -17,6 +17,11 @@ export type CreateCategory = {
   allowedVenueTypes: string[];
   requiresPartnerVenue: boolean;
   allowNonPartnerVenue: boolean;
+  /** 문구의 table/group 구분(activity_categories.group_code) */
+  group: string;
+  /** 4단계 인원 기본값 */
+  defaultMin: number;
+  defaultMax: number;
   /** 3단계 시간 규칙(rules, non_partner_rules, default_duration_min) */
   time: TimeRules;
 };
@@ -27,6 +32,8 @@ export type CreateVenue = {
   venueType: string;
   source: string;
   standingApproval: boolean;
+  /** 상시 허용 장소의 최대 인원(venues.max_party_size) */
+  maxPartySize: number | null;
   walkMinutes: number | null;
   areaLabel: string | null;
 };

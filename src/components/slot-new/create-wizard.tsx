@@ -1,6 +1,6 @@
 "use client";
 
-import { MapPin } from "lucide-react";
+import { MapPin, Minus, Plus } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -9,6 +9,19 @@ import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { Link } from "@/lib/i18n/navigation";
 import { clearIntent, readIntent } from "@/lib/intent";
+import type { CreateHost } from "@/lib/slot/create-options";
+import {
+  NOTE_MAX,
+  SEATS_MAX,
+  SEATS_MIN,
+  TITLE_MAX,
+  defaultWho,
+  seatCap,
+  whoErrors,
+  type WhoField,
+  type WhoInput,
+} from "@/lib/slot/create-form";
+import { LANGUAGES } from "@/lib/onboarding/schema";
 import { startBounds, startDays, startWindow, type StartDay, type StartWindow } from "@/lib/slot/create-time";
 import {
   venueTabs,
@@ -23,18 +36,19 @@ import { cn } from "@/lib/utils";
 
 /**
  * 모임 개설 단계(04 S4, "Step N of 5"). 1단계(카테고리)와 2단계(장소)는 JT-302, 3단계(시간)는 JT-303.
- * 4단계 이후(인원, 확인)는 JT-304~305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
+ * 4단계(인원·옵션)는 JT-304, 5단계(확인)는 JT-305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
  */
 const TOTAL_STEPS = 5;
-type Step = 1 | 2 | 3 | 4;
+type Step = 1 | 2 | 3 | 4 | 5;
 
 export type CreateWizardProps = {
   categories: CreateCategory[];
   venues: CreateVenue[];
   approvals: CreateApproval[];
+  host: CreateHost;
 };
 
-export function CreateWizard({ categories, venues, approvals }: CreateWizardProps) {
+export function CreateWizard({ categories, venues, approvals, host }: CreateWizardProps) {
   const t = useTranslations("createSlot");
   const [step, setStep] = React.useState<Step>(1);
   const [categoryCode, setCategoryCode] = React.useState<string | null>(null);
@@ -45,6 +59,9 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
   const [days, setDays] = React.useState<StartDay[]>([]);
   const [dayKey, setDayKey] = React.useState<string | null>(null);
   const [start, setStart] = React.useState<string | null>(null);
+  // 4단계: 카테고리·장소를 바꾸면 처음 값으로 돌아간다. 오류는 "Next"를 누른 뒤부터 보인다
+  const [who, setWho] = React.useState<WhoInput | null>(null);
+  const [whoChecked, setWhoChecked] = React.useState(false);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
 
   // 게이트를 거쳐 보존한 개설 의도는 여기까지 왔으면 이룬 것이므로 지운다(JT-301)
@@ -66,8 +83,22 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
     setDayKey(keep?.key ?? next[0]?.key ?? null);
   };
 
+  // 3단계에서 승인 시간대로 제한한 경우의 그 요청들(인원 상한의 근거)
+  const venueApprovals = timeRange?.approvals
+    ? approvals.filter((a) => a.categoryCode === category?.code && a.venueId === venueId)
+    : [];
+  const cap = category && venue ? seatCap(category, venue, venueApprovals) : SEATS_MAX;
+  const whoCtx = {
+    categoryCode: category?.code ?? "",
+    seatCap: cap,
+    canWomenOnly: host.gender === "female",
+    canShareSocial: host.hasSocialLink,
+  };
+  const errors = who && whoChecked ? whoErrors(who, whoCtx) : {};
+
   const go = (next: Step) => {
     if (next === 3) openTime();
+    if (next === 4 && !who && category) setWho(defaultWho(category, cap, host.languages));
     setStep(next);
     // 단계가 바뀌면 제목으로 포커스를 옮겨 화면 낭독기가 새 단계를 읽게 한다
     requestAnimationFrame(() => headingRef.current?.focus());
@@ -79,16 +110,37 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
     setTab("partner");
     setVenueId(null);
     setStart(null);
+    setWho(null);
+    setWhoChecked(false);
   };
 
   const chooseVenue = (id: string) => {
     if (id === venueId) return;
     setVenueId(id);
     setStart(null);
+    setWho(null);
+    setWhoChecked(false);
   };
 
-  const title = { 1: t("step1Title"), 2: t("step2Title"), 3: t("step3Title"), 4: t("step4Title") }[step];
-  const canNext = step === 1 ? !!category : step === 2 ? !!venueId : step === 3 ? !!start : false;
+  const nextFromWho = () => {
+    if (!who) return;
+    setWhoChecked(true);
+    const found = whoErrors(who, whoCtx);
+    const first = WHO_ORDER.find((field) => found[field]);
+    if (!first) return go(5);
+    // 첫 오류 입력으로 포커스를 옮긴다(오류 문구는 aria-describedby로 읽힌다)
+    requestAnimationFrame(() => document.getElementById(`who-${first}`)?.focus());
+  };
+
+  const title = {
+    1: t("step1Title"),
+    2: t("step2Title"),
+    3: t("step3Title"),
+    4: t("step4Title"),
+    5: t("step5Title"),
+  }[step];
+  // 4단계는 누르면 Zod로 검사하므로 항상 누를 수 있다
+  const canNext = step === 1 ? !!category : step === 2 ? !!venueId : step === 3 ? !!start : step === 4;
 
   return (
     <section aria-labelledby="create-step-title" className="flex flex-col gap-4 pb-6" data-testid={`create-step-${step}`}>
@@ -119,11 +171,17 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
           value={start}
           onChange={setStart}
           latestEndLocal={timeRange?.latestEndLocal ?? null}
-          approvals={
-            timeRange?.approvals
-              ? approvals.filter((a) => a.categoryCode === category?.code && a.venueId === venueId)
-              : []
-          }
+          approvals={venueApprovals}
+        />
+      ) : step === 4 && who && category ? (
+        <StepWho
+          value={who}
+          onChange={setWho}
+          errors={errors}
+          group={category.group}
+          cap={cap}
+          canWomenOnly={whoCtx.canWomenOnly}
+          canShareSocial={whoCtx.canShareSocial}
         />
       ) : null}
 
@@ -133,13 +191,14 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
             {t("back")}
           </Button>
         ) : null}
-        {step < 4 ? (
+        {step < 5 ? (
           <Button
             offlineSafe
             className="flex-1"
             aria-disabled={!canNext || undefined}
             onClick={() => {
-              if (canNext) go((step + 1) as Step);
+              if (step === 4) nextFromWho();
+              else if (canNext) go((step + 1) as Step);
             }}
           >
             {t("next")}
@@ -147,6 +206,286 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
         ) : null}
       </div>
     </section>
+  );
+}
+
+const WHO_ORDER: WhoField[] = ["min", "max", "womenOnly", "similarAge", "shareSocial", "language", "title", "note", "details"];
+
+function StepWho({
+  value,
+  onChange,
+  errors,
+  group,
+  cap,
+  canWomenOnly,
+  canShareSocial,
+}: {
+  value: WhoInput;
+  onChange: (next: WhoInput) => void;
+  errors: Partial<Record<WhoField, string>>;
+  group: string;
+  cap: number;
+  canWomenOnly: boolean;
+  canShareSocial: boolean;
+}) {
+  const t = useTranslations("createSlot.who");
+  const tLang = useTranslations("onboarding.languageNames");
+  const set = <K extends WhoField>(field: K, next: WhoInput[K]) => onChange({ ...value, [field]: next });
+  const error = (field: WhoField) => {
+    const key = errors[field];
+    if (!key) return null;
+    return t(`errors.${key}` as "errors.seatsRange", {
+      min: SEATS_MIN,
+      max: SEATS_MAX,
+      n: cap,
+      limit: field === "note" ? NOTE_MAX : TITLE_MAX,
+    });
+  };
+
+  return (
+    <div className="flex flex-col gap-5">
+      <Stepper
+        field="min"
+        label={t("seatsMin")}
+        hint={t("seatsMinHint", { group })}
+        value={value.min}
+        bounds={[SEATS_MIN, SEATS_MAX]}
+        onChange={(n) => set("min", n)}
+        error={error("min")}
+      />
+      <Stepper
+        field="max"
+        label={t("seatsMax")}
+        hint={cap < SEATS_MAX ? t("seatCapHint", { n: cap }) : null}
+        value={value.max}
+        bounds={[SEATS_MIN, cap]}
+        onChange={(n) => set("max", n)}
+        error={error("max")}
+      />
+
+      <Toggle
+        field="womenOnly"
+        label={t("womenOnly")}
+        hint={canWomenOnly ? t("womenOnlyHint", { group }) : t("womenOnlyReason", { group })}
+        checked={value.womenOnly}
+        disabled={!canWomenOnly}
+        onChange={(v) => set("womenOnly", v)}
+        error={error("womenOnly")}
+      />
+      <Toggle
+        field="similarAge"
+        label={t("similarAge")}
+        hint={t("similarAgeHint")}
+        checked={value.similarAge}
+        onChange={(v) => set("similarAge", v)}
+        error={error("similarAge")}
+      />
+      <Toggle
+        field="shareSocial"
+        label={t("shareSocial", { group })}
+        hint={canShareSocial ? t("shareSocialHint") : t("shareSocialReason")}
+        checked={value.shareSocial}
+        disabled={!canShareSocial}
+        onChange={(v) => set("shareSocial", v)}
+        error={error("shareSocial")}
+      />
+
+      <Field field="language" label={t("language")} error={error("language")}>
+        {(props) => (
+          <select
+            {...props}
+            value={value.language}
+            onChange={(e) => set("language", e.target.value)}
+            className={INPUT_CLASS}
+          >
+            {LANGUAGES.map((code) => (
+              <option key={code} value={code}>
+                {`${tLang(code)} (${code})`}
+              </option>
+            ))}
+          </select>
+        )}
+      </Field>
+      <Field field="title" label={t("title")} hint={t("titleHint", { group })} error={error("title")}>
+        {(props) => (
+          <input
+            {...props}
+            type="text"
+            value={value.title}
+            onChange={(e) => set("title", e.target.value)}
+            className={INPUT_CLASS}
+          />
+        )}
+      </Field>
+      <Field field="note" label={t("note")} error={error("note")}>
+        {(props) => (
+          <textarea
+            {...props}
+            rows={3}
+            value={value.note}
+            onChange={(e) => set("note", e.target.value)}
+            className={cn(INPUT_CLASS, "py-2")}
+          />
+        )}
+      </Field>
+      {error("details") ? (
+        <p id="who-details" tabIndex={-1} className="text-body-sm text-destructive" role="alert">
+          {error("details")}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+const INPUT_CLASS = "min-h-11 w-full rounded-input border border-border bg-surface px-3 text-body text-ink aria-invalid:border-destructive";
+
+type FieldProps = { id: string; "aria-invalid"?: true; "aria-describedby"?: string };
+
+function Field({
+  field,
+  label,
+  hint,
+  error,
+  children,
+}: {
+  field: WhoField;
+  label: string;
+  hint?: string | null;
+  error: string | null;
+  children: (props: FieldProps) => React.ReactNode;
+}) {
+  const id = `who-${field}`;
+  const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  return (
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-label text-ink">
+        {label}
+      </label>
+      {children({ id, "aria-invalid": error ? true : undefined, "aria-describedby": described || undefined })}
+      {hint ? (
+        <p id={`${id}-hint`} className="text-body-sm text-muted-foreground">
+          {hint}
+        </p>
+      ) : null}
+      {error ? (
+        <p id={`${id}-error`} className="text-body-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
+  );
+}
+
+function Stepper({
+  field,
+  label,
+  hint,
+  value,
+  bounds: [low, high],
+  onChange,
+  error,
+}: {
+  field: WhoField;
+  label: string;
+  hint?: string | null;
+  value: number;
+  bounds: [number, number];
+  onChange: (n: number) => void;
+  error: string | null;
+}) {
+  const t = useTranslations("createSlot.who");
+  const safe = Number.isFinite(value) ? value : low;
+  return (
+    <Field field={field} label={label} hint={hint} error={error}>
+      {(props) => (
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            offlineSafe
+            aria-label={t("decrease", { label })}
+            disabled={safe <= low}
+            onClick={() => onChange(Math.max(low, safe - 1))}
+          >
+            <Minus {...ICON_PROPS} />
+          </Button>
+          <input
+            {...props}
+            type="number"
+            inputMode="numeric"
+            min={low}
+            max={high}
+            value={Number.isFinite(value) ? value : ""}
+            onChange={(e) => onChange(e.target.value === "" ? Number.NaN : Number(e.target.value))}
+            className={cn(INPUT_CLASS, "w-20 text-center")}
+          />
+          <Button
+            type="button"
+            variant="secondary"
+            size="icon"
+            offlineSafe
+            aria-label={t("increase", { label })}
+            disabled={safe >= high}
+            onClick={() => onChange(Math.min(high, safe + 1))}
+          >
+            <Plus {...ICON_PROPS} />
+          </Button>
+        </div>
+      )}
+    </Field>
+  );
+}
+
+function Toggle({
+  field,
+  label,
+  hint,
+  checked,
+  disabled = false,
+  onChange,
+  error,
+}: {
+  field: WhoField;
+  label: string;
+  hint: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: (v: boolean) => void;
+  error: string | null;
+}) {
+  const id = `who-${field}`;
+  const described = [`${id}-hint`, error ? `${id}-error` : null].filter(Boolean).join(" ");
+  return (
+    <div className="flex flex-col gap-1">
+      <label
+        className={cn(
+          "flex min-h-11 items-center justify-between gap-3",
+          disabled ? "cursor-not-allowed text-muted-foreground" : "cursor-pointer text-ink",
+        )}
+      >
+        <span className="text-body">{label}</span>
+        <input
+          id={id}
+          type="checkbox"
+          role="switch"
+          checked={checked}
+          disabled={disabled}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={described}
+          onChange={(e) => onChange(e.target.checked)}
+          className="size-5 shrink-0 accent-(--jt-soju-700)"
+        />
+      </label>
+      <p id={`${id}-hint`} className="text-body-sm text-muted-foreground">
+        {hint}
+      </p>
+      {error ? (
+        <p id={`${id}-error`} className="text-body-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
+    </div>
   );
 }
 

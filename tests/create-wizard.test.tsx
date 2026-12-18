@@ -15,6 +15,7 @@ import {
   type CreateCategory,
   type CreateVenue,
 } from "@/lib/slot/create-venues";
+import type { CreateHost } from "@/lib/slot/create-options";
 import { OPEN_ENDED_DAYS, parseTimeRules, startBounds, startDays, startWindow, type StartDay } from "@/lib/slot/create-time";
 
 vi.mock("@/lib/i18n/navigation", () => ({
@@ -32,6 +33,9 @@ const meal: CreateCategory = {
   allowedVenueTypes: ["restaurant"],
   requiresPartnerVenue: true,
   allowNonPartnerVenue: true,
+  group: "dining",
+  defaultMin: 4,
+  defaultMax: 6,
   time: parseTimeRules({ min_lead_hours: 3, max_lead_hours: 72 }, { min_lead_hours: 6 }, 90),
 };
 const drink: CreateCategory = {
@@ -40,6 +44,9 @@ const drink: CreateCategory = {
   allowedVenueTypes: ["restaurant", "bar"],
   requiresPartnerVenue: true,
   allowNonPartnerVenue: false,
+  group: "dining",
+  defaultMin: 4,
+  defaultMax: 6,
   time: parseTimeRules({ min_lead_hours: 3, max_lead_hours: 72 }, {}, 120),
 };
 const tour: CreateCategory = {
@@ -48,11 +55,14 @@ const tour: CreateCategory = {
   allowedVenueTypes: ["palace"],
   requiresPartnerVenue: false,
   allowNonPartnerVenue: false,
+  group: "tour",
+  defaultMin: 3,
+  defaultMax: 6,
   time: parseTimeRules({ min_lead_hours: 6, max_lead_hours: 168, latest_end_local: "17:30" }, {}, 120),
 };
 
 function venue(id: string, venueType: string, source: string, extra: Partial<CreateVenue> = {}): CreateVenue {
-  return { id, name: id, venueType, source, standingApproval: false, walkMinutes: null, areaLabel: "Hongdae / Yeonnam", ...extra };
+  return { id, name: id, venueType, source, standingApproval: false, maxPartySize: null, walkMinutes: null, areaLabel: "Hongdae / Yeonnam", ...extra };
 }
 const venues: CreateVenue[] = [
   venue("partner-restaurant", "restaurant", "partner"),
@@ -189,11 +199,16 @@ describe("CreateWizard", () => {
   });
   afterEach(cleanup);
 
+  let host: CreateHost = { gender: "female", languages: ["KO", "EN"], hasSocialLink: true };
+  beforeEach(() => {
+    host = { gender: "female", languages: ["KO", "EN"], hasSocialLink: true };
+  });
+
   function renderWizard() {
     return render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
         <OnlineStatusProvider>
-          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} />
+          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} host={host} />
         </OnlineStatusProvider>
       </NextIntlClientProvider>,
     );
@@ -309,6 +324,92 @@ describe("CreateWizard", () => {
         .filter((o) => !(o as HTMLOptionElement).disabled)
         .map((o) => o.textContent);
       expect(enabled).toEqual(["18:00", "18:30", "19:00", "19:30"]);
+    });
+
+    async function toWho(user: ReturnType<typeof userEvent.setup>, place = /partner-restaurant/, tab = 0) {
+      await toTime(user, place, tab);
+      const select = screen.getByRole("combobox", { name: "Start time" });
+      const first = within(select)
+        .getAllByRole("option")
+        .find((o) => !(o as HTMLOptionElement).disabled && (o as HTMLOptionElement).value)!;
+      await user.selectOptions(select, first);
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+    }
+
+    it("step 4: category defaults, then Zod stops min above max next to the input", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toWho(user);
+      const min = screen.getByRole("spinbutton", { name: "Seats to confirm" }) as HTMLInputElement;
+      const max = screen.getByRole("spinbutton", { name: "Max seats" }) as HTMLInputElement;
+      expect([min.value, max.value]).toEqual(["4", "6"]);
+      expect((screen.getByRole("combobox", { name: "Language" }) as HTMLSelectElement).value).toBe("KO");
+      expect(screen.getByRole("option", { name: "Korean (KO)" })).toBeTruthy();
+
+      await user.click(screen.getByRole("button", { name: "More: Seats to confirm" }));
+      await user.click(screen.getByRole("button", { name: "Fewer: Max seats" }));
+      await user.click(screen.getByRole("button", { name: "Fewer: Max seats" }));
+      expect([min.value, max.value]).toEqual(["5", "4"]);
+      await user.type(screen.getByRole("textbox", { name: "Title" }), "Bibimbap night");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+
+      expect(screen.getByText("Step 4 of 5")).toBeTruthy();
+      expect(max.getAttribute("aria-invalid")).toBe("true");
+      const message = document.getElementById(max.getAttribute("aria-describedby")!.split(" ").at(-1)!);
+      expect(message?.textContent).toBe("Max seats can't be fewer than seats to confirm.");
+      await vi.waitFor(() => expect(document.activeElement).toBe(max));
+
+      await user.click(screen.getByRole("button", { name: "More: Max seats" }));
+      expect(max.getAttribute("aria-invalid")).toBeNull();
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByText("Step 5 of 5")).toBeTruthy();
+    });
+
+    it("step 4: requires a title", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toWho(user);
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      const title = screen.getByRole("textbox", { name: "Title" });
+      expect(title.getAttribute("aria-invalid")).toBe("true");
+      expect(screen.getByText("Add a title.")).toBeTruthy();
+    });
+
+    it("step 4: a male host sees women only off with the reason, and no social link turns sharing off", async () => {
+      host = { gender: "male", languages: ["EN"], hasSocialLink: false };
+      renderWizard();
+      const user = userEvent.setup();
+      await toWho(user);
+      const womenOnly = screen.getByRole("switch", { name: "Women only" }) as HTMLInputElement;
+      expect(womenOnly.disabled).toBe(true);
+      expect(document.getElementById(womenOnly.getAttribute("aria-describedby")!)?.textContent).toBe(
+        "Women-only tables can be hosted by people who chose Female.",
+      );
+      const share = screen.getByRole("switch", { name: "Share my social accounts with this table" }) as HTMLInputElement;
+      expect(share.disabled).toBe(true);
+      expect(screen.getByText("Add a social account first to share it.")).toBeTruthy();
+      expect((screen.getByRole("switch", { name: "Prefer similar ages" }) as HTMLInputElement).disabled).toBe(false);
+    });
+
+    it("step 4: a female host can turn women only on", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toWho(user);
+      const womenOnly = screen.getByRole("switch", { name: "Women only" }) as HTMLInputElement;
+      expect(womenOnly.disabled).toBe(false);
+      await user.click(womenOnly);
+      expect(womenOnly.checked).toBe(true);
+    });
+
+    it("step 4: an approved request caps max seats", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await toWho(user, /curated-approved/, 1);
+      const max = screen.getByRole("spinbutton", { name: "Max seats" }) as HTMLInputElement;
+      expect(max.value).toBe("4");
+      expect(screen.getByText("This place takes up to 4 people.")).toBeTruthy();
+      expect((screen.getByRole("button", { name: "More: Max seats" }) as HTMLButtonElement).disabled).toBe(true);
     });
 
     it("says so when no start time is left for the place", async () => {

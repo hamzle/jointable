@@ -90,13 +90,13 @@ describe("loadHostAccess", () => {
   });
 
   it("opens step 1 for a verified social account or an identity check", async () => {
-    expect(await loadHostAccess(fakeDb({ verifiedLinks: 1 }).db)).toEqual({ kind: "ready" });
-    expect(await loadHostAccess(fakeDb({ identities: 1 }).db)).toEqual({ kind: "ready" });
+    expect(await loadHostAccess(fakeDb({ verifiedLinks: 1 }).db)).toEqual({ kind: "ready", userId: USER_ID });
+    expect(await loadHostAccess(fakeDb({ identities: 1 }).db)).toEqual({ kind: "ready", userId: USER_ID });
   });
 
   it("does not gate when an enabled category lets anyone host (category data, not names)", async () => {
     const { db, calls } = fakeDb({ openCategories: 1 });
-    expect(await loadHostAccess(db)).toEqual({ kind: "ready" });
+    expect(await loadHostAccess(db)).toEqual({ kind: "ready", userId: USER_ID });
     expect(calls.find((c) => c.table === "activity_categories")?.filters).toEqual([
       ["eq", "enabled", true],
       ["eq", "host_trust_required", false],
