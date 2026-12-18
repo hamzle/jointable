@@ -61,6 +61,7 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
   const until = untilStart(item.start, now);
   const state = checkinState(slot, item.participantStatus, now);
   const reasonId = `checkin-${item.slotId}`;
+  const hostCode = hostCodeAvailable({ ...slot, hosting: item.hosting, checkinMethod: item.checkinMethod }, now);
 
   return (
     <article
@@ -98,10 +99,9 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
       </div>
 
       <div className="flex flex-col gap-1">
-        {hostCodeAvailable({ ...slot, hosting: item.hosting, checkinMethod: item.checkinMethod }, now) ? (
-          <HostCodeButton slotId={item.slotId} group={item.group} />
-        ) : null}
-        {state.kind === "checkedIn" ? (
+        {hostCode ? <HostCodeButton slotId={item.slotId} group={item.group} /> : null}
+        {/* host_code 호스트는 코드를 받으면 체크인된다(JT-404b): 창이 열려 있으면 Check in 버튼 대신 코드 버튼만 */}
+        {hostCode && state.kind === "ready" ? null : state.kind === "checkedIn" ? (
           <p className="text-label text-soju-700" data-testid="my-checked-in">
             {t("checkedIn")}
           </p>

@@ -358,6 +358,15 @@
   - Given 코드 발급 후 "New code", When 이전 코드로 참가자가 입력하면, Then `INVALID_CODE`다.
   - Given 10분 경과, When 화면을 보면, Then 카운트다운이 0이고 새 코드 발급을 안내한다.
 
+### JT-404b 호스트 자동 체크인 (`host_code`)
+- **상태** Done · **선행** JT-404 · **참조** 02 2.9, 01 BR-07·BR-22
+- **결정** `host_code` 모임의 호스트는 체크인 코드를 받는 순간 본인도 체크인한다(A안). 코드는 위치가 아니라 "호스트에게 받았다"만 증명하므로 직접 입력·별도 버튼과 증명 효과가 같고, 참가자가 오지 않아도 현장에 온 호스트가 노쇼가 되지 않는다. 부풀리기 방지는 BR-22가 그대로 맡는다.
+- **범위** `issue_checkin_code`가 같은 트랜잭션에서 `perform_check_in(호스트)`를 부르고 `host_checked_in`을 함께 돌려준다(새 마이그레이션). 호스트 체크인이 안 되는 경우(확정 전, 이미 체크인)에도 코드 발급은 성공. 내 일정 카드에서 호스트에게는 창이 열리면 "Check in" 대신 코드 버튼만, 시트에 "You're checked in too."
+- **인수 조건**
+  - Given 확정된 `host_code` 모임의 호스트, When 코드를 받으면, Then 호스트 참가 상태가 `checked_in`이다.
+  - Given 확정 전 모임, When 코드를 받으면, Then 코드는 발급되고 호스트는 `joined` 그대로다.
+  - Given `min=2`, When 호스트 다음 게스트 1명이 코드로 체크인하면, Then 둘 다 `verified_visits`가 1 늘어난다(BR-22).
+
 ### JT-405 체크인 코드 입력 (참가자)
 - **상태** Ready(D-16 결정됨: 02 3.7) · **선행** JT-404 · **참조** 02 2.10, 01 G10
 - **범위** 숫자 키패드 6칸 입력 → 서버 Action에서 rate limit 확인 후 `check_in_with_code`. `RATE_LIMITED` 문구. `host_code` 방문 인증 안내("Your visit counts once {n} people have checked in.").

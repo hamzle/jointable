@@ -203,7 +203,7 @@ stateDiagram-v2
 | BR-04 | **스왑:** 시간이 겹치면 `TIME_CONFLICT`(`conflict_slot_id` 포함). `swap=true`로 재호출하면 기존 일정 취소와 신규 합류가 한 블록에서 처리된다(합류 실패 시 취소도 롤백). 겹치는 일정이 2개 이상이면 `MULTIPLE_CONFLICTS`, 호스트 일정은 `HOST_CANNOT_SWAP`, 체크인한 일정은 `ALREADY_CHECKED_IN_ELSEWHERE` | `join_slot` |
 | BR-05 | **호스트 이탈:** 다른 `joined` 게스트가 있으면 가장 먼저 합류한 게스트가 호스트가 되고(`slots.host_id` 갱신, `host_promoted` 알림), 없으면 슬롯 취소 | `leave_slot` |
 | BR-06 | **취소·노쇼:** `cancel_deadline` 이후 취소는 늦은 취소로 기록하고 매너 점수를 차감한다(예시 −0.5). 종료 후까지 체크인하지 않으면 `no_show`(예시 −1.0). 수치는 운영 정책으로 확정 | `leave_slot`, `slot_maintenance` |
-| BR-07 | **체크인:** 확정된 슬롯의 `joined` 참가자만, 체크인 창 안에서, 1회. `verified_visits`는 서버 함수에서만 증가하며 `host_code` 슬롯은 체크인 인원이 `min` 이상일 때만 인정한다(BR-22) | `perform_check_in` |
+| BR-07 | **체크인:** 확정된 슬롯의 `joined` 참가자만, 체크인 창 안에서, 1회. `verified_visits`는 서버 함수에서만 증가하며 `host_code` 슬롯은 체크인 인원이 `min` 이상일 때만 인정한다(BR-22). `host_code` 슬롯의 호스트는 체크인 코드를 받는 순간 체크인한다(JT-404b) | `perform_check_in`, `issue_checkin_code` |
 | BR-08 | **혜택:** 체크인 인원이 `min_checked_in` 이상이면 체크인한 전원에게 1인 1회 발급. 사용은 서버가 기록 | `perform_check_in`, `redeem_benefit` |
 | BR-09 | **자동 처리(5분 주기):** ① `confirm_deadline`까지 `open`이면 슬롯 취소 + 참가자 취소 + 알림 ② 종료 후 `joined`는 `no_show` ③ `confirmed`/`full` 슬롯은 `completed` ④ 장소 요청 만료 + 알림 | `slot_maintenance` |
 | BR-10 | **차단:** 차단 관계(방향 무관)의 사용자가 활성 참가 중인 슬롯에는 합류할 수 없다. 사유는 노출하지 않는다(`NOT_AVAILABLE`) | `join_slot` |

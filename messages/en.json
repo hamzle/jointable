@@ -509,7 +509,8 @@
       "expired": "This code has expired. Get a new code to keep checking people in.",
       "newCode": "New code",
       "loading": "Getting a code",
-      "close": "Done"
+      "close": "Done",
+      "checkedIn": "You're checked in too."
     }
   },
   "checkIn": {
@@ -536,6 +537,7 @@
     "done": {
       "title": "You're checked in",
       "already": "You'd already checked in to this table."
-    }
+    },
+    "hostCode": "You check in when you show the check-in code from My schedule."
   }
 }

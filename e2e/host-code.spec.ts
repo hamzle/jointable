@@ -88,6 +88,9 @@ test("New code makes the previous code invalid", async ({ page, context, baseURL
   await page.goto("/my");
   await waitForHydration(page);
   const card = page.getByTestId("my-card").filter({ hasText: "E2E host code confirmed" });
+  // 호스트에게는 Check in 대신 코드 버튼만(JT-404b)
+  await expect(card.getByRole("link", { name: "Check in" })).toHaveCount(0);
+  expect(await participantRows(codeSlot, host.id)).toEqual([{ status: "joined" }]);
   await card.getByRole("button", { name: "Show check-in code" }).click();
 
   const shown = page.getByTestId("host-code");
@@ -95,6 +98,10 @@ test("New code makes the previous code invalid", async ({ page, context, baseURL
   const first = (await shown.getAttribute("data-code"))!;
   await expect(page.getByTestId("host-code-timer")).toHaveText(/Expires in (10:00|9:5\d)/);
   expect((await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations).toEqual([]);
+
+  // 코드를 받으면 호스트도 체크인된다(JT-404b)
+  await expect(page.getByTestId("host-code-checked-in")).toHaveText("You're checked in too.");
+  expect(await participantRows(codeSlot, host.id)).toEqual([{ status: "checked_in" }]);
 
   await page.getByRole("button", { name: "New code" }).click();
   await expect(shown).not.toHaveAttribute("data-code", first);
@@ -108,6 +115,11 @@ test("New code makes the previous code invalid", async ({ page, context, baseURL
   const fresh = await participant.rpc("check_in_with_code", { p_slot_id: codeSlot, p_code: second });
   expect(fresh.data).toMatchObject({ ok: true });
   expect(await participantRows(codeSlot, guest.id)).toEqual([{ status: "checked_in" }]);
+
+  // 시트를 닫으면 카드에 체크인 완료가 보이고, 코드 버튼은 그대로(참가자 체크인용)
+  await page.getByRole("button", { name: "Done" }).click();
+  await expect(card.getByTestId("my-checked-in")).toHaveText("You're checked in");
+  await expect(card.getByRole("button", { name: "Show check-in code" })).toBeVisible();
 });
 
 test("after 10 minutes the countdown is 0:00 and asks for a new code", async ({ page, context, baseURL }) => {

@@ -242,7 +242,8 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_slot_id` | uuid | ✓ |
 
 **검사 순서:** `HOST_ONLY`(슬롯이 없거나 호출자가 호스트가 아님, 로그인 안 한 경우 포함) → `CHECKIN_METHOD_MISMATCH`(슬롯이 `host_code` 방식이 아님) → `OUT_OF_WINDOW`(체크인 창 밖).
-**성공:** `{ ok: true, code: "012345" }` (6자리 숫자 문자열, 10분 유효, 재발급하면 이전 코드는 무효).
+**성공:** `{ ok: true, code: "012345", host_checked_in: boolean }` (6자리 숫자 문자열, 10분 유효, 재발급하면 이전 코드는 무효).
+**부작용(JT-404b):** 발급과 같은 트랜잭션에서 `perform_check_in(호스트, 슬롯)`을 부른다. 확정 전·이미 체크인 등으로 체크인되지 않아도 발급은 성공하며, `host_checked_in`은 발급 뒤 호스트가 `checked_in`인지다. 방문 인증·혜택은 `perform_check_in` 규칙(3.1, BR-22)을 따른다.
 UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.md` G9).
 
 ### 2.10 `check_in_with_code` (참가자)

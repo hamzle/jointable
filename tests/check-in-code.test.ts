@@ -70,9 +70,18 @@ describe("runIssueCodeFlow", () => {
     return { db: { rpc } as unknown as Db, rpc };
   };
 
-  it("returns the code", async () => {
-    const fake = db({ ok: true, code: "012345" });
-    expect(await runIssueCodeFlow(fake.db, { slotId: "s", locale: "en" })).toEqual({ kind: "issued", code: "012345" });
+  it("returns the code and whether the host got checked in (JT-404b)", async () => {
+    const fake = db({ ok: true, code: "012345", host_checked_in: true });
+    expect(await runIssueCodeFlow(fake.db, { slotId: "s", locale: "en" })).toEqual({
+      kind: "issued",
+      code: "012345",
+      hostCheckedIn: true,
+    });
+    expect(await runIssueCodeFlow(db({ ok: true, code: "000001", host_checked_in: false }).db, { slotId: "s", locale: "en" })).toEqual({
+      kind: "issued",
+      code: "000001",
+      hostCheckedIn: false,
+    });
     expect(fake.rpc).toHaveBeenCalledWith("issue_checkin_code", { p_slot_id: "s" });
   });
 
@@ -85,7 +94,7 @@ describe("runIssueCodeFlow", () => {
 
   it("hides a malformed code", async () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await runIssueCodeFlow(db({ ok: true, code: "12" }).db, { slotId: "s", locale: "en" })).toEqual({
+    expect(await runIssueCodeFlow(db({ ok: true, code: "12", host_checked_in: true }).db, { slotId: "s", locale: "en" })).toEqual({
       kind: "failed",
       message: { kind: "message", key: "DEFAULT", values: {} },
     });

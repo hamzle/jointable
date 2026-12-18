@@ -429,6 +429,7 @@
   - 내 일정 카드에 "Show check-in code"(보조 버튼). 내가 호스트이고 `host_code` 모임이며 확정(confirmed/full)됐고 체크인 창(시작 30분 전~종료) 안일 때만 보인다(`hostCodeAvailable`, G9). 창이 열리는 순간 카드가 다시 계산한다(useClock).
   - 바텀시트: 6자리를 `text-code`(48px, 고정폭 숫자)로, 스크린리더에는 한 자리씩 읽히게. "Expires in 9:42" 카운트다운(1초 갱신), 0:00이 되면 "This code has expired. Get a new code to keep checking people in."과 "New code"(주 버튼으로 바뀜).
   - 시트를 닫았다 다시 열면 유효한 동안 같은 코드를 보여 준다(다시 발급하면 참가자가 입력 중인 코드가 무효가 되므로). 새로 발급은 "New code"만.
+  - 호스트는 코드를 받는 순간 체크인된다(JT-404b). 창이 열려 있으면 호스트 카드에는 "Check in" 대신 코드 버튼만 있고, 시트에 "You're checked in too."가 보이며 카드가 "You're checked in"으로 바뀐다. 호스트가 체크인 화면 주소로 들어오면 "You check in when you show the check-in code from My schedule."
   - RPC가 만료 시각을 돌려주지 않아 카운트다운은 받은 순간부터 10분(`CHECKIN_CODE_TTL_MS`, SQL 값과 같은지 테스트로 확인). 만료 판단은 서버가 한다.
 
 ### S6. 신뢰 인증 (`/me/trust`)

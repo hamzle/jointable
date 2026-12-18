@@ -9,14 +9,16 @@ import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { issueCheckinCodeAction } from "@/lib/check-in/actions";
 import { CHECKIN_CODE_TTL_MS, formatCountdown, secondsLeft } from "@/lib/check-in/code";
+import { useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
-type Issued = { code: string; expiresAt: number };
+type Issued = { code: string; expiresAt: number; hostCheckedIn: boolean };
 
 /**
  * 호스트의 체크인 코드(host_code, 04 S5, JT-404). 시트를 열면 코드를 받아(issue_checkin_code) 큰 글씨로 보여 주고
  * 10분 카운트다운을 돈다. 시트를 닫았다 열어도 유효한 동안은 같은 코드를 보여 준다(다시 발급하면 이전 코드가 무효가 되므로).
  * "New code"는 새로 발급한다. 만료 판단은 서버가 한다.
+ * 발급하면 호스트 본인도 체크인된다(JT-404b): 처음 체크인된 순간 화면 데이터를 다시 읽어 카드에 반영한다.
  */
 export function HostCodeButton({ slotId, group }: { slotId: string; group: string }) {
   const t = useTranslations("my.hostCode");
@@ -26,6 +28,8 @@ export function HostCodeButton({ slotId, group }: { slotId: string; group: strin
   const [pending, setPending] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
   const [now, setNow] = React.useState(() => Date.now());
+  const router = useRouter();
+  const [, startTransition] = React.useTransition();
 
   const left = issued ? secondsLeft(issued.expiresAt, now) : 0;
   const expired = issued !== null && left === 0;
@@ -38,7 +42,9 @@ export function HostCodeButton({ slotId, group }: { slotId: string; group: strin
       if (result.kind === "issued") {
         const at = Date.now();
         setNow(at);
-        setIssued({ code: result.code, expiresAt: at + CHECKIN_CODE_TTL_MS });
+        const firstCheckIn = result.hostCheckedIn && !issued?.hostCheckedIn;
+        setIssued({ code: result.code, expiresAt: at + CHECKIN_CODE_TTL_MS, hostCheckedIn: result.hostCheckedIn });
+        if (firstCheckIn) startTransition(() => router.refresh());
       } else {
         setError(tErrors(`rpc.${result.message.key}`, result.message.values));
       }
@@ -103,6 +109,11 @@ export function HostCodeButton({ slotId, group }: { slotId: string; group: strin
               <p className="text-label text-muted-foreground tabular-nums" role="timer" data-testid="host-code-timer">
                 {t("expiresIn", { time: formatCountdown(left) })}
               </p>
+              {issued.hostCheckedIn ? (
+                <p className="text-label text-soju-700" data-testid="host-code-checked-in">
+                  {t("checkedIn")}
+                </p>
+              ) : null}
               {expired ? (
                 <p className="text-body-sm text-ink" role="status">
                   {t("expired")}

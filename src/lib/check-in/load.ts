@@ -13,6 +13,7 @@ export type CheckInTarget = {
   group: string;
   venue: string;
   participantStatus: string;
+  hosting: boolean;
 };
 
 export class CheckInLoadError extends Error {
@@ -32,7 +33,7 @@ export async function loadCheckInTarget(
   const { data, error } = await db
     .from("participants")
     .select(
-      "status, slots(id, title, start_time, end_time, status, checkin_method, venues(name_ko, name_en), activity_categories(group_code))",
+      "status, slots(id, host_id, title, start_time, end_time, status, checkin_method, venues(name_ko, name_en), activity_categories(group_code))",
     )
     .eq("user_id", userId)
     .eq("slot_id", slotId)
@@ -50,5 +51,6 @@ export async function loadCheckInTarget(
     group: s.activity_categories?.group_code ?? DEFAULT_GROUP,
     venue: s.venues ? (locale === "ko" ? s.venues.name_ko : (s.venues.name_en ?? s.venues.name_ko)) : "",
     participantStatus: data.status,
+    hosting: s.host_id === userId,
   };
 }

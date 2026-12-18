@@ -94,11 +94,15 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
   }
 
   if (target.checkinMethod !== "venue_qr") {
-    // host_code: 호스트가 보여 주는 코드 입력은 JT-405에서 만든다
+    // host_code: 참가자의 코드 입력은 JT-405에서 만든다. 호스트는 코드를 받으면 체크인된다(JT-404b)
     return (
       <>
         {heading}
-        <EmptyState icon={KeyRound} title={t("codeSoon", { group: target.group })} action={back} />
+        <EmptyState
+          icon={KeyRound}
+          title={target.hosting ? t("hostCode") : t("codeSoon", { group: target.group })}
+          action={back}
+        />
       </>
     );
   }

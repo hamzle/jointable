@@ -86,8 +86,8 @@ describe("parseRpcResult", () => {
   });
 
   it("keeps a 6-digit check-in code (ok response that has a code field)", () => {
-    const outcome = parseRpcResult("issue_checkin_code", { data: { ok: true, code: "012345" }, error: null }, issueCheckinCodeOk);
-    expect(outcome).toEqual({ ok: true, data: { code: "012345" } });
+    const outcome = parseRpcResult("issue_checkin_code", { data: { ok: true, code: "012345", host_checked_in: true }, error: null }, issueCheckinCodeOk);
+    expect(outcome).toEqual({ ok: true, data: { code: "012345", host_checked_in: true } });
   });
 
   it("returns a business failure with details", () => {
