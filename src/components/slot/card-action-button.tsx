@@ -10,7 +10,7 @@ import {
   type CardActionSlot,
   type FeedViewer,
 } from "@/lib/slot/card-action";
-import { useJoinFlow } from "./join-flow";
+import { useJoinFlow, type JoinOptions } from "./join-flow";
 
 /**
  * 카드 행동 버튼(04 S2 표). 문구·활성 여부·동작은 cardAction()이 정하고, 비활성이면 사유 한 줄을 함께 보인다.
@@ -21,12 +21,15 @@ export function CardActionButton({
   group,
   viewer,
   variant = "secondary",
+  joinOptions,
 }: {
   slot: CardActionSlot;
   group: string;
   viewer: FeedViewer;
   /** 카드는 Secondary, 상세 하단 고정 버튼은 Primary(04 S2·S3) */
   variant?: "primary" | "secondary";
+  /** 상세의 공개 토글 값(JT-211). 카드는 넘기지 않는다(비공개) */
+  joinOptions?: JoinOptions;
 }) {
   const t = useTranslations("slotCard.action");
   const signIn = useSignInPrompt();
@@ -75,11 +78,11 @@ export function CardActionButton({
         signIn.open({ kind: "join", slotId: slot.id });
         return;
       case "swap":
-        joinFlow.openSwap(slot.id, action.conflict, group);
+        joinFlow.openSwap(slot.id, action.conflict, group, joinOptions);
         return;
       case "join":
         // 처리 중에는 버튼이 pending이고 미터는 바뀌지 않는다(결과 후 다시 조회)
-        await joinFlow.join(slot.id);
+        await joinFlow.join(slot.id, joinOptions);
         return;
       default:
         return;

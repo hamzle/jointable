@@ -309,7 +309,34 @@
     "browse": "Browse tables",
     "error": "We couldn't load this {group, select, dining {table} other {group}}.",
     "cancelled": "This {group, select, dining {table} other {group}} was cancelled.",
-    "ended": "This {group, select, dining {table} other {group}} has ended."
+    "ended": "This {group, select, dining {table} other {group}} has ended.",
+    "share": {
+      "label": "Share my social accounts with this {group, select, dining {table} other {group}}",
+      "hint": "Only people who also share can see yours. Turn off anytime.",
+      "noAccount": "You haven't added a social account yet.",
+      "addAccount": "Add an account in Me",
+      "started": "Sharing can't be turned on after the {group, select, dining {table} other {group}} starts.",
+      "on": "Your accounts are shared with this {group, select, dining {table} other {group}}",
+      "off": "Your accounts are no longer shared with this {group, select, dining {table} other {group}}"
+    },
+    "accounts": {
+      "view": "View accounts",
+      "viewLabel": "View accounts for {name}",
+      "title": "{name}'s accounts",
+      "someone": "Guest",
+      "description": "Accounts shared with this {group, select, dining {table} other {group}}.",
+      "open": "Open",
+      "openLabel": "Open {platform} profile",
+      "copy": "Copy ID",
+      "copyLabel": "Copy ID for {platform}",
+      "copied": "{platform} ID copied",
+      "copyFailed": "Couldn't copy the ID.",
+      "copyHint": "{platform} has no public profile link. Copy the ID and search for it in the app.",
+      "leavingTitle": "You're leaving JoinTable",
+      "leavingBody": "{platform} opens in a new tab. JoinTable doesn't control what you see there.",
+      "continue": "Continue to {platform}",
+      "back": "Back"
+    }
   },
   "join": {
     "joined": "{group, select, dining {Joined this table} other {Joined this group}}",

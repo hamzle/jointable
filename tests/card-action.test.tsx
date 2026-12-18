@@ -295,7 +295,7 @@ describe("CardActionButton", () => {
     await userEvent
       .setup()
       .click(screen.getByRole("button", { name: "Join this table" }));
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true });
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: false });
     const dialog = await screen.findByRole("dialog", {
       name: "Swap to this table?",
     });

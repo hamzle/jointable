@@ -34,10 +34,20 @@ export type LiveSlot = {
 const PILL_STATUSES: readonly string[] = ["open", "confirmed", "full", "cancelled"];
 const ACTIVE_STATUSES: readonly string[] = ["open", "confirmed", "full"];
 
-type LiveContextValue = { slot: LiveSlot; viewer: FeedViewer };
+/** 공개 토글에 필요한 서버 값(JT-211). started는 서버가 렌더한 시각 기준 */
+export type LiveSocial = { hasLink: boolean; started: boolean };
+
+type LiveContextValue = {
+  slot: LiveSlot;
+  viewer: FeedViewer;
+  social: LiveSocial;
+  /** 참여 전 토글 값. "Join this table"이 join_slot(p_share_social)로 넘긴다 */
+  shareBeforeJoin: boolean;
+  setShareBeforeJoin: (share: boolean) => void;
+};
 const LiveContext = React.createContext<LiveContextValue | null>(null);
 
-function useLive() {
+export function useDetailLive() {
   const value = React.useContext(LiveContext);
   if (!value) throw new Error("Detail live parts must be inside <DetailLiveProvider>");
   return value;
@@ -46,10 +56,12 @@ function useLive() {
 export function DetailLiveProvider({
   slot: initial,
   viewer,
+  social,
   children,
 }: {
   slot: LiveSlot;
   viewer: FeedViewer;
+  social: LiveSocial;
   children: React.ReactNode;
 }) {
   const tMeter = useTranslations("tableMeter");
@@ -70,7 +82,11 @@ export function DetailLiveProvider({
     setAnnouncement(meterText(tMeter, meterState(next), next.group).label);
   });
 
-  const value = React.useMemo(() => ({ slot, viewer }), [slot, viewer]);
+  const [shareBeforeJoin, setShareBeforeJoin] = React.useState(false);
+  const value = React.useMemo(
+    () => ({ slot, viewer, social, shareBeforeJoin, setShareBeforeJoin }),
+    [slot, viewer, social, shareBeforeJoin],
+  );
   return (
     <LiveContext value={value}>
       <div className="contents" data-live={live}>
@@ -84,7 +100,7 @@ export function DetailLiveProvider({
 }
 
 export function LiveStatusRow() {
-  const { slot } = useLive();
+  const { slot } = useDetailLive();
   const { needed } = meterState(slot);
   return (
     <div className="flex flex-wrap items-center gap-2" data-testid="detail-status">
@@ -95,7 +111,7 @@ export function LiveStatusRow() {
 }
 
 export function LiveMeter() {
-  const { slot } = useLive();
+  const { slot } = useDetailLive();
   return (
     <TableMeter
       joined={slot.joined}
@@ -113,7 +129,7 @@ export function LiveMeter() {
  * 참여 중(joined)이면 "Leave this table"(JT-210), 체크인했으면 나갈 수 없어 "You're in"(비활성)을 그대로 둔다.
  */
 export function LiveAction() {
-  const { slot, viewer } = useLive();
+  const { slot, viewer, shareBeforeJoin } = useDetailLive();
   const t = useTranslations("slotDetail");
   if (!ACTIVE_STATUSES.includes(slot.status)) {
     return (
@@ -134,5 +150,13 @@ export function LiveAction() {
       />
     );
   }
-  return <CardActionButton slot={slot} group={slot.group} viewer={viewer} variant="primary" />;
+  return (
+    <CardActionButton
+      slot={slot}
+      group={slot.group}
+      viewer={viewer}
+      variant="primary"
+      joinOptions={{ shareSocial: shareBeforeJoin }}
+    />
+  );
 }

@@ -214,6 +214,12 @@
   - 게스트끼리는 서로 이 모임에서 공개를 켠 경우에만 볼 수 있다(상호 공개).
   - 링크는 새 창, 열기 전 "You're leaving JoinTable" 안내. 링크 URL은 앱에서 플랫폼별로 생성한다.
   - SNS를 연결하지 않았으면 공개 토글은 비활성이고 "Add an account in Me" 링크를 보여준다.
+- 구현 메모(JT-211, SNS 영역과 공개 토글)
+  - 조회는 `src/lib/slot/social.ts`: 로그인 사용자만 `get_slot_social_links`를 부르고(비로그인은 호출 없이 배지만), 결과를 참가자별로 묶는다. 내 계정 유무는 본인 `social_links` 행 수로 판단한다.
+  - 계정이 열람 가능한 참가자 행에만 "View accounts"가 붙고, 시트에 플랫폼·계정 ID·인증 배지가 보인다. 링크는 `src/lib/social/url.ts`가 만든다(Instagram, Facebook, X, Threads, TikTok). LINE·KakaoTalk·WeChat은 공개 프로필 URL이 없어 "Copy ID"로 대체한다(06 I-9).
+  - "Open"을 누르면 같은 시트 안에서 "You're leaving JoinTable" 안내로 바뀌고, "Continue to {platform}"이 새 탭(`noopener noreferrer`)으로 연다.
+  - 공개 토글은 참가자 목록 아래에 있다. 비로그인이면 없고, 참여 전에는 참여할 수 있을 때만 보인다. 참여 전 값은 "Join this table"이 `join_slot(p_share_social)`로 넘긴다(첫 참여 안내·교체 대화상자를 거쳐도 유지, 로그인 후 재개된 참여는 비공개). 참여 후에는 `set_social_sharing`을 부르고 응답 뒤에 값이 바뀐 다음 다시 조회한다(낙관적 UI 없음).
+  - 계정이 없으면 비활성 + "Add an account in Me"(`/me`)이며 서버를 부르지 않는다(G6). 시작 후에는 켤 수 없고("Sharing can't be turned on after the table starts.") 끄기만 된다.
 - **교체(스왑) 대화상자:** `join_slot`이 `TIME_CONFLICT`를 반환하면 열린다.
 
 ```
@@ -247,7 +253,7 @@
   - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 D-7(지도 공급자) 결정 전까지 생략한다.**
   - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
   - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.
-  - `⋯` 메뉴의 Report는 JT-602 전까지 안내 토스트만 띄운다(비로그인은 로그인 시트). SNS 영역·공개 토글은 JT-211.
+  - `⋯` 메뉴의 Report는 JT-602 전까지 안내 토스트만 띄운다(비로그인은 로그인 시트). SNS 영역·공개 토글은 위 JT-211 메모.
 
 ### S4. 모임 개설 (`/slots/new`, 풀스크린 시트, 5단계)
 

@@ -621,7 +621,7 @@
 | I-6 | 04 S6의 "운영자 수동 확인 요청"을 저장할 테이블·RPC가 01·02에 없다 | JT-502를 Blocked(D-12)로 둠 |
 | I-7 | 04 S7과 docx의 `reminder`(시작 2시간 전), "체크인 오픈" 알림을 만드는 서버 경로가 01·02에 없다(`slot_maintenance`에 없음) | JT-601은 표시만 맡음. 생성 경로를 정해야 함 |
 | I-8 | 혜택 직원 확인 흐름이 04("Show to staff" 전체 화면)와 02(앱 서버가 PIN 검증)에서 어디서 PIN을 넣는지 정해지지 않았다 | JT-407을 Blocked(D-14)로 둠 |
-| I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체하는 안을 제시. 확인 필요 |
+| I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체해 구현(`lib/social/url.ts`). 공개 링크 방식이 정해지면 그 파일만 바꾼다. 확인 필요 |
 | I-10 | 04 S2 카드 와이어프레임은 영어 문구 "3 of 6 seats taken"을, 05 6.1은 한국어 문구를 예시로 든다. 두 언어 키를 모두 만드는 것으로 해석 | JT-201에서 en·ko 둘 다 정의 |
 | I-11 | 05 6.4 ProfileChip 예시 "방문 인증 4회" vs 04 S3 "4 verified visits": 같은 키의 en·ko로 해석 | 같음 |
 | I-12 | 02의 `RpcErrorCode`에 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND`)가 있지만 04 4절에 문구가 없다 | JT-006의 동등성 테스트에서 운영자 코드는 JT-801에서 추가하도록 예외 처리 |

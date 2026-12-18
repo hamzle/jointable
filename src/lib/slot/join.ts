@@ -13,6 +13,7 @@ import type { Booking } from "./card-action";
  * - TIME_CONFLICT면 겹치는 내 모임(제목·시간)을 함께 돌려준다(교체 대화상자용, 참가자라 읽을 수 있다)
  * - swap=true는 교체 대화상자의 "Swap and join"(01 BR-04). 기존 일정 취소와 합류는 join_slot이 한 블록에서 처리하고,
  *   실패(MULTIPLE_CONFLICTS·HOST_CANNOT_SWAP·ALREADY_CHECKED_IN_ELSEWHERE·SLOT_FULL 등)면 기존 일정은 그대로다
+ * - shareSocial은 상세의 공개 토글(참여 전, JT-211). 기본은 비공개
  * - PROFILE_INCOMPLETE는 온보딩, AUTH_REQUIRED는 로그인으로 보낸다
  * 첫 참여 판단은 안내 표시용일 뿐 권한과 무관하다. 규칙 검사는 join_slot이 한다.
  */
@@ -33,7 +34,8 @@ export async function runJoinFlow(
     locale,
     safetyConfirmed,
     swap = false,
-  }: { slotId: string; locale: Locale; safetyConfirmed: boolean; swap?: boolean },
+    shareSocial = false,
+  }: { slotId: string; locale: Locale; safetyConfirmed: boolean; swap?: boolean; shareSocial?: boolean },
 ): Promise<JoinFlowResult> {
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims.sub;
@@ -68,7 +70,7 @@ export async function runJoinFlow(
   const outcome = await joinSlot(db, {
     p_slot_id: slotId,
     p_swap: swap,
-    p_share_social: false,
+    p_share_social: shareSocial,
   });
   if (outcome.ok) return { kind: "joined", group, swapped: outcome.data.swapped };
   if (outcome.kind === "business") {

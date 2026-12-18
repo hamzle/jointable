@@ -32,9 +32,14 @@ const DEADLINE = "2026-12-20T07:30:00.000Z";
 function Trigger() {
   const flow = useJoinFlow();
   return (
-    <button type="button" onClick={() => void flow.join(SLOT_ID)}>
-      start
-    </button>
+    <>
+      <button type="button" onClick={() => void flow.join(SLOT_ID)}>
+        start
+      </button>
+      <button type="button" onClick={() => void flow.join(SLOT_ID, { shareSocial: true })}>
+        start sharing
+      </button>
+    </>
   );
 }
 
@@ -57,6 +62,19 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("first join safety sheet", () => {
+  it("keeps the share toggle value through the safety sheet (JT-211)", async () => {
+    mocks.join
+      .mockResolvedValueOnce({ kind: "needsSafety", cancelDeadline: DEADLINE, group: "dining" })
+      .mockResolvedValueOnce({ kind: "joined", group: "dining" });
+    renderFlow();
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "start sharing" }));
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: false, shareSocial: true });
+    const sheet = await screen.findByRole("dialog", { name: "Before your first table" });
+    await user.click(within(sheet).getByRole("button", { name: "Got it, join this table" }));
+    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: true });
+  });
+
   it("asks before the first join and calls join_slot only after Got it", async () => {
     mocks.join
       .mockResolvedValueOnce({ kind: "needsSafety", cancelDeadline: DEADLINE, group: "dining" })
@@ -65,7 +83,7 @@ describe("first join safety sheet", () => {
     const user = userEvent.setup();
     await user.click(screen.getByRole("button", { name: "start" }));
 
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: false });
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: false, shareSocial: false });
     const sheet = await screen.findByRole("dialog", { name: "Before your first table" });
     const list = within(sheet).getByTestId("first-join-safety");
     expect(list.textContent).toContain("Meet at the public venue shown here.");
@@ -76,7 +94,7 @@ describe("first join safety sheet", () => {
     expect(mocks.show).not.toHaveBeenCalled();
 
     await user.click(within(sheet).getByRole("button", { name: "Got it, join this table" }));
-    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true });
+    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: false });
     expect(mocks.show).toHaveBeenCalledWith({ message: "Joined this table" });
     expect(mocks.refresh).toHaveBeenCalledTimes(1);
     expect(window.localStorage.getItem(FIRST_JOIN_SEEN_KEY)).toBe("1");
@@ -98,7 +116,7 @@ describe("first join safety sheet", () => {
     mocks.join.mockResolvedValueOnce({ kind: "joined", group: "dining" });
     renderFlow();
     await userEvent.setup().click(screen.getByRole("button", { name: "start" }));
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true });
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: false });
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });
@@ -166,7 +184,7 @@ describe("resumed joins", () => {
     mocks.join.mockResolvedValueOnce({ kind: "needsSafety", cancelDeadline: DEADLINE, group: "dining" });
     renderFlow();
     await act(async () => requestJoin(SLOT_ID));
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: false });
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: false, shareSocial: false });
     expect(await screen.findByRole("dialog", { name: "Before your first table" })).toBeTruthy();
   });
 
@@ -205,7 +223,7 @@ describe("swap (JT-209)", () => {
     const swapButton = within(dialog).getByRole("button", { name: "Swap and join" });
     await user.click(swapButton);
 
-    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true, swap: true });
+    expect(mocks.join).toHaveBeenLastCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: false, swap: true });
     // 응답 전: 대화상자는 열린 채 버튼만 처리 중, 화면은 바뀌지 않는다
     expect(swapButton.getAttribute("aria-busy")).toBe("true");
     expect(screen.getByRole("dialog", { name: "Swap to this table?" })).toBeTruthy();
@@ -259,7 +277,7 @@ describe("swap (JT-209)", () => {
     const dialog = await screen.findByRole("dialog", { name: "Swap to this table?" });
     expect(mocks.join).not.toHaveBeenCalled();
     await user.click(within(dialog).getByRole("button", { name: "Swap and join" }));
-    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true, swap: true });
+    expect(mocks.join).toHaveBeenCalledWith(SLOT_ID, { safetyConfirmed: true, shareSocial: false, swap: true });
     expect(mocks.show).toHaveBeenCalledWith({ message: "Swapped to this table" });
   });
 });

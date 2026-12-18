@@ -29,14 +29,19 @@ import { SwapDialog } from "./swap-dialog";
  * 3. 교체(JT-209): 대화상자의 "Swap and join"이 같은 모임으로 join_slot(p_swap=true)을 다시 부른다.
  *    응답이 올 때까지 대화상자는 열린 채 버튼만 처리 중이고, 성공하면 "Swapped to this table" + 다시 조회(두 모임의 미터),
  *    실패하면 4절 문구만 보인다(기존 일정은 서버가 그대로 둔다).
+ * 4. 상세의 공개 토글(JT-211) 값은 안내 시트·교체 대화상자를 거쳐도 join_slot(p_share_social)까지 이어진다.
+ *    로그인 후 재개된 참여는 비공개(기본값)로 들어간다.
  */
 export const FIRST_JOIN_SEEN_KEY = "jt_first_join_seen";
 
+/** 상세의 공개 토글 값(JT-211). 안내 시트·교체 대화상자를 거쳐도 그대로 join_slot에 넘긴다 */
+export type JoinOptions = { shareSocial?: boolean };
+
 type JoinFlow = {
   /** 참여를 시작한다. 시트가 열리거나 결과가 반영되면 끝난다(버튼은 그동안 처리 중) */
-  join: (slotId: string) => Promise<void>;
+  join: (slotId: string, options?: JoinOptions) => Promise<void>;
   /** 미리 감지한 시간 겹침: slotId(합류하려는 모임)의 교체 대화상자를 연다 */
-  openSwap: (slotId: string, booking: Booking, group: string) => void;
+  openSwap: (slotId: string, booking: Booking, group: string, options?: JoinOptions) => void;
 };
 
 const JoinFlowContext = React.createContext<JoinFlow | null>(null);
@@ -64,7 +69,7 @@ function markSafetySeen(): void {
   }
 }
 
-type Safety = { slotId: string; cancelDeadline: string; group: string };
+type Safety = { slotId: string; cancelDeadline: string; group: string; shareSocial: boolean };
 
 export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
   const t = useTranslations("join");
@@ -82,21 +87,24 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
     slotId: string | null;
     booking: Booking | null;
     group: string;
+    shareSocial: boolean;
   }>({
     open: false,
     slotId: null,
     booking: null,
     group: "dining",
+    shareSocial: false,
   });
 
   const apply = React.useCallback(
-    (slotId: string, result: JoinActionResult) => {
+    (slotId: string, result: JoinActionResult, shareSocial: boolean) => {
       switch (result.kind) {
         case "needsSafety":
           setSafety({
             slotId,
             cancelDeadline: result.cancelDeadline,
             group: result.group,
+            shareSocial,
           });
           setSafetyOpen(true);
           return;
@@ -114,6 +122,7 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
             slotId,
             booking: result.booking,
             group: result.group,
+            shareSocial,
           });
           return;
         case "profileIncomplete":
@@ -145,11 +154,14 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
   );
 
   const join = React.useCallback(
-    async (slotId: string) =>
+    async (slotId: string, options: JoinOptions = {}) => {
+      const shareSocial = options.shareSocial === true;
       apply(
         slotId,
-        await joinSlotAction(slotId, { safetyConfirmed: safetySeen() }),
-      ),
+        await joinSlotAction(slotId, { safetyConfirmed: safetySeen(), shareSocial }),
+        shareSocial,
+      );
+    },
     [apply],
   );
 
@@ -158,21 +170,23 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
     markSafetySeen();
     const result = await joinSlotAction(safety.slotId, {
       safetyConfirmed: true,
+      shareSocial: safety.shareSocial,
     });
     setSafetyOpen(false);
-    apply(safety.slotId, result);
+    apply(safety.slotId, result, safety.shareSocial);
   };
 
   const confirmSwap = async () => {
-    const { slotId } = swap;
+    const { slotId, shareSocial } = swap;
     if (!slotId) return;
     // 교체할 일정이 있다는 것은 첫 참여가 아니라는 뜻이라 안내를 거치지 않는다
     const result = await joinSlotAction(slotId, {
       safetyConfirmed: true,
       swap: true,
+      shareSocial,
     });
     setSwap((current) => ({ ...current, open: false }));
-    apply(slotId, result);
+    apply(slotId, result, shareSocial);
   };
 
   // 로그인·온보딩 뒤 재개된 참여 요청
@@ -189,8 +203,8 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
   const value = React.useMemo<JoinFlow>(
     () => ({
       join,
-      openSwap: (slotId, booking, group) =>
-        setSwap({ open: true, slotId, booking, group }),
+      openSwap: (slotId, booking, group, options = {}) =>
+        setSwap({ open: true, slotId, booking, group, shareSocial: options.shareSocial === true }),
     }),
     [join],
   );

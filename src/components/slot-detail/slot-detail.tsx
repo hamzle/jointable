@@ -14,16 +14,19 @@ import { loadFeedViewer } from "@/lib/feed/viewer";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { loadSlotDetail, SlotDetailError, type DetailMember, type SlotDetail as Detail } from "@/lib/slot/detail";
+import { loadSlotSocial, type SlotSocial } from "@/lib/slot/social";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { createClient } from "@/lib/supabase/server";
 import { DetailError } from "./detail-error";
 import { DetailLiveProvider, LiveAction, LiveMeter, LiveStatusRow } from "./detail-live";
 import { BackButton, DetailMenu } from "./detail-menu";
+import { ShareToggle } from "./share-toggle";
+import { MemberAccounts } from "./social-accounts";
 
 /**
  * 모임 상세(04 S3). 타인 정보는 slot_roster만 쓴다(users 직접 조회 금지).
  * 실시간 부분(상태, 미터, 하단 버튼)은 DetailLiveProvider가 slots 구독으로 갱신한다.
- * SNS 영역과 공개 토글은 JT-211, 나가기는 JT-210, 신고 시트는 JT-602.
+ * SNS 영역(get_slot_social_links 결과만)과 공개 토글은 JT-211, 나가기는 JT-210, 신고 시트는 JT-602.
  */
 export async function SlotDetail({ locale, id }: { locale: Locale; id: string }) {
   await connection();
@@ -33,12 +36,14 @@ export async function SlotDetail({ locale, id }: { locale: Locale; id: string })
 
   let detail: Detail | null;
   let viewer: Awaited<ReturnType<typeof loadFeedViewer>>;
+  let social: SlotSocial;
   try {
     const context = await resolveFeedContext(supabase);
     [detail, viewer] = await Promise.all([
       loadSlotDetail(supabase, { id, locale, context }),
       loadFeedViewer(supabase, now),
     ]);
+    social = detail ? await loadSlotSocial(supabase, detail.id) : { accounts: {}, hasLink: false };
   } catch (error) {
     if (error instanceof SlotDetailError) console.error("[slot] detail load failed", error.step, error.code);
     else console.error("[slot] detail load failed");
@@ -66,7 +71,7 @@ export async function SlotDetail({ locale, id }: { locale: Locale; id: string })
     );
   }
 
-  return <DetailBody detail={detail} viewer={viewer} now={now} locale={locale} />;
+  return <DetailBody detail={detail} viewer={viewer} social={social} now={now} locale={locale} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -83,11 +88,13 @@ function Shell({ children }: { children: React.ReactNode }) {
 async function DetailBody({
   detail,
   viewer,
+  social,
   now,
   locale,
 }: {
   detail: Detail;
   viewer: Awaited<ReturnType<typeof loadFeedViewer>>;
+  social: SlotSocial;
   now: Date;
   locale: Locale;
 }) {
@@ -109,10 +116,12 @@ async function DetailBody({
   const host = detail.members.find((m) => m.role === "host");
   const guests = detail.members.filter((m) => m.role === "guest");
   const group = detail.group;
+  const memberProps = { accounts: social.accounts, group, someone: t("accounts.someone") };
 
   return (
     <DetailLiveProvider
       viewer={viewer}
+      social={{ hasLink: social.hasLink, started: start.getTime() <= now.getTime() }}
       slot={{
         id: detail.id,
         status: detail.status,
@@ -237,9 +246,11 @@ async function DetailBody({
           <h2 id="people-title" className="text-title text-ink">
             {t("people", { group })}
           </h2>
-          <MemberGroup title={t("host")} members={host ? [host] : []} empty={null} testId="host" />
-          <MemberGroup title={t("guests")} members={guests} empty={t("noGuests")} testId="guests" />
+          <MemberGroup title={t("host")} members={host ? [host] : []} empty={null} testId="host" {...memberProps} />
+          <MemberGroup title={t("guests")} members={guests} empty={t("noGuests")} testId="guests" {...memberProps} />
         </section>
+
+        <ShareToggle />
       </article>
 
       <div className="fixed inset-x-0 bottom-[calc(var(--jt-tabbar-height)+env(safe-area-inset-bottom))] z-20 mx-auto w-full max-w-md border-t border-border bg-surface px-4 py-3">
@@ -254,11 +265,19 @@ function MemberGroup({
   members,
   empty,
   testId,
+  accounts,
+  group,
+  someone,
 }: {
   title: string;
   members: DetailMember[];
   empty: string | null;
   testId: string;
+  /** get_slot_social_links로 열람 가능한 계정(user_id별). 없으면 배지만 보인다 */
+  accounts: SlotSocial["accounts"];
+  group: string;
+  /** 이름이 없을 때 시트 제목에 쓰는 말 */
+  someone: string;
 }) {
   if (!members.length && !empty) return null;
   return (
@@ -277,6 +296,13 @@ function MemberGroup({
               />
               {member.snsVerified ? <TrustBadge kind="account" /> : null}
               {member.idVerified ? <TrustBadge kind="id" /> : null}
+              {accounts[member.userId]?.length ? (
+                <MemberAccounts
+                  name={member.firstName?.trim() || someone}
+                  group={group}
+                  accounts={accounts[member.userId] ?? []}
+                />
+              ) : null}
             </li>
           ))}
         </ul>

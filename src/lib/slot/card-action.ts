@@ -10,6 +10,8 @@ export type Booking = {
   role: string;
   /** 참가 상태(joined/checked_in). 체크인하면 나갈 수 없다(02 2.4). 서버의 겹침 응답처럼 모르면 생략 */
   status?: string;
+  /** 이 모임에서 SNS 공개를 켰는지(participants.share_social, JT-211) */
+  shareSocial?: boolean;
 };
 
 /** 피드를 보는 사람. 로그인 사용자는 성별(온보딩 전이면 null)과 본인 활성 일정(joined/checked_in)을 갖는다. */

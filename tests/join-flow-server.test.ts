@@ -112,6 +112,15 @@ describe("runJoinFlow", () => {
     expect(rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: true, p_share_social: false });
   });
 
+  it("passes the detail page's share toggle as p_share_social (JT-211)", async () => {
+    const { db, rpc } = fakeDb();
+    await runJoinFlow(db, { ...input, safetyConfirmed: true, shareSocial: true });
+    expect(rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: false, p_share_social: true });
+    const swap = fakeDb({ rpcResult: { ok: true, slot_id: SLOT_ID, swapped: true } });
+    await runJoinFlow(swap.db, { ...input, swap: true, shareSocial: true });
+    expect(swap.rpc).toHaveBeenCalledWith("join_slot", { p_slot_id: SLOT_ID, p_swap: true, p_share_social: true });
+  });
+
   it.each(["MULTIPLE_CONFLICTS", "HOST_CANNOT_SWAP", "ALREADY_CHECKED_IN_ELSEWHERE", "SLOT_FULL"])(
     "returns the %s copy for a refused swap",
     async (code) => {

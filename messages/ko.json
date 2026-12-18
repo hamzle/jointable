@@ -309,7 +309,34 @@
     "browse": "테이블 둘러보기",
     "error": "{group, select, dining {테이블} other {그룹}} 정보를 불러오지 못했어요.",
     "cancelled": "취소된 {group, select, dining {테이블} other {그룹}}이에요.",
-    "ended": "끝난 {group, select, dining {테이블} other {그룹}}이에요."
+    "ended": "끝난 {group, select, dining {테이블} other {그룹}}이에요.",
+    "share": {
+      "label": "이 {group, select, dining {테이블} other {그룹}}에 내 SNS 계정 공개하기",
+      "hint": "나처럼 공개한 사람만 내 계정을 볼 수 있어요. 언제든 끌 수 있어요.",
+      "noAccount": "아직 추가한 SNS 계정이 없어요.",
+      "addAccount": "Me에서 계정 추가하기",
+      "started": "{group, select, dining {테이블} other {그룹}}이 시작된 뒤에는 공개를 켤 수 없어요.",
+      "on": "이 {group, select, dining {테이블} other {그룹}}에 내 계정을 공개했어요",
+      "off": "이 {group, select, dining {테이블} other {그룹}}에 내 계정 공개를 껐어요"
+    },
+    "accounts": {
+      "view": "계정 보기",
+      "viewLabel": "{name}님의 계정 보기",
+      "title": "{name}님의 계정",
+      "someone": "게스트",
+      "description": "이 {group, select, dining {테이블} other {그룹}}에 공개한 계정이에요.",
+      "open": "열기",
+      "openLabel": "{platform} 프로필 열기",
+      "copy": "ID 복사",
+      "copyLabel": "{platform} ID 복사",
+      "copied": "{platform} ID를 복사했어요",
+      "copyFailed": "ID를 복사하지 못했어요.",
+      "copyHint": "공개 프로필 링크가 없는 서비스예요. ID를 복사해 {platform} 앱에서 검색해 주세요.",
+      "leavingTitle": "JoinTable 밖으로 이동해요",
+      "leavingBody": "새 탭에서 {platform} 페이지가 열려요. 그곳의 내용은 JoinTable이 관리하지 않아요.",
+      "continue": "{platform} 열기",
+      "back": "돌아가기"
+    }
   },
   "join": {
     "joined": "{group, select, dining {테이블에 참여했어요} other {그룹에 참여했어요}}",
