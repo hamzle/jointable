@@ -11,12 +11,13 @@ import { ICON_PROPS } from "@/components/ui/icon";
 import { StatusPill, type PillStatus } from "@/components/ui/status-pill";
 import { useToast } from "@/components/ui/toast";
 import { Link, useRouter } from "@/lib/i18n/navigation";
-import { checkinState, nextBoundary, untilStart } from "@/lib/my/checkin";
+import { checkinState, hostCodeAvailable, nextBoundary, untilStart } from "@/lib/my/checkin";
 import type { MyItem } from "@/lib/my/schedule";
 import { useClock } from "@/lib/my/use-clock";
 import { useSlotUpdates, type SlotChange } from "@/lib/realtime/use-slot-updates";
 import { setSocialSharingAction } from "@/lib/slot/actions";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
+import { HostCodeButton } from "./host-code-button";
 
 /**
  * 내 일정의 Upcoming(04 S5). 좌석 수와 상태는 slots Realtime으로 갱신한다(participants는 구독하지 않는다).
@@ -97,6 +98,9 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
       </div>
 
       <div className="flex flex-col gap-1">
+        {hostCodeAvailable({ ...slot, hosting: item.hosting, checkinMethod: item.checkinMethod }, now) ? (
+          <HostCodeButton slotId={item.slotId} group={item.group} />
+        ) : null}
         {state.kind === "checkedIn" ? (
           <p className="text-label text-soju-700" data-testid="my-checked-in">
             {t("checkedIn")}

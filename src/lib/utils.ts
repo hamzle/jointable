@@ -6,7 +6,7 @@ import { extendTailwindMerge } from "tailwind-merge";
  * 알려주지 않으면 `text-title`(글자 크기)과 `text-ink`(색)를 같은 그룹으로 보고 하나를 지운다.
  * globals.css의 --text-*, --radius-*, --shadow-* 와 같은 목록을 유지한다(tests/tokens.test.ts가 검사).
  */
-export const TEXT_TOKENS = ["time", "title-lg", "title", "body", "body-sm", "label", "caption"] as const;
+export const TEXT_TOKENS = ["time", "code", "title-lg", "title", "body", "body-sm", "label", "caption"] as const;
 export const RADIUS_TOKENS = ["plate", "chip", "input", "card", "sheet"] as const;
 export const SHADOW_TOKENS = ["sheet", "toast"] as const;
 

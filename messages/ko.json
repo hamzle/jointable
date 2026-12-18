@@ -499,6 +499,17 @@
       "completed": "완료",
       "cancelled": "취소됨",
       "noShow": "노쇼"
+    },
+    "hostCode": {
+      "show": "체크인 코드 보여 주기",
+      "title": "체크인 코드",
+      "description": "{group, select, dining {테이블} other {모임}} 사람들에게 이 코드를 보여 주세요. 각자 입력하면 체크인돼요.",
+      "codeLabel": "체크인 코드 {digits}",
+      "expiresIn": "{time} 후 만료",
+      "expired": "코드가 만료됐어요. 계속 체크인하려면 새 코드를 받아 주세요.",
+      "newCode": "새 코드",
+      "loading": "코드를 받는 중이에요",
+      "close": "닫기"
     }
   },
   "checkIn": {

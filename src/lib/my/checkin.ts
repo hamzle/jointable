@@ -42,3 +42,16 @@ export function untilStart(start: string, now: Date): { hours: number; minutes: 
   const total = Math.ceil(ms / 60_000);
   return { hours: Math.floor(total / 60), minutes: total % 60 };
 }
+
+export type HostCodeSlot = CheckinSlot & { hosting: boolean; checkinMethod: string };
+
+/**
+ * 호스트의 "Show check-in code" 노출(04 S5 host_code, 01 G9, JT-404). 체크인 방식은 슬롯 값으로 정한다.
+ * - 내가 호스트이고 host_code 모임이며 확정(confirmed/full)됐고 체크인 창(시작 30분 전~종료) 안일 때만
+ * - issue_checkin_code는 확정 여부를 보지 않으므로(G9) 확정 전에는 화면에서 숨긴다
+ */
+export function hostCodeAvailable(slot: HostCodeSlot, now: Date): boolean {
+  if (!slot.hosting || slot.checkinMethod !== "host_code" || !CONFIRMED.includes(slot.status)) return false;
+  const t = now.getTime();
+  return t >= Date.parse(slot.start) - OPEN_MS && t <= Date.parse(slot.end);
+}

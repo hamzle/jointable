@@ -499,6 +499,17 @@
       "completed": "Completed",
       "cancelled": "Cancelled",
       "noShow": "No-show"
+    },
+    "hostCode": {
+      "show": "Show check-in code",
+      "title": "Check-in code",
+      "description": "Show this code to your {group, select, dining {table} other {group}}. Each person enters it to check in.",
+      "codeLabel": "Check-in code {digits}",
+      "expiresIn": "Expires in {time}",
+      "expired": "This code has expired. Get a new code to keep checking people in.",
+      "newCode": "New code",
+      "loading": "Getting a code",
+      "close": "Done"
     }
   },
   "checkIn": {

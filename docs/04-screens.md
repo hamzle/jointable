@@ -425,6 +425,12 @@
   - 카메라 권한 거부: "Allow camera access to scan the table's QR code" + 브라우저의 사이트 설정에서 카메라를 허용하라는 안내 + "Try again". 웹에서는 브라우저 설정 화면으로 바로 가는 링크를 만들 수 없어 안내 문구로 대신한다. 카메라가 없거나 쓸 수 없으면 "We can't use the camera here".
   - QR 인식: `BarcodeDetector`가 QR을 지원하면 그것을, 아니면 jsQR(스캔 화면에서만 불러옴, iOS Safari 등).
 
+- 구현 메모(JT-404, 호스트 체크인 코드)
+  - 내 일정 카드에 "Show check-in code"(보조 버튼). 내가 호스트이고 `host_code` 모임이며 확정(confirmed/full)됐고 체크인 창(시작 30분 전~종료) 안일 때만 보인다(`hostCodeAvailable`, G9). 창이 열리는 순간 카드가 다시 계산한다(useClock).
+  - 바텀시트: 6자리를 `text-code`(48px, 고정폭 숫자)로, 스크린리더에는 한 자리씩 읽히게. "Expires in 9:42" 카운트다운(1초 갱신), 0:00이 되면 "This code has expired. Get a new code to keep checking people in."과 "New code"(주 버튼으로 바뀜).
+  - 시트를 닫았다 다시 열면 유효한 동안 같은 코드를 보여 준다(다시 발급하면 참가자가 입력 중인 코드가 무효가 되므로). 새로 발급은 "New code"만.
+  - RPC가 만료 시각을 돌려주지 않아 카운트다운은 받은 순간부터 10분(`CHECKIN_CODE_TTL_MS`, SQL 값과 같은지 테스트로 확인). 만료 판단은 서버가 한다.
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```

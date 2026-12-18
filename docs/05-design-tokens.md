@@ -102,6 +102,7 @@
 | 토큰 | 크기/행간 | 두께 | 용도 |
 |---|---|---|---|
 | `time` | 28 / 32 | 800, `tabular-nums`, 자간 -0.01em | 카드·상세의 시작 시각 |
+| `code` | 48 / 56 | 800, `tabular-nums`, 자간 0.12em | 호스트가 보여 주는 6자리 체크인 코드(테이블 건너편에서도 읽히게, JT-404) |
 | `title-lg` | 22 / 28 | 700 | 화면 제목 |
 | `title` | 18 / 24 | 700 | 모임 제목, 섹션 제목 |
 | `body` | 16 / 1.6 | 400 | 본문 |
@@ -253,7 +254,7 @@
 | 색 (토큰 이름) | `soju-600/700/100` `indigo-600/100` `ember-400/100` `ember-text` `plum-600/100` `bg` `surface` `surface-sunken` `border` `ink` `disabled` `danger-600/100` `success` `focus` | 예: `bg-surface`, `text-ink`, `border-border` |
 | 색 (shadcn 의미 이름) | `background` `foreground` `card` `popover` `primary` `secondary` `accent` `muted` `destructive` (+ `-foreground`) `input` `ring` | shadcn 컴포넌트용. 모두 위 토큰을 가리킨다 |
 | 보조 텍스트 | `text-muted-foreground` | `--jt-muted`. **`muted`는 shadcn 관례대로 가라앉은 배경**(`--jt-surface-sunken`)이다 |
-| 글자 | `text-time` `text-title-lg` `text-title` `text-body` `text-body-sm` `text-label` `text-caption` | 크기·행간·두께가 함께 적용된다. 시각은 `tabular-nums`를 함께 쓴다 |
+| 글자 | `text-time` `text-code` `text-title-lg` `text-title` `text-body` `text-body-sm` `text-label` `text-caption` | 크기·행간·두께가 함께 적용된다. 시각은 `tabular-nums`를 함께 쓴다 |
 | radius | `rounded-plate` `rounded-chip` `rounded-input` `rounded-card` `rounded-t-sheet` | |
 | 그림자 | `shadow-sheet` `shadow-toast` | 떠 있는 요소에만 |
 | 모션 | `ease-jt`, `duration-(--jt-dur-fast)`, `duration-(--jt-dur-base)` | |

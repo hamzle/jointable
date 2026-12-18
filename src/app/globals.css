@@ -132,6 +132,10 @@
   --text-time--line-height: 2rem;
   --text-time--font-weight: 800;
   --text-time--letter-spacing: -0.01em;
+  --text-code: 3rem;
+  --text-code--line-height: 3.5rem;
+  --text-code--font-weight: 800;
+  --text-code--letter-spacing: 0.12em;
   --text-title-lg: 1.375rem;
   --text-title-lg--line-height: 1.75rem;
   --text-title-lg--font-weight: 700;
