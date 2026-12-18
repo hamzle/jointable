@@ -291,6 +291,13 @@
  [ Go to verification ]   (이동 경로: /me/trust)
 ```
 
+- 구현 메모(JT-301, 호스트 인증 게이트)
+  - `/slots/new` 진입 판단은 `src/lib/slot/host-access.ts`: 비로그인 → "Sign in to host a table"(로그인 시트, 개설 의도 보존), 온보딩 전 → "Finish profile"(온보딩 시트), 호스트 인증 없음 → 게이트, 그 밖 → 1단계. 조회 실패는 오류 문구 + "Try again".
+  - 인증 기준은 `social_links`의 `verified_*` 또는 `identity_verifications` 본인 행이다(미인증 SNS는 세지 않는다). 게이트 여부는 카테고리 값으로 정한다: 활성 카테고리 중 `host_trust_required=false`가 있으면 막지 않는다(현재는 모두 `true`라 미인증이면 항상 게이트).
+  - `HOST_VERIFICATION_REQUIRED`는 `opensHostGate()`로 같은 게이트(`HostGate`)를 연다. 개설 RPC 연결(JT-305)에서 쓴다.
+  - "Go to verification"은 개설 의도(`create`)를 보존하고 `/me/trust`로 간다. `/me/trust`는 JT-501 전까지 임시 화면이며, 개설 의도가 남아 있으면 "Back to hosting"을 보여 준다. 1단계가 열리면 의도를 지운다.
+  - 1단계의 카테고리 선택은 JT-302에서 채운다(지금은 "Step 1 of 5" 제목만).
+
 - **장소 단계(2단계) 탭:** *Partner places*(제휴 장소: 혜택, 테이블 QR), *Confirmed places*(운영자가 점포에 확인해 둔 비제휴 장소: 점포가 상시 허용한 곳, 또는 내 승인된 요청의 장소), *Request a place*(S4b). 비제휴를 허용하지 않는 카테고리(주점, 투어·공연)에서는 *Request a place* 탭을 숨긴다.
 - 승인된 요청의 장소를 고르면 시간 단계에서 **승인된 시간대와 최대 인원**을 안내하고 범위 밖은 선택하지 못하게 한다. 서버가 최종 검증한다(`APPROVAL_OUT_OF_RANGE`).
 - 날짜·시간 선택기는 카테고리 규칙의 **최소 여유 시간 ~ 최대 여유 시간** 범위로 제한한다(제휴 다이닝은 3시간 ~ 72시간이 시작값). 비제휴 장소는 최소 여유가 더 길고 인원 미달 자동 취소가 시작 3시간 전이라는 점을 5단계 확인 화면에 안내한다(자동 취소 시각은 `confirm_hours_before` 값).

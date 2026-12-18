@@ -361,5 +361,31 @@
     "stay": "Stay",
     "left": "You left this {group, select, dining {table} other {group}}",
     "cancelled": "You left, so this {group, select, dining {table} other {group}} was cancelled."
+  },
+  "createSlot": {
+    "step": "Step {n} of {total}",
+    "step1Title": "What are you hosting?",
+    "signedOutTitle": "Sign in to host a table",
+    "signedOutBody": "Guests see who's hosting, so hosting starts with signing in.",
+    "signIn": "Sign in",
+    "onboardingTitle": "Finish your profile to host",
+    "onboardingBody": "Add a few details about yourself, then you can host.",
+    "finishProfile": "Finish profile",
+    "error": "We couldn't open hosting right now.",
+    "gate": {
+      "title": "Verify to host a table",
+      "body": "Hosts need to confirm who they are so guests feel safe.",
+      "choose": "Choose one:",
+      "social": "Verify a social account",
+      "identity": "Verify your phone or ID",
+      "guests": "Guests don't need to verify.",
+      "go": "Go to verification"
+    }
+  },
+  "trust": {
+    "title": "Verification",
+    "intro": "Hosts must verify. Guests can, to build trust.",
+    "soon": "Adding and verifying accounts here is coming soon.",
+    "backToHosting": "Back to hosting"
   }
 }

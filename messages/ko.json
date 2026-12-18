@@ -361,5 +361,31 @@
     "stay": "계속 참여하기",
     "left": "{group, select, dining {테이블에서} other {그룹에서}} 나왔어요",
     "cancelled": "나가면서 이 {group, select, dining {테이블이} other {그룹이}} 취소됐어요."
+  },
+  "createSlot": {
+    "step": "{total}단계 중 {n}단계",
+    "step1Title": "어떤 모임을 열까요?",
+    "signedOutTitle": "테이블을 열려면 로그인해 주세요",
+    "signedOutBody": "게스트가 호스트를 알 수 있도록 로그인한 뒤에 열 수 있어요.",
+    "signIn": "로그인",
+    "onboardingTitle": "프로필을 마치면 테이블을 열 수 있어요",
+    "onboardingBody": "나에 대한 정보를 몇 가지만 알려 주세요.",
+    "finishProfile": "프로필 마치기",
+    "error": "지금은 모임 만들기를 열 수 없어요.",
+    "gate": {
+      "title": "테이블을 열려면 인증이 필요해요",
+      "body": "게스트가 안심할 수 있도록 호스트는 본인을 확인해야 해요.",
+      "choose": "하나를 고르세요:",
+      "social": "SNS 계정 인증",
+      "identity": "휴대폰 또는 신분증 인증",
+      "guests": "게스트는 인증하지 않아도 돼요.",
+      "go": "인증하러 가기"
+    }
+  },
+  "trust": {
+    "title": "인증",
+    "intro": "호스트는 인증이 필요해요. 게스트도 신뢰를 위해 인증할 수 있어요.",
+    "soon": "계정 추가와 인증은 곧 여기서 할 수 있어요.",
+    "backToHosting": "모임 만들기로 돌아가기"
   }
 }

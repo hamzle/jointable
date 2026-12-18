@@ -12,7 +12,7 @@ import { cn } from "@/lib/utils";
 
 /**
  * 피드의 "Host a table"(04 S2, 0절: 개설은 탭이 아니라 피드 버튼에서 시작).
- * 비로그인이면 로그인 시트를 열고 개설 의도를 보존한다. 호스트 인증 게이트는 JT-301에서 다룬다.
+ * 비로그인이면 로그인 시트를 열고 개설 의도를 보존한다. 호스트 인증 게이트는 /slots/new가 판단한다(JT-301).
  */
 export function HostTableButton({ className }: { className?: string }) {
   const t = useTranslations("feed.list");

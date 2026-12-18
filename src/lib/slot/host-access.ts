@@ -1,0 +1,47 @@
+import "server-only";
+
+import type { Db } from "@/lib/rpc/call";
+
+/**
+ * "Host a table" 진입 판단(04 S4 게이트, 01 BR-15). 화면 표시용이며 최종 판단은 create_slot이 한다.
+ * - 호스트 신뢰 인증: social_links 중 verified_* 또는 identity_verifications 본인 행(둘 다 본인 행만 보이는 RLS)
+ * - 게이트는 카테고리 값으로 정한다: 활성 카테고리 중 host_trust_required=false가 하나라도 있으면 막지 않는다
+ *   (그 카테고리는 인증 없이 개설할 수 있으므로). 카테고리 이름으로 분기하지 않는다
+ * 조회에 실패하면 HostAccessError를 던지고 화면은 오류 상태(다시 시도)를 보인다.
+ */
+export type HostAccess = { kind: "signedOut" } | { kind: "onboarding" } | { kind: "gate" } | { kind: "ready" };
+
+export class HostAccessError extends Error {
+  constructor(readonly step: string, readonly code: string | undefined) {
+    super(`host access ${step} failed`);
+  }
+}
+
+export async function loadHostAccess(db: Db): Promise<HostAccess> {
+  const { data: claims } = await db.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return { kind: "signedOut" };
+
+  const [profile, links, identities, openCategories] = await Promise.all([
+    db.from("users").select("is_onboarded").eq("id", userId).maybeSingle(),
+    db
+      .from("social_links")
+      .select("id", { count: "exact", head: true })
+      .eq("user_id", userId)
+      .neq("verification", "unverified"),
+    db.from("identity_verifications").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    db
+      .from("activity_categories")
+      .select("code", { count: "exact", head: true })
+      .eq("enabled", true)
+      .eq("host_trust_required", false),
+  ]);
+  if (profile.error) throw new HostAccessError("profile", profile.error.code);
+  if (links.error) throw new HostAccessError("social", links.error.code);
+  if (identities.error) throw new HostAccessError("identity", identities.error.code);
+  if (openCategories.error) throw new HostAccessError("categories", openCategories.error.code);
+
+  if (!profile.data?.is_onboarded) return { kind: "onboarding" };
+  const trusted = (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
+  return trusted || (openCategories.count ?? 0) > 0 ? { kind: "ready" } : { kind: "gate" };
+}

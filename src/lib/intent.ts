@@ -36,3 +36,17 @@ export function saveIntent(intent: Intent): void {
   const secure = window.location.protocol === "https:" ? "; Secure" : "";
   document.cookie = `${INTENT_COOKIE}=${serializeIntent(intent)}; Path=/; Max-Age=${INTENT_MAX_AGE_SECONDS}; SameSite=Lax${secure}`;
 }
+
+/** 브라우저에 남아 있는 의도를 읽는다(표시용). 권한 판단에 쓰지 않는다. */
+export function readIntent(): Intent | null {
+  const raw = document.cookie
+    .split("; ")
+    .find((part) => part.startsWith(`${INTENT_COOKIE}=`))
+    ?.slice(INTENT_COOKIE.length + 1);
+  return parseIntent(raw);
+}
+
+/** 브라우저에서 의도를 지운다. */
+export function clearIntent(): void {
+  document.cookie = `${INTENT_COOKIE}=; Path=/; Max-Age=0; SameSite=Lax`;
+}
