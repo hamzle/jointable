@@ -7,6 +7,8 @@
  * - Request a place: allow_non_partner_venue인 카테고리에서만
  * 모든 목록은 allowed_venue_types 안의 장소만 남긴다.
  */
+import type { TimeRules } from "./create-time";
+
 export type VenueTab = "partner" | "confirmed" | "request";
 
 export type CreateCategory = {
@@ -15,6 +17,8 @@ export type CreateCategory = {
   allowedVenueTypes: string[];
   requiresPartnerVenue: boolean;
   allowNonPartnerVenue: boolean;
+  /** 3단계 시간 규칙(rules, non_partner_rules, default_duration_min) */
+  time: TimeRules;
 };
 
 export type CreateVenue = {

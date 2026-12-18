@@ -1,7 +1,7 @@
 "use client";
 
 import { MapPin } from "lucide-react";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 
 import { VenueBadge } from "@/components/slot/venue-badge";
@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
 import { Link } from "@/lib/i18n/navigation";
 import { clearIntent, readIntent } from "@/lib/intent";
+import { startBounds, startDays, startWindow, type StartDay, type StartWindow } from "@/lib/slot/create-time";
 import {
   venueTabs,
   venuesForTab,
@@ -17,13 +18,15 @@ import {
   type CreateVenue,
   type VenueTab,
 } from "@/lib/slot/create-venues";
+import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { cn } from "@/lib/utils";
 
 /**
- * 모임 개설 단계(04 S4, "Step N of 5"). JT-302는 1단계(카테고리)와 2단계(장소)를 채운다.
- * 3단계 이후(시간, 인원, 확인)는 JT-303~305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
+ * 모임 개설 단계(04 S4, "Step N of 5"). 1단계(카테고리)와 2단계(장소)는 JT-302, 3단계(시간)는 JT-303.
+ * 4단계 이후(인원, 확인)는 JT-304~305. 단계 이동은 화면 상태일 뿐이고 개설은 create_slot이 판단한다.
  */
 const TOTAL_STEPS = 5;
+type Step = 1 | 2 | 3 | 4;
 
 export type CreateWizardProps = {
   categories: CreateCategory[];
@@ -33,10 +36,15 @@ export type CreateWizardProps = {
 
 export function CreateWizard({ categories, venues, approvals }: CreateWizardProps) {
   const t = useTranslations("createSlot");
-  const [step, setStep] = React.useState<1 | 2 | 3>(1);
+  const [step, setStep] = React.useState<Step>(1);
   const [categoryCode, setCategoryCode] = React.useState<string | null>(null);
   const [tab, setTab] = React.useState<VenueTab>("partner");
   const [venueId, setVenueId] = React.useState<string | null>(null);
+  // 3단계: 선택 범위는 단계에 들어올 때의 현재 시각으로 계산한다(서버가 다시 검사한다)
+  const [timeRange, setTimeRange] = React.useState<StartWindow | null>(null);
+  const [days, setDays] = React.useState<StartDay[]>([]);
+  const [dayKey, setDayKey] = React.useState<string | null>(null);
+  const [start, setStart] = React.useState<string | null>(null);
   const headingRef = React.useRef<HTMLHeadingElement>(null);
 
   // 게이트를 거쳐 보존한 개설 의도는 여기까지 왔으면 이룬 것이므로 지운다(JT-301)
@@ -45,8 +53,21 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
   }, []);
 
   const category = categories.find((c) => c.code === categoryCode) ?? null;
+  const venue = venues.find((v) => v.id === venueId) ?? null;
 
-  const go = (next: 1 | 2 | 3) => {
+  const openTime = () => {
+    if (!category || !venue) return;
+    const range = startWindow(category, venue, approvals, new Date());
+    const next = startDays(range);
+    setTimeRange(range);
+    setDays(next);
+    const keep = start ? next.find((d) => d.times.some((x) => x.allowed && x.start.toISOString() === start)) : undefined;
+    if (!keep) setStart(null);
+    setDayKey(keep?.key ?? next[0]?.key ?? null);
+  };
+
+  const go = (next: Step) => {
+    if (next === 3) openTime();
     setStep(next);
     // 단계가 바뀌면 제목으로 포커스를 옮겨 화면 낭독기가 새 단계를 읽게 한다
     requestAnimationFrame(() => headingRef.current?.focus());
@@ -57,9 +78,17 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
     setCategoryCode(code);
     setTab("partner");
     setVenueId(null);
+    setStart(null);
   };
 
-  const title = step === 1 ? t("step1Title") : step === 2 ? t("step2Title") : t("step3Title");
+  const chooseVenue = (id: string) => {
+    if (id === venueId) return;
+    setVenueId(id);
+    setStart(null);
+  };
+
+  const title = { 1: t("step1Title"), 2: t("step2Title"), 3: t("step3Title"), 4: t("step4Title") }[step];
+  const canNext = step === 1 ? !!category : step === 2 ? !!venueId : step === 3 ? !!start : false;
 
   return (
     <section aria-labelledby="create-step-title" className="flex flex-col gap-4 pb-6" data-testid={`create-step-${step}`}>
@@ -80,24 +109,37 @@ export function CreateWizard({ categories, venues, approvals }: CreateWizardProp
           venues={venuesForTab(category, tab, venues, approvals)}
           approvedIds={new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId))}
           value={venueId}
-          onChange={setVenueId}
+          onChange={chooseVenue}
+        />
+      ) : step === 3 ? (
+        <StepTime
+          days={days}
+          dayKey={dayKey}
+          onDay={setDayKey}
+          value={start}
+          onChange={setStart}
+          latestEndLocal={timeRange?.latestEndLocal ?? null}
+          approvals={
+            timeRange?.approvals
+              ? approvals.filter((a) => a.categoryCode === category?.code && a.venueId === venueId)
+              : []
+          }
         />
       ) : null}
 
       <div className="flex gap-2">
         {step > 1 ? (
-          <Button variant="secondary" offlineSafe className="flex-1" onClick={() => go(step === 3 ? 2 : 1)}>
+          <Button variant="secondary" offlineSafe className="flex-1" onClick={() => go((step - 1) as Step)}>
             {t("back")}
           </Button>
         ) : null}
-        {step < 3 ? (
+        {step < 4 ? (
           <Button
             offlineSafe
             className="flex-1"
-            aria-disabled={(step === 1 ? !category : !venueId) || undefined}
+            aria-disabled={!canNext || undefined}
             onClick={() => {
-              if (step === 1 && category) go(2);
-              else if (step === 2 && venueId) go(3);
+              if (canNext) go((step + 1) as Step);
             }}
           >
             {t("next")}
@@ -210,6 +252,130 @@ function StepVenue({
             {t("noVenues")}
           </p>
         )}
+      </div>
+    </div>
+  );
+}
+
+function StepTime({
+  days,
+  dayKey,
+  onDay,
+  value,
+  onChange,
+  latestEndLocal,
+  approvals,
+}: {
+  days: StartDay[];
+  dayKey: string | null;
+  onDay: (key: string) => void;
+  value: string | null;
+  onChange: (iso: string | null) => void;
+  latestEndLocal: string | null;
+  /** 승인 요청 장소면 그 요청들(승인 시간대와 최대 인원 안내) */
+  approvals: CreateApproval[];
+}) {
+  const t = useTranslations("createSlot.time");
+  const tCommon = useTranslations("common");
+  const tCard = useTranslations("slotCard");
+  const locale = useLocale();
+  const id = React.useId();
+  // 날짜 라벨의 기준 시각. 단계가 열릴 때 한 번 정한다
+  const [now] = React.useState(() => new Date());
+
+  const day = days.find((d) => d.key === dayKey) ?? null;
+  const bounds = startBounds(days);
+  const dayText = (date: Date) => {
+    const label = dayLabel(date, now, locale);
+    return label.kind === "date" ? label.text : tCard(label.kind);
+  };
+  const when = (date: Date) => `${dayText(date)} ${timeLabel(date, locale)}`;
+
+  if (!day || !bounds) {
+    return (
+      <p className="text-body text-muted-foreground" data-testid="no-times">
+        {t("none")}
+      </p>
+    );
+  }
+
+  const chooseDay = (key: string) => {
+    onDay(key);
+    const next = days.find((d) => d.key === key);
+    if (value && !next?.times.some((x) => x.allowed && x.start.toISOString() === value)) onChange(null);
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      {/* 시간은 모두 Asia/Seoul 기준이다(04 2절). 보조 문구는 이 단계에서 한 번만 보인다 */}
+      <p className="text-caption text-muted-foreground" data-testid="seoul-time">
+        {tCommon("seoulTime")}
+      </p>
+
+      {approvals.map((a) => (
+        <p key={a.requestId} className="rounded-card bg-surface-sunken p-3 text-body-sm text-ink" data-testid="approved-window">
+          {t("approved", {
+            from: when(new Date(a.start)),
+            to: timeLabel(new Date(a.end), locale),
+            people: a.partyMax,
+          })}
+        </p>
+      ))}
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-label text-ink">{t("date")}</legend>
+        <div className="flex gap-2 overflow-x-auto" data-testid="start-days">
+          {days.map((d) => (
+            <label
+              key={d.key}
+              className={cn(
+                "flex min-h-11 shrink-0 cursor-pointer items-center rounded-chip border px-4 text-label whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                d.key === dayKey ? "border-primary bg-secondary text-soju-700" : "border-border bg-surface text-ink",
+              )}
+            >
+              <input
+                type="radio"
+                name={`${id}-day`}
+                value={d.key}
+                checked={d.key === dayKey}
+                onChange={() => chooseDay(d.key)}
+                className="sr-only"
+              />
+              {dayText(d.midnight)}
+            </label>
+          ))}
+        </div>
+      </fieldset>
+
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${id}-time`} className="text-label text-ink">
+          {t("time")}
+        </label>
+        <select
+          id={`${id}-time`}
+          value={value ?? ""}
+          onChange={(e) => onChange(e.target.value || null)}
+          aria-describedby={`${id}-range`}
+          className="min-h-11 rounded-input border border-border bg-surface px-3 text-body text-ink"
+          data-testid="start-time"
+        >
+          <option value="" disabled>
+            {t("choose")}
+          </option>
+          {day.times.map((x) => (
+            <option key={x.start.toISOString()} value={x.start.toISOString()} disabled={!x.allowed}>
+              {timeLabel(x.start, locale)}
+            </option>
+          ))}
+        </select>
+        <p id={`${id}-range`} className="text-body-sm text-muted-foreground" data-testid="start-range">
+          {t("range", { earliest: when(bounds.first), latest: when(bounds.last) })}
+        </p>
+        {latestEndLocal ? (
+          <p className="text-body-sm text-muted-foreground" data-testid="end-limit">
+            {t("endBy", { time: latestEndLocal })}
+          </p>
+        ) : null}
       </div>
     </div>
   );

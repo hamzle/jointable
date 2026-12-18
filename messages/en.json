@@ -383,6 +383,7 @@
     },
     "step2Title": "Where?",
     "step3Title": "When?",
+    "step4Title": "Who can join?",
     "next": "Next",
     "back": "Back",
     "noCategories": "No activities are open for hosting right now.",
@@ -397,6 +398,15 @@
       "body": "Have a restaurant in mind? We'll check with the restaurant for you.",
       "hint": "Ask at least a day before. You can host there once the restaurant says yes.",
       "cta": "Request a place"
+    },
+    "time": {
+      "date": "Date",
+      "time": "Start time",
+      "choose": "Choose a time",
+      "range": "Start between {earliest} and {latest}.",
+      "approved": "The restaurant approved {from} to {to}, up to {people} people. Pick a start time in that window.",
+      "endBy": "It needs to end by {time}.",
+      "none": "No start times are open for this place right now. Choose another place."
     }
   },
   "trust": {

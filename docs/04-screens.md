@@ -303,7 +303,15 @@
   - 2단계 탭: Partner places는 항상. Confirmed places는 비제휴 장소를 쓸 수 있는 카테고리(`requires_partner_venue=false` 또는 `allow_non_partner_venue=true`)에서만 보이며, 제휴가 필요한 카테고리면 상시 허용 장소와 내 미사용 승인 요청(승인 시간대가 끝나지 않은 것)의 장소만 보인다("Approved for your request"). Request a place는 `allow_non_partner_venue`에서만. 따라서 `dining_drink`는 Partner places만 보인다.
   - 목록은 `allowed_venue_types` 안의 장소만, 배지(VenueBadge)와 숙소 컨텍스트면 도보 시간(가까운 순), 아니면 지역.
   - Request a place 탭은 안내와 `/slots/request` 링크만 둔다. 요청 폼은 JT-701 전까지 임시 화면이다.
-  - 단계가 바뀌면 제목으로 포커스를 옮긴다. 3단계는 제목만 있고 JT-303에서 채운다.
+  - 단계가 바뀌면 제목으로 포커스를 옮긴다.
+- 구현 메모(JT-303, 3단계 시간)
+  - 범위 계산은 `src/lib/slot/create-time.ts`. `create_slot`의 시간 검사를 화면에서 미리 따라 하며 최종 판단은 RPC가 한다.
+  - 최소 여유는 비제휴 흐름(제휴가 필요한 카테고리의 비제휴 장소)이면 `non_partner_rules.min_lead_hours`, 아니면 `rules.min_lead_hours`. 최대 여유는 `rules.max_lead_hours`. 종료 상한은 `rules.latest_end_local`(종료 = 시작 + `default_duration_min`, 서울 시각의 시:분 비교). 규칙 JSON은 Zod로 읽고, 값이 없거나 잘못되면 그 제한을 두지 않는다(코드에 기본 시간 값을 두지 않으며 서버가 기본값으로 다시 검사한다).
+  - 승인 요청 장소(상시 허용이 없는 비제휴 장소)는 승인 시간대 안에서 시작하고 끝나는 시각만 고를 수 있고, 승인 시간대와 최대 인원을 안내한다. 상시 허용 장소는 시간대 제한이 없다.
+  - 화면: "Seoul time" 보조 문구 1회, 날짜 칩(선택 가능한 시각이 있는 날만, Today/Tomorrow/"Sat, Dec 20"), 시간은 그날의 30분 단위 48개를 담은 선택 상자이며 범위 밖은 비활성. "Start between {earliest} and {latest}." 안내. 고를 시각이 없으면 다른 장소를 고르라는 문구.
+  - 범위는 3단계에 들어올 때의 현재 시각으로 계산한다. 장소나 카테고리를 바꾸면 고른 시간을 지운다.
+  - 최대 여유가 없는 카테고리는 날짜를 14일까지만 보여 준다(표시 범위이며 규칙이 아니다).
+  - 4단계는 제목만 있고 JT-304에서 채운다.
 
 - **장소 단계(2단계) 탭:** *Partner places*(제휴 장소: 혜택, 테이블 QR), *Confirmed places*(운영자가 점포에 확인해 둔 비제휴 장소: 점포가 상시 허용한 곳, 또는 내 승인된 요청의 장소), *Request a place*(S4b). 비제휴를 허용하지 않는 카테고리(주점, 투어·공연)에서는 *Request a place* 탭을 숨긴다.
 - 승인된 요청의 장소를 고르면 시간 단계에서 **승인된 시간대와 최대 인원**을 안내하고 범위 밖은 선택하지 못하게 한다. 서버가 최종 검증한다(`APPROVAL_OUT_OF_RANGE`).

@@ -2,6 +2,7 @@ import "server-only";
 
 import { areaLabel, type FeedContext } from "@/lib/entry/context";
 import type { Db } from "@/lib/rpc/call";
+import { parseTimeRules } from "./create-time";
 import { sortVenues, type CreateApproval, type CreateCategory, type CreateVenue } from "./create-venues";
 
 /**
@@ -25,7 +26,7 @@ export async function loadCreateOptions(
   const [categoriesRes, venuesRes, approvalsRes, walkRes] = await Promise.all([
     db
       .from("activity_categories")
-      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue")
+      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, rules, non_partner_rules, default_duration_min")
       .eq("enabled", true)
       .order("code"),
     db.from("venues").select("id, name_ko, name_en, venue_type, source, standing_approval, areas(label_ko, label_en)"),
@@ -62,6 +63,7 @@ export async function loadCreateOptions(
       allowedVenueTypes: c.allowed_venue_types,
       requiresPartnerVenue: c.requires_partner_venue,
       allowNonPartnerVenue: c.allow_non_partner_venue,
+      time: parseTimeRules(c.rules, c.non_partner_rules, c.default_duration_min),
     })),
     venues: sortVenues(venues, locale),
     approvals: approvalsRes.data.flatMap((r) =>
