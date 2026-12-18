@@ -503,7 +503,28 @@
   },
   "checkIn": {
     "title": "Check in",
-    "soon": "Checking in here is coming soon.",
-    "back": "Back to My schedule"
+    "back": "Back to My schedule",
+    "codeSoon": "This {group, select, dining {table} other {group}} checks in with a code from your host. Entering the code here is coming soon.",
+    "scan": {
+      "videoLabel": "Camera view for scanning the QR code",
+      "starting": "Turning on the camera",
+      "hint": "Point your camera at the QR code on your table at {venue}.",
+      "checking": "Checking you in",
+      "deniedTitle": "Allow camera access to scan the table's QR code",
+      "deniedBody": "Open your browser's settings for this site, allow the camera, then try again.",
+      "unavailableTitle": "We can't use the camera here",
+      "unavailableBody": "Open this page in your phone's browser, such as Safari or Chrome, and try again.",
+      "tryAgain": "Try again",
+      "scanAgain": "Scan again",
+      "errors": {
+        "INVALID_QR": "We can't read this as a table QR code. Scan the code on your table.",
+        "VENUE_MISMATCH": "This QR code is for a different place. Scan the code at {venue}.",
+        "USE_HOST_CODE": "This {group, select, dining {table} other {group}} checks in with a code from your host."
+      }
+    },
+    "done": {
+      "title": "You're checked in",
+      "already": "You'd already checked in to this table."
+    }
   }
 }

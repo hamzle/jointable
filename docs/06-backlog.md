@@ -348,7 +348,7 @@
   - Given 정상 스캔, When 처리되면, Then 참가 상태가 `checked_in`이고 `verified_visits`가 1 늘어난다.
   - Given 이미 체크인, When 다시 스캔하면, Then `ALREADY_CHECKED_IN`으로 성공 화면이 다시 보인다.
   - Given 카메라 권한 거부, When 스캔을 열면, Then "Allow camera access to scan the table's QR code"와 설정 안내가 보인다.
-- **결정 필요** rate limit 저장소(6절 D-16).
+- **결정** rate limit 저장소는 Postgres(D-16, 02 3.7). QR 인식은 BarcodeDetector + jsQR. QR 내용은 페이로드만(URL 아님).
 
 ### JT-404 체크인 코드 발급 (호스트)
 - **상태** Ready · **선행** JT-401 · **참조** 04 S5 host_code, 02 2.9
@@ -359,7 +359,7 @@
   - Given 10분 경과, When 화면을 보면, Then 카운트다운이 0이고 새 코드 발급을 안내한다.
 
 ### JT-405 체크인 코드 입력 (참가자)
-- **상태** Blocked(D-16 rate limit 저장소) · **선행** JT-404 · **참조** 02 2.10, 01 G10
+- **상태** Ready(D-16 결정됨: 02 3.7) · **선행** JT-404 · **참조** 02 2.10, 01 G10
 - **범위** 숫자 키패드 6칸 입력 → 서버 Action에서 rate limit 확인 후 `check_in_with_code`. `RATE_LIMITED` 문구. `host_code` 방문 인증 안내("Your visit counts once {n} people have checked in.").
 - **인수 조건**
   - Given 같은 사용자·슬롯에서 정해진 횟수(예: 1분 5회) 초과, When 다시 시도하면, Then RPC를 호출하지 않고 "Too many attempts. Wait a minute and try again."이 보인다.
@@ -601,7 +601,7 @@
 | D-13 | 장소 요청 운영 절차(담당, 점포 연락 채널, 처리 목표 시간) | JT-805 | CLAUDE.md 14 |
 | D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) | JT-407 | 7절 I-8 |
 | D-15 | 오류 모니터링 도구 | JT-906 | docx 2.1 |
-| D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
+| D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) — **결정: Postgres `rate_limits` + `hit_rate_limit`(service role), 새 라이브러리 없음(JT-403)** | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
 | D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
 | D-18 | 성능 목표 수치 | JT-905 | docx 8.1 |
 

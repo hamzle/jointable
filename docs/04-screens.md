@@ -419,6 +419,12 @@
   - "Place requests" 영역은 자리만 잡아 두었다(JT-702).
   - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /my), 오류(다시 시도), 일정 없음("Find a table"), Upcoming만 비었으면 한 줄 안내.
 
+- 구현 메모(JT-403, QR 체크인 `/slots/{id}/check-in`)
+  - 서버가 내 참가 정보(세션, RLS)로 상태를 정한다: 비로그인(로그인 시트) / 참여 중 아님("You're not part of this table.") / 체크인 완료("You're checked in") / 창 밖·확정 전(내 일정과 같은 사유 문구) / `host_code` 모임(코드 안내, 입력은 JT-405) / `venue_qr`이고 창 안이면 스캔.
+  - 스캔: 화면에 들어오면 후면 카메라를 켠다. QR을 읽으면 카메라를 끄고 서버로 보낸다(02 3.1 Route Handler). 실패하면 문구 + "Scan again", 성공하면 "You're checked in"(이미 체크인이면 보조 문구). 성공 화면의 인원·혜택 카드는 JT-406.
+  - 카메라 권한 거부: "Allow camera access to scan the table's QR code" + 브라우저의 사이트 설정에서 카메라를 허용하라는 안내 + "Try again". 웹에서는 브라우저 설정 화면으로 바로 가는 링크를 만들 수 없어 안내 문구로 대신한다. 카메라가 없거나 쓸 수 없으면 "We can't use the camera here".
+  - QR 인식: `BarcodeDetector`가 QR을 지원하면 그것을, 아니면 jsQR(스캔 화면에서만 불러옴, iOS Safari 등).
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```
@@ -523,6 +529,9 @@
 | NO_SOCIAL_LINK | Add a social account first. | 먼저 SNS 계정을 추가해 주세요. |
 | ALREADY_REDEEMED_OR_INVALID | This benefit was already used or isn't valid. | 이미 사용했거나 유효하지 않은 혜택이에요. |
 | RATE_LIMITED (앱 계층) | Too many attempts. Wait a minute and try again. | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요. |
+| INVALID_QR (앱 계층) | We can't read this as a table QR code. Scan the code on your table. | 테이블 QR 코드로 읽을 수 없어요. 테이블에 있는 코드를 스캔해 주세요. |
+| VENUE_MISMATCH (앱 계층) | This QR code is for a different place. Scan the code at {venue}. | 다른 장소의 QR 코드예요. {venue}의 코드를 스캔해 주세요. |
+| USE_HOST_CODE (앱 계층) | This table checks in with a code from your host. | 이 테이블은 호스트가 보여 주는 코드로 체크인해요. |
 | (기본값) | Something went wrong. Try again in a moment. | 문제가 생겼어요. 잠시 후 다시 시도해 주세요. |
 
 ## 5. 핵심 마이크로카피

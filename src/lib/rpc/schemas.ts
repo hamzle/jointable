@@ -12,6 +12,7 @@ export const leaveSlotOk = z.object({
 });
 export const issueCheckinCodeOk = z.object({ code: z.string().regex(/^\d{6}$/) });
 export const checkedInOk = z.object({ checked_in_count: z.number().int().nonnegative() });
+export const rateLimitOk = z.object({ allowed: z.boolean(), retry_after_seconds: z.number().int().nonnegative() });
 export const requestVenueSlotOk = z.object({ request_id: z.guid() });
 
 export const slotSocialLinks = z.array(

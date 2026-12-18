@@ -1,33 +1,33 @@
-import { getTranslations, setRequestLocale } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
 import { Suspense } from "react";
 
-import { Button } from "@/components/ui/button";
-import { Link } from "@/lib/i18n/navigation";
+import { CheckInScreen } from "@/components/check-in/check-in-screen";
 import type { Locale } from "@/lib/i18n/routing";
 
-// 체크인 임시 화면. QR 스캔(venue_qr, JT-403)과 코드 입력(host_code, JT-404)은 해당 항목에서 만든다.
+// 체크인(04 S5). venue_qr 모임은 QR 스캔(JT-403), host_code 모임의 코드 입력은 JT-405에서 만든다.
 // id는 빌드 때 알 수 없으므로 params는 Suspense 안에서만 읽는다.
-export default function CheckInPage({ params }: PageProps<"/[locale]/slots/[id]/check-in">) {
+export default async function CheckInPage({ params }: PageProps<"/[locale]/slots/[id]/check-in">) {
   return (
     <main className="flex flex-col gap-3 px-4 py-6">
-      <Suspense fallback={null}>
-        <CheckInSoon params={params} />
+      <Suspense fallback={<CheckInSkeleton />}>
+        <CheckInContent params={params} />
       </Suspense>
     </main>
   );
 }
 
-async function CheckInSoon({ params }: { params: PageProps<"/[locale]/slots/[id]/check-in">["params"] }) {
-  const { locale } = await params;
+async function CheckInContent({ params }: { params: PageProps<"/[locale]/slots/[id]/check-in">["params"] }) {
+  const { locale, id } = await params;
   setRequestLocale(locale as Locale);
-  const t = await getTranslations("checkIn");
+  return <CheckInScreen slotId={id} locale={locale as Locale} />;
+}
+
+/** 로딩: 제목 줄과 카메라 자리 (문구 없이: 로케일은 Suspense 안에서 정해진다) */
+function CheckInSkeleton() {
   return (
-    <>
-      <h1 className="text-title-lg text-ink">{t("title")}</h1>
-      <p className="text-body-sm text-muted-foreground">{t("soon")}</p>
-      <Button asChild variant="secondary" className="mt-3 w-full">
-        <Link href="/my">{t("back")}</Link>
-      </Button>
-    </>
+    <div className="flex flex-col gap-3" aria-hidden>
+      <div className="h-7 w-32 animate-pulse rounded-chip bg-surface-sunken" />
+      <div className="aspect-square w-full animate-pulse rounded-card bg-surface-sunken" />
+    </div>
   );
 }

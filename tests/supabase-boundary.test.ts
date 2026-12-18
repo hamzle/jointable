@@ -82,6 +82,12 @@ describe("server-only boundary", () => {
     expect(offenders).toEqual([]);
   });
 
+  it("every module that uses the service role client or server RPCs is server-only", () => {
+    const users = files.filter((f) => /["']@\/lib\/(supabase\/admin|rpc\/server|rate-limit|qr)["']/.test(f.code));
+    expect(users.length).toBeGreaterThan(0);
+    expect(users.filter((f) => firstStatement(f.code) !== 'import "server-only";').map((f) => f.path)).toEqual([]);
+  });
+
   it("only lib/qr/venue-secret.ts queries venue_secrets", () => {
     const readers = files.filter((f) => /\.from\(\s*["']venue_secrets["']\s*\)/.test(f.code)).map((f) => f.path);
     expect(readers).toEqual(["src/lib/qr/venue-secret.ts"]);

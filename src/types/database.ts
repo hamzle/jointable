@@ -201,6 +201,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits": number,"key": string,"window_start": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"window_start"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"reports": {
                   Row: {
                     "created_at": string,"detail": string | null,"id": string,"reason": string,"reporter_id": string,"slot_id": string | null,"status": string,"target_user_id": string | null
@@ -577,6 +591,9 @@ isOneToOne: false
 { Args: { "p_slot_id": string }; Returns: {
               "out_handle": string,"out_platform": string,"out_role": string,"out_user_id": string,"out_verification": string
             }[]
+                           },
+"hit_rate_limit":
+{ Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: Json
                            },
 "is_trust_verified":
 { Args: { "p_user": string }; Returns: boolean

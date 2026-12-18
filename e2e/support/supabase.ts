@@ -64,7 +64,7 @@ export async function markOnboarded(id: string) {
     .throwOnError();
 }
 
-const PARTNER_VENUE_ID = "00000000-0000-4000-8000-000000000201";
+export const PARTNER_VENUE_ID = "00000000-0000-4000-8000-000000000201";
 
 /**
  * 테스트 픽스처: 내일 열리는 제휴 다이닝 슬롯을 만든다. 호스트와 참가자 행을 함께 넣는다.
@@ -83,6 +83,7 @@ export async function createSlotFixture({
   status,
   joinedCount,
   womenOnly,
+  checkinMethod = "venue_qr",
 }: {
   hostId: string;
   guestIds?: string[];
@@ -98,6 +99,7 @@ export async function createSlotFixture({
   status?: "open" | "confirmed" | "full" | "cancelled";
   joinedCount?: number;
   womenOnly?: boolean;
+  checkinMethod?: "venue_qr" | "host_code";
 }): Promise<string> {
   const admin = adminClient();
   const start = fixedStart ?? new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
@@ -118,7 +120,7 @@ export async function createSlotFixture({
       ...(joinedCount !== undefined ? { joined_count: joinedCount } : {}),
       ...(womenOnly ? { women_only: true } : {}),
       cancel_deadline: new Date(start.getTime() - 2 * 60 * 60 * 1000).toISOString(),
-      checkin_method: "venue_qr",
+      checkin_method: checkinMethod,
       confirm_deadline: new Date(start.getTime() - 60 * 60 * 1000).toISOString(),
       venue_source: venueSource,
     })

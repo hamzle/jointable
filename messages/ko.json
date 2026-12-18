@@ -503,7 +503,28 @@
   },
   "checkIn": {
     "title": "체크인",
-    "soon": "이 화면의 체크인은 곧 열려요.",
-    "back": "내 일정으로 돌아가기"
+    "back": "내 일정으로 돌아가기",
+    "codeSoon": "이 {group, select, dining {테이블} other {모임}}은 호스트가 보여 주는 코드로 체크인해요. 코드 입력 화면은 곧 준비돼요.",
+    "scan": {
+      "videoLabel": "QR 코드 스캔용 카메라 화면",
+      "starting": "카메라를 켜는 중이에요",
+      "hint": "{venue} 테이블에 있는 QR 코드를 카메라에 비춰 주세요.",
+      "checking": "체크인하는 중이에요",
+      "deniedTitle": "테이블 QR 코드를 스캔하려면 카메라 접근을 허용해 주세요",
+      "deniedBody": "브라우저의 이 사이트 설정에서 카메라를 허용한 뒤 다시 시도해 주세요.",
+      "unavailableTitle": "여기서는 카메라를 쓸 수 없어요",
+      "unavailableBody": "Safari나 Chrome 같은 휴대폰 브라우저에서 이 페이지를 열고 다시 시도해 주세요.",
+      "tryAgain": "다시 시도",
+      "scanAgain": "다시 스캔",
+      "errors": {
+        "INVALID_QR": "테이블 QR 코드로 읽을 수 없어요. 테이블에 있는 코드를 스캔해 주세요.",
+        "VENUE_MISMATCH": "다른 장소의 QR 코드예요. {venue}의 코드를 스캔해 주세요.",
+        "USE_HOST_CODE": "이 {group, select, dining {테이블} other {모임}}은 호스트가 보여 주는 코드로 체크인해요."
+      }
+    },
+    "done": {
+      "title": "체크인했어요",
+      "already": "이미 이 테이블에 체크인했어요."
+    }
   }
 }

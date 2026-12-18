@@ -298,6 +298,12 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 
 **체크인 QR 페이로드 (`src/lib/qr`, server-only):** `v1.<venue_id>.<서명>`. 서명은 `base64url(HMAC-SHA256(venue_secrets.qr_secret, "jointable:venue-qr:v1:<venue_id>"))`(패딩 없는 43자). 검증은 `verifyVenueQr(payload)` → `{ ok: true, venueId }` / `{ ok: false }`(형식 오류·모르는 버전·키 없음·서명 불일치를 구분하지 않는다). 서명 비교는 상수 시간. `v1`은 키 교체·형식 변경 대비 버전 필드이며 모르는 버전은 거부한다. `qr_secret`은 service role로만 읽고 로그에 남기지 않는다. 클라이언트 번들 포함 여부는 `pnpm check:bundle`이 서명 접두사로 검사한다.
 
+**QR 체크인 Route Handler (`POST /api/slots/{id}/check-in/qr`, JT-403):** 요청 `{ payload: string }`(1~512자, JSON). 같은 출처(`Origin`)만 받는다.
+검사 순서: `AUTH_REQUIRED`(401) → `RATE_LIMITED`(429, `retryAfterSeconds` + `Retry-After` 헤더. 사용자·슬롯별 1분 5회, 3.7) → `SLOT_NOT_FOUND`(404, 세션으로 보이지 않는 슬롯) → `USE_HOST_CODE`(슬롯의 `checkin_method`가 `venue_qr`이 아님) → `INVALID_QR`(서명 검증 실패, 형식 오류 포함) → `VENUE_MISMATCH`(QR 장소 ≠ 슬롯 장소) → `perform_check_in`(service role)의 코드.
+- rate limit을 서명 검증보다 먼저 둔다(서명 추측 시도도 센다). 방식 확인을 서명보다 먼저 둔다(코드 방식 모임에는 어떤 QR이든 코드 안내가 맞다).
+- 성공: `{ ok: true, already: false, checkedInCount }`. `ALREADY_CHECKED_IN`은 성공으로 바꿔 `{ ok: true, already: true, checkedInCount: null }`.
+- 실패: `{ ok: false, code }`. 저장소·DB 오류는 `DEFAULT`(500/503)이며 rate limit 저장소가 실패하면 거부한다.
+
 **검사 순서:** `SLOT_NOT_CONFIRMED`(없거나 `confirmed`/`full`이 아님) → `OUT_OF_WINDOW`(시작 30분 전~종료 밖) → `NOT_JOINED`(참가 행 없음) → `ALREADY_CHECKED_IN` → `NOT_JOINED`(상태가 `joined`가 아님: 취소·노쇼).
 **성공:** `{ ok: true, checked_in_count: number }`.
 **부작용:** 참가 `checked_in`(+`checked_in_at`). **`verified_visits`:** `venue_qr` 슬롯은 즉시 +1, `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1 하고 이후에는 본인만 +1(미만이면 증가 없음). 체크인 인원이 장소 혜택의 `min_checked_in` 이상이면 **체크인한 전원**에게 `benefit_redemptions` 발급(이미 있으면 건너뜀).
@@ -347,6 +353,17 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `p_operator` | uuid |
 
 `new` → `contacting`으로 바꾸고 처리 운영자를 기록한다. `new`가 아니면 `REQUEST_NOT_OPEN`. 성공 `{ ok: true }`.
+
+### 3.7 `hit_rate_limit` (JT-403, D-16)
+
+| 인자 | 타입 |
+|---|---|
+| `p_key` | text (1~200자, 개인정보 없이 UUID 등으로: `checkin:qr:<user_id>:<slot_id>`) |
+| `p_max` | int (≥ 1) |
+| `p_window_seconds` | int (1~86400) |
+
+시도 한 번을 `rate_limits`(RLS 켬, 정책 없음, 클라이언트 권한 없음)에 기록한다. 고정 창 방식: 창이 지나면 1부터 다시 센다. 하루 지난 행은 호출 100번에 한 번꼴로 지운다.
+**성공:** `{ ok: true, allowed: boolean, retry_after_seconds: int }`(허용이면 0). **실패:** `INVALID_INPUT`. 앱 래퍼는 `src/lib/rate-limit.ts`(`RATE_LIMITS`에 규칙 값).
 
 ### 3.6 운영자가 비제휴 장소를 등록하는 방법
 
@@ -406,13 +423,14 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
+| `INVALID_QR` `VENUE_MISMATCH` `USE_HOST_CODE` | (앱 계층, QR 체크인 Route Handler) | 서명 오류 / 다른 장소의 QR / 코드 방식 모임 | | 다시 스캔 / 코드 체크인 안내 |
 
 ```ts
 export type RpcErrorCode =
