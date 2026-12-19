@@ -472,6 +472,16 @@
 - 인증 시작은 OAuth(가능한 플랫폼) 또는 운영자 수동 확인 요청. 완료는 서버가 `mark_social_verified`로 기록한다.
 - 본인 인증은 외부 인증 사업자 화면으로 이동하고, 완료 웹훅이 결과만 저장한다.
 
+- 구현 메모(JT-501, `/me/trust`)
+  - 서버가 세션으로 내 `social_links`(platform, handle, verification)와 `identity_verifications`(method)를 읽는다(본인 행만, RLS, `src/lib/trust/`).
+  - 맨 위에 호스트 자격 한 줄: 인증된 SNS(`verified_oauth`/`verified_manual`)나 휴대폰·ID 인증이 있으면 "You can host tables.", 없으면 "You can't host yet. Verify a social account, your phone or your ID to host." 표시용이고 개설 가능 여부는 `create_slot`이 판단한다.
+  - SNS 계정: 플랫폼, @계정 ID, "Verified"/"Not verified", 수정·삭제 아이콘 버튼. 미인증 계정이 있으면 "Unverified accounts don't count for hosting." 플랫폼 순서는 `SOCIAL_PLATFORMS`.
+  - 추가(바텀시트): 아직 연결하지 않은 플랫폼만 고른다(같은 플랫폼은 수정으로). 수정: 플랫폼 고정, "If you change the account ID, it goes back to Not verified." 저장할 때마다 동의 체크(02 2.5 `p_consent`). 저장·삭제 후 화면을 다시 조회한다.
+  - 삭제 확인: 마지막 계정이면 "This is your only account, so sharing turns off at every table.", 아니면 "It won't be shown at any table anymore."
+  - 본인 인증: Phone, ID 상태와 "We don't store your ID details, only that you passed."
+  - **Verify 버튼은 아직 없다**(상태만 표시). 인증 시작은 JT-502(수동), JT-503(OAuth), JT-504(본인 인증)에서 붙인다.
+  - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/trust로), 오류(다시 시도). 개설 의도가 있으면 "Back to hosting"(JT-301).
+
 ### S7. 알림 (`/notifications`)
 
 | 타입 | 문구 (en) | 이동 |

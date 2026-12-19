@@ -397,12 +397,13 @@
 ## 7. E5 신뢰 인증 · 프로필
 
 ### JT-501 신뢰 인증 화면 (`/me/trust`)
-- **상태** Ready · **선행** JT-104 · **참조** 04 S6
+- **상태** Done · **선행** JT-104 · **참조** 04 S6
 - **범위** SNS 계정 목록(상태 표시, "Unverified accounts don't count for hosting"), 추가·수정(ID 변경 시 인증 초기화 안내)·삭제(`remove_social_link`, 모든 공개 해제 안내). 본인 인증 상태(휴대폰, ID). "Who can see my accounts" 설명.
 - **인수 조건**
   - Given `verified_oauth` 계정의 ID를 바꾸면, When 저장하면, Then 상태가 "Not verified"로 바뀐다.
   - Given 마지막 SNS 연결을 삭제하면, When 내 참가 행을 확인하면, Then 모두 `share_social=false`다.
   - Given `unverified` 계정만 있으면, When 화면을 보면, Then 호스트 자격이 없다는 문구가 보인다.
+- **결정** Verify 버튼은 인증 흐름(JT-502~504)이 생길 때 붙이고, 이 항목에서는 상태만 표시한다.
 
 ### JT-502 SNS 수동 인증 요청
 - **상태** Blocked(D-12 수동 인증 요청 저장 방식) · **선행** JT-501 · **참조** docx 7-1, 04 S6

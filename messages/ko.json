@@ -464,8 +464,45 @@
   "trust": {
     "title": "인증",
     "intro": "호스트는 인증이 필요해요. 게스트도 신뢰를 위해 인증할 수 있어요.",
-    "soon": "계정 추가와 인증은 곧 여기서 할 수 있어요.",
-    "backToHosting": "모임 만들기로 돌아가기"
+    "backToHosting": "모임 만들기로 돌아가기",
+    "host": {
+      "eligible": "모임을 열 수 있어요.",
+      "notEligible": "아직 모임을 열 수 없어요. 모임을 열려면 SNS 계정, 휴대폰, 신분증 중 하나를 인증해 주세요."
+    },
+    "social": {
+      "title": "SNS 계정",
+      "empty": "아직 연결한 계정이 없어요.",
+      "verified": "인증됨",
+      "notVerified": "인증 안 됨",
+      "unverifiedNote": "인증하지 않은 계정은 호스트 자격으로 인정되지 않아요.",
+      "add": "계정 추가",
+      "edit": "{platform} 계정 수정",
+      "remove": "{platform} 계정 삭제",
+      "addTitle": "SNS 계정 추가",
+      "editTitle": "{platform} 계정 수정",
+      "editNote": "계정 ID를 바꾸면 다시 인증 안 됨 상태가 돼요.",
+      "save": "계정 저장",
+      "removeTitle": "{platform} 계정을 삭제할까요?",
+      "removeLast": "마지막 계정이라 모든 모임에서 공개가 꺼져요.",
+      "removeOther": "이 계정은 이제 어느 모임에서도 보이지 않아요.",
+      "removeConfirm": "계정 삭제",
+      "keep": "그대로 두기"
+    },
+    "identity": {
+      "title": "본인 인증",
+      "phone": "휴대폰",
+      "id": "신분증",
+      "note": "신분증 정보는 저장하지 않고 인증 결과만 저장해요."
+    },
+    "visibility": {
+      "title": "내 계정을 볼 수 있는 사람",
+      "tables": "내가 공개를 켠 모임의 사람들만 볼 수 있어요.",
+      "hosts": "공개를 켠 호스트의 계정은 로그인한 사용자가 합류 전에도 볼 수 있어요."
+    },
+    "signedOutTitle": "로그인하고 인증을 관리하세요",
+    "signedOutBody": "로그인하면 SNS 계정과 인증 상태가 여기에 보여요.",
+    "signIn": "로그인",
+    "error": "인증 정보를 불러오지 못했어요."
   },
   "requestPlace": {
     "title": "장소 요청하기",

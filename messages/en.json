@@ -464,8 +464,45 @@
   "trust": {
     "title": "Verification",
     "intro": "Hosts must verify. Guests can, to build trust.",
-    "soon": "Adding and verifying accounts here is coming soon.",
-    "backToHosting": "Back to hosting"
+    "backToHosting": "Back to hosting",
+    "host": {
+      "eligible": "You can host tables.",
+      "notEligible": "You can't host yet. Verify a social account, your phone or your ID to host."
+    },
+    "social": {
+      "title": "Social accounts",
+      "empty": "No accounts yet.",
+      "verified": "Verified",
+      "notVerified": "Not verified",
+      "unverifiedNote": "Unverified accounts don't count for hosting.",
+      "add": "Add an account",
+      "edit": "Edit {platform} account",
+      "remove": "Remove {platform} account",
+      "addTitle": "Add a social account",
+      "editTitle": "Edit your {platform} account",
+      "editNote": "If you change the account ID, it goes back to Not verified.",
+      "save": "Save account",
+      "removeTitle": "Remove your {platform} account?",
+      "removeLast": "This is your only account, so sharing turns off at every table.",
+      "removeOther": "It won't be shown at any table anymore.",
+      "removeConfirm": "Remove account",
+      "keep": "Keep it"
+    },
+    "identity": {
+      "title": "Identity",
+      "phone": "Phone",
+      "id": "ID",
+      "note": "We don't store your ID details, only that you passed."
+    },
+    "visibility": {
+      "title": "Who can see my accounts",
+      "tables": "Only people at a table where you turned on sharing.",
+      "hosts": "Hosts who share are visible to signed-in users before they join."
+    },
+    "signedOutTitle": "Sign in to manage verification",
+    "signedOutBody": "Your social accounts and verification show up here once you sign in.",
+    "signIn": "Sign in",
+    "error": "We couldn't load your verification."
   },
   "requestPlace": {
     "title": "Request a place",
