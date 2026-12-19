@@ -497,6 +497,17 @@
 
 읽지 않은 알림은 왼쪽에 `indigo-600` 점과 굵은 제목. 상단 "Mark all as read". 빈 상태: "No alerts yet. We'll tell you when a table is confirmed or changes."
 
+- 구현 메모(JT-601)
+  - 서버가 세션으로 내 알림 최근 50개를 읽는다(최신순). payload에는 id만 있어 모임 제목(`slots`), 장소 이름(`venues`), 요청 장소 이름(`venue_requests.place_name`)을 함께 읽는다(`src/lib/notifications/`). 읽을 수 없으면 제목은 "your table/group", 장소는 "the place"로 대신한다. 문구의 table/group은 카테고리 그룹 값으로 고른다.
+  - 이동: 상세 `/slots/{id}`, 피드 `/`, My `/my`. `venue_request_approved`는 "Host your table now"이므로 개설 화면 `/slots/new`(S4의 승인된 요청 탭)로 간다. 거절·만료는 `/my`(요청 카드는 JT-702).
+  - `slot_unconfirmed`의 {n}은 알림에 저장되지 않아 지금 모임 값(최소 인원 − 참여 인원, 최소 1)으로 계산한다.
+  - 알 수 없는 타입이나 payload가 맞지 않는 알림은 "You have an update."로 보이고 이동하지 않는다(누르면 읽음 처리만).
+  - 실시간: 내 `notifications` 변경(추가·읽음)을 구독하고, 바뀌면 화면을 다시 조회한다. 새 알림은 최신순이라 맨 위에 나타난다.
+  - 읽음: 알림을 누르면 그 알림의 `read_at`을, "Mark all as read"는 내 읽지 않은 알림의 `read_at`만 채운다(02 7절, 칸 단위 GRANT). 실패하면 "We couldn't mark that as read. Try again."
+  - 탭바 Alerts 아이콘에 읽지 않은 수 배지(`indigo-600`, 10개 이상은 "9+"). 스크린리더에는 "Alerts 2 unread alerts". 내 알림 변경을 구독해 다시 센다.
+  - 시각은 "Today 18:30"(서울 기준, 카드와 같은 날짜 라벨).
+  - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /notifications), 오류(다시 시도), 빈 목록.
+
 ### S8. 신고와 차단 (바텀시트)
 
 - 신고 사유: Harassment, Felt unsafe, No-show, Fake profile, Spam, Social media misuse, Other. 선택 후 자유 입력(선택). 버튼 "Send report".

@@ -592,5 +592,30 @@
       "staffHint": "The clock moves every second so staff can tell this screen is live.",
       "close": "Close"
     }
+  },
+  "notifications": {
+    "title": "Alerts",
+    "markAll": "Mark all as read",
+    "empty": "No alerts yet. We'll tell you when a table is confirmed or changes.",
+    "unread": "Unread",
+    "signedOutTitle": "Sign in to see your alerts",
+    "signedOutBody": "Updates about your tables show up here once you sign in.",
+    "signIn": "Sign in",
+    "error": "We couldn't load your alerts.",
+    "markError": "We couldn't mark that as read. Try again.",
+    "untitled": "your {group, select, dining {table} other {group}}",
+    "somePlace": "the place",
+    "badge": "{count, plural, one {# unread alert} other {# unread alerts}}",
+    "types": {
+      "slot_confirmed": "Your {group, select, dining {table} other {group}} is confirmed: {title}",
+      "slot_unconfirmed": "Someone left. {title} needs {n} more to stay confirmed.",
+      "slot_auto_cancelled": "{title} was cancelled because not enough people joined.",
+      "host_promoted": "You're now the host of {title}.",
+      "reminder": "{title} starts in 2 hours.",
+      "venue_request_approved": "Good news. {venue} confirmed your group. Host your table now.",
+      "venue_request_rejected": "We couldn't get {place}. Here are other places.",
+      "venue_request_expired": "Your place request expired.",
+      "unknown": "You have an update."
+    }
   }
 }

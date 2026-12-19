@@ -10,6 +10,7 @@ import type { Intent } from "@/lib/intent";
 import { cn } from "@/lib/utils";
 import { hasSessionCookie, useAuthStatus } from "./auth-status";
 import { useSignInPrompt } from "./sign-in-prompt";
+import { useUnreadCount } from "./use-unread-count";
 
 /**
  * 하단 탭 4개 (04 1절, 05 6.7절): 높이 56 + safe-area, 선택 탭은 soju-700 글자와 채운 아이콘.
@@ -50,6 +51,8 @@ function TabBarView({ pathname }: { pathname: string | null }) {
   const t = useTranslations("tabs");
   const auth = useAuthStatus();
   const signIn = useSignInPrompt();
+  const unread = useUnreadCount();
+  const tAlerts = useTranslations("notifications");
 
   return (
     <nav
@@ -76,8 +79,20 @@ function TabBarView({ pathname }: { pathname: string | null }) {
                   active ? "text-soju-700" : "text-muted-foreground",
                 )}
               >
-                <Icon {...ICON_PROPS} className={cn("size-6", active && "fill-soju-100")} />
+                <span className="relative">
+                  <Icon {...ICON_PROPS} className={cn("size-6", active && "fill-soju-100")} />
+                  {key === "alerts" && unread ? (
+                    <span
+                      aria-hidden
+                      className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-indigo-600 px-1 text-caption leading-none text-primary-foreground"
+                      data-testid="unread-badge"
+                    >
+                      {unread > 9 ? "9+" : unread}
+                    </span>
+                  ) : null}
+                </span>
                 {t(key)}
+                {key === "alerts" && unread ? <span className="sr-only">{` ${tAlerts("badge", { count: unread })}`}</span> : null}
               </Link>
             </li>
           );

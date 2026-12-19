@@ -510,7 +510,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
 | 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
-| 알림 | `notifications` (본인), `read_at`만 갱신 | |
+| 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | |

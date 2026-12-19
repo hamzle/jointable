@@ -592,5 +592,30 @@
       "staffHint": "지금 열어 둔 화면임을 알 수 있도록 시각이 초 단위로 바뀌어요.",
       "close": "닫기"
     }
+  },
+  "notifications": {
+    "title": "알림",
+    "markAll": "모두 읽음으로 표시",
+    "empty": "아직 알림이 없어요. 모임이 확정되거나 바뀌면 알려 드릴게요.",
+    "unread": "읽지 않음",
+    "signedOutTitle": "로그인하고 알림을 확인하세요",
+    "signedOutBody": "로그인하면 내 모임 소식이 여기에 보여요.",
+    "signIn": "로그인",
+    "error": "알림을 불러오지 못했어요.",
+    "markError": "읽음으로 표시하지 못했어요. 다시 시도해 주세요.",
+    "untitled": "내 {group, select, dining {테이블} other {모임}}",
+    "somePlace": "요청한 장소",
+    "badge": "읽지 않은 알림 {count}개",
+    "types": {
+      "slot_confirmed": "{group, select, dining {테이블} other {모임}}이 확정됐어요: {title}",
+      "slot_unconfirmed": "누군가 나갔어요. {title}의 확정을 유지하려면 {n}명이 더 필요해요.",
+      "slot_auto_cancelled": "인원이 모이지 않아 {title}이(가) 취소됐어요.",
+      "host_promoted": "이제 {title}의 호스트예요.",
+      "reminder": "{title}이(가) 2시간 뒤에 시작해요.",
+      "venue_request_approved": "좋은 소식이에요. {venue}에서 예약을 확인해 줬어요. 지금 테이블을 열어 보세요.",
+      "venue_request_rejected": "{place}은(는) 어렵다고 해요. 다른 장소를 찾아보세요.",
+      "venue_request_expired": "장소 요청이 만료됐어요.",
+      "unknown": "새 소식이 있어요."
+    }
   }
 }

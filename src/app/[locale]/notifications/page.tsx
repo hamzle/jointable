@@ -1,15 +1,67 @@
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import type { Locale } from "@/lib/i18n/routing";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
-// 탭 자리만 잡아 둔 빈 화면. 내용과 로그인 확인은 해당 백로그 항목에서 만든다(JT-7xx 알림).
+import { NotificationList } from "@/components/notifications/notification-list";
+import { NotificationsError, NotificationsSignedOut } from "@/components/notifications/notification-states";
+import type { Locale } from "@/lib/i18n/routing";
+import { loadNotifications, NotificationsLoadError } from "@/lib/notifications/load";
+import type { NotificationView } from "@/lib/notifications/view";
+import { createClient } from "@/lib/supabase/server";
+
+// 알림 센터(04 S7, JT-601). 요청 시점에 세션으로 내 알림을 읽고, 바뀌면(Realtime) 다시 조회한다.
 export default async function NotificationsPage({ params }: PageProps<"/[locale]/notifications">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
-  const t = await getTranslations("tabs");
 
   return (
-    <main className="px-4 py-6">
-      <h1 className="text-title-lg">{t("alerts")}</h1>
+    <main className="flex flex-col gap-3 px-4 py-6">
+      <Suspense fallback={<NotificationsSkeleton />}>
+        <NotificationsContent locale={locale} />
+      </Suspense>
     </main>
+  );
+}
+
+async function NotificationsContent({ locale }: { locale: string }) {
+  await connection();
+  const now = new Date();
+  const db = await createClient();
+  const { data: claims } = await db.auth.getClaims();
+  const userId = claims?.claims.sub;
+  const t = await getTranslations("notifications");
+  if (!userId) {
+    return (
+      <>
+        <h1 className="text-title-lg text-ink">{t("title")}</h1>
+        <NotificationsSignedOut />
+      </>
+    );
+  }
+
+  let items: NotificationView[];
+  try {
+    items = await loadNotifications(db, { userId, locale });
+  } catch (error) {
+    console.error("[notifications] load failed", error instanceof NotificationsLoadError ? error.code : "thrown");
+    return (
+      <>
+        <h1 className="text-title-lg text-ink">{t("title")}</h1>
+        <NotificationsError />
+      </>
+    );
+  }
+  return <NotificationList userId={userId} items={items} now={now.toISOString()} />;
+}
+
+/** 로딩: 제목 줄과 알림 몇 줄 자리 (문구 없이: 로케일은 Suspense 안에서 정해진다) */
+function NotificationsSkeleton() {
+  return (
+    <div className="flex flex-col gap-3" aria-hidden>
+      <div className="h-7 w-32 rounded-chip bg-surface-sunken" />
+      {[0, 1, 2].map((i) => (
+        <div key={i} className="h-14 w-full rounded-card bg-surface-sunken" />
+      ))}
+    </div>
   );
 }

@@ -431,13 +431,14 @@
 ## 8. E6 알림 · 신고 · 차단 · 리뷰
 
 ### JT-601 알림 센터 (`/notifications`)
-- **상태** Ready · **선행** JT-009 · **참조** 04 S7
+- **상태** Done · **선행** JT-009 · **참조** 04 S7
 - **범위** 본인 `notifications` 조회 + Realtime 구독. 타입별 문구·이동 경로(04 S7 표). 읽지 않음 표시(indigo 점 + 굵은 제목), 개별 읽음·"Mark all as read"(`read_at`만 갱신). 탭바 미읽음 배지. 빈 상태.
 - **인수 조건**
   - Given 04 S7 표의 8개 타입, When 각각 렌더링하면, Then 문구와 이동 경로가 표와 같다. 알 수 없는 타입은 일반 문구로 표시되고 화면이 깨지지 않는다.
   - Given 모임이 확정되면, When 알림 화면을 열어 두고 있으면, Then 새 알림이 실시간으로 맨 위에 나타난다.
   - Given "Mark all as read", When 누르면, Then 내 알림의 `read_at`만 채워진다.
-- **확인 필요** `reminder` 알림을 만드는 서버 경로가 문서에 없다(7절 I-7). 이 항목은 표시만 맡는다.
+- **확인 필요** `reminder` 알림을 만드는 서버 경로가 문서에 없다(7절 I-7). 이 항목은 표시만 맡는다(payload는 `slot_id`로 가정).
+- **결정(구현 중 기본안)** `venue_request_approved`는 `/slots/new`로 이동. `slot_unconfirmed`의 인원은 현재 모임 값으로 계산. 최근 50개만 표시.
 
 ### JT-602 신고
 - **상태** Ready · **선행** JT-207 · **참조** 04 S8, 02 7절 신고

@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+
+import { notificationView, referencedIds, type NotificationContext, type NotificationRow } from "@/lib/notifications/view";
+
+const SLOT = "00000000-0000-4000-8000-00000000c001";
+const VENUE = "00000000-0000-4000-8000-000000000201";
+const REQUEST = "00000000-0000-4000-8000-00000000e001";
+const ctx: NotificationContext = {
+  slots: new Map([[SLOT, { title: "Samgyeopsal night", min: 4, joined: 3, group: "dining" }]]),
+  venues: new Map([[VENUE, "Yeonnam Hansang"]]),
+  requests: new Map([[REQUEST, "Mangwon Noodle House"]]),
+};
+const row = (type: string, payload: unknown, read_at: string | null = null): NotificationRow => ({
+  id: "n1",
+  type,
+  payload,
+  read_at,
+  created_at: "2026-12-19T09:00:00Z",
+});
+
+describe("notificationView (04 S7 table)", () => {
+  it.each([
+    ["slot_confirmed", { slot_id: SLOT }, `/slots/${SLOT}`],
+    ["slot_unconfirmed", { slot_id: SLOT }, `/slots/${SLOT}`],
+    ["slot_auto_cancelled", { slot_id: SLOT }, "/"],
+    ["host_promoted", { slot_id: SLOT }, `/slots/${SLOT}`],
+    ["reminder", { slot_id: SLOT }, "/my"],
+    ["venue_request_approved", { request_id: REQUEST, venue_id: VENUE }, "/slots/new"],
+    ["venue_request_rejected", { request_id: REQUEST, reason: "fully_booked" }, "/my"],
+    ["venue_request_expired", { request_id: REQUEST }, "/my"],
+  ])("%s links to %s", (type, payload, href) => {
+    const view = notificationView(row(type, payload), ctx);
+    expect(view.type).toBe(type);
+    expect(view.href).toBe(href);
+    expect(view.unread).toBe(true);
+  });
+
+  it("fills the values each message needs", () => {
+    expect(notificationView(row("slot_unconfirmed", { slot_id: SLOT }), ctx).values).toMatchObject({
+      title: "Samgyeopsal night",
+      group: "dining",
+      n: 1,
+    });
+    expect(notificationView(row("venue_request_approved", { request_id: REQUEST, venue_id: VENUE }), ctx).values.venue).toBe(
+      "Yeonnam Hansang",
+    );
+    expect(notificationView(row("venue_request_rejected", { request_id: REQUEST }), ctx).values.place).toBe(
+      "Mangwon Noodle House",
+    );
+  });
+
+  it("leaves the title empty when the table can't be read, and needs at least one more", () => {
+    const other = "00000000-0000-4000-8000-00000000c002";
+    expect(notificationView(row("slot_unconfirmed", { slot_id: other }), ctx).values).toMatchObject({ title: null, n: 1 });
+  });
+
+  it("shows unknown types and broken payloads as a general update without a link", () => {
+    expect(notificationView(row("brand_new_type", { slot_id: SLOT }), ctx)).toMatchObject({ type: "unknown", href: null });
+    expect(notificationView(row("slot_confirmed", { slot: "x" }), ctx)).toMatchObject({ type: "unknown", href: null });
+    expect(notificationView(row("venue_request_approved", null), ctx)).toMatchObject({ type: "unknown", href: null });
+  });
+
+  it("marks read rows as read", () => {
+    expect(notificationView(row("reminder", { slot_id: SLOT }, "2026-12-19T09:05:00Z"), ctx).unread).toBe(false);
+  });
+});
+
+describe("referencedIds", () => {
+  it("collects slot, venue and request ids once", () => {
+    expect(
+      referencedIds([
+        row("slot_confirmed", { slot_id: SLOT }),
+        row("host_promoted", { slot_id: SLOT }),
+        row("venue_request_approved", { request_id: REQUEST, venue_id: VENUE }),
+        row("weird", "not an object"),
+      ]),
+    ).toEqual({ slots: [SLOT], venues: [VENUE], requests: [REQUEST] });
+  });
+});
