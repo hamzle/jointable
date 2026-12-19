@@ -66,7 +66,9 @@
       "VENUE_INVALID": "This place doesn't match the type you chose.",
       "VENUE_NOT_PARTNER": "This type of table needs a partner place or a place we've confirmed. Request a place first.",
       "WOMEN_ONLY": "This table is for women only.",
-      "WOMEN_ONLY_HOST_REQUIRED": "Only women can host a women-only table."
+      "WOMEN_ONLY_HOST_REQUIRED": "Only women can host a women-only table.",
+      "REVIEW_CLOSED": "Ratings for this table are closed. You can rate people for 7 days after it ends.",
+      "ALREADY_REVIEWED": "You've already rated someone here. Refresh to see who's left."
     }
   },
   "localeSwitcher": {
@@ -660,5 +662,33 @@
     "signedOutBody": "Your blocked list is kept with your account.",
     "signIn": "Sign in",
     "error": "We couldn't load your blocked list. Try again."
+  },
+  "review": {
+    "open": "Rate people",
+    "openLabel": "Rate people from {title}",
+    "title": "How was your {group, select, dining {table} other {group}}?",
+    "intro": "Rate the people you met. Only you can see your ratings. You can skip anyone.",
+    "host": "Host",
+    "someone": "Someone",
+    "rating": "Rating for {name}",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "tagsLabel": "What stood out? (optional)",
+    "tags": {
+      "friendly": "Friendly",
+      "on_time": "On time",
+      "good_conversation": "Good conversation",
+      "respectful": "Respectful",
+      "helpful_with_language": "Helped with language",
+      "late": "Late",
+      "rude": "Rude",
+      "unresponsive": "Hard to reach"
+    },
+    "clear": "Skip {name}",
+    "send": "Send ratings",
+    "nothing": "Rate at least one person to send.",
+    "later": "Not now",
+    "sent": "{count, plural, one {Thanks. Your rating was sent.} other {Thanks. Your ratings were sent.}}",
+    "done": "Done",
+    "reportHint": "If something went wrong, report it from the table page."
   }
 }

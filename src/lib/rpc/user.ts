@@ -4,7 +4,8 @@ import { callRowsRpc, callRpc, type Db, type RpcArgs } from "./call";
 import type { RpcOutcome } from "./result";
 import {
   checkedInOk, createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk, leaveSlotOk,
-  myBlocks, requestVenueSlotOk, slotSocialLinks, type MyBlock, type SlotSocialLink,
+  myBlocks, myReviewTargets, requestVenueSlotOk, slotSocialLinks, submitReviewOk,
+  type MyBlock, type MyReviewTarget, type SlotSocialLink,
 } from "./schemas";
 
 export const completeOnboarding = (db: Db, args: RpcArgs<"complete_onboarding">) =>
@@ -51,3 +52,11 @@ export const getSlotSocialLinks = (db: Db, args: RpcArgs<"get_slot_social_links"
 
 /** list_my_blocks(JT-603): 내가 차단한 사람만, 최근 순 */
 export const listMyBlocks = (db: Db): Promise<RpcOutcome<MyBlock[]>> => callRowsRpc(db, "list_my_blocks", {}, myBlocks);
+
+/** submit_review(JT-604): 한 모임의 리뷰를 한 번에. p_reviews는 [{ reviewee_id, rating, tags }] */
+export const submitReview = (db: Db, args: RpcArgs<"submit_review">) =>
+  callRpc(db, "submit_review", args, submitReviewOk);
+
+/** list_my_review_targets(JT-604): 기한 안에 아직 평가하지 않은 사람 */
+export const listMyReviewTargets = (db: Db): Promise<RpcOutcome<MyReviewTarget[]>> =>
+  callRowsRpc(db, "list_my_review_targets", {}, myReviewTargets);

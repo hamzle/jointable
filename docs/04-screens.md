@@ -410,6 +410,14 @@
   "Show to staff"는 전체 화면으로 혜택 문구와 현재 시각(초 단위)을 보여준다. 사용 처리는 직원 확인 후 **서버가 기록**하며(`redeem_benefit`), 스크린샷으로는 재사용할 수 없다.
 - 리뷰: 종료 후 "How was your table?" 별점 + 태그, 참가자별. 건너뛸 수 있다.
 
+- 구현 메모(JT-604, 리뷰)
+  - 여는 곳: Past 목록에서 아직 평가하지 않은 사람이 있는 모임 행에 "Rate people"(스크린리더 "Rate people from {title}"). `list_my_review_targets` 한 번으로 모은다. 이 조회가 실패해도 일정은 보이고 버튼만 빠진다.
+  - 시트: 제목 "How was your table?"(투어·공연은 group), 설명 "Rate the people you met. Only you can see your ratings. You can skip anyone." 사람마다 이름(호스트는 "Host" 칩), 별 5개(라디오, "Rating for {name}"), 별점을 준 뒤에만 태그 칩 8개(긍정 Friendly, On time, Good conversation, Respectful, Helped with language / 부정 Late, Rude, Hard to reach)와 "Skip {name}".
+  - "Send ratings"는 한 명 이상 평가해야 켜진다("Rate at least one person to send."). "Not now"는 닫기만 한다. 아래에 "If something went wrong, report it from the table page."
+  - 보내면 "Thanks. Your rating(s) was/were sent." + "Done"(닫으면 목록을 다시 조회). 건너뛴 사람은 기한 안에 다시 "Rate people"로 평가할 수 있다.
+  - 오류: `REVIEW_CLOSED`, `ALREADY_REVIEWED`는 문구, 나머지는 기본 문구. 입력은 그대로 둔다.
+  - 평가는 작성자만 본다. 받은 사람에게 알림이나 화면은 없다(매너 점수만 바뀐다).
+
 - 구현 메모(JT-401, 내 일정)
   - 목록은 `src/lib/my/schedule.ts`(사용자 세션, RLS). Upcoming: 참여 중(joined/checked_in)이고 모임이 open/confirmed/full이며 아직 끝나지 않은 것(이른 순). Past: 끝났거나(종료 시각 경과, completed) 취소된 모임(최근 30개). 내가 나간 모임은 모임 자체가 취소된 경우만 Past에 보인다. Past 표시는 No-show(참가 노쇼) > Cancelled(모임 취소) > Completed.
   - 카드: 시작 시각, "Today, in 2 h 10 min"(시작 후 "Happening now"), 상태 알약, 제목(상세 링크), 장소, 호스트면 "You're hosting this table", 체크인 버튼, SNS 공개 토글(상세와 같은 규칙), "Leave this table"(체크인 후에는 숨김, 모임이 취소되면 이 화면을 다시 조회).
@@ -585,6 +593,8 @@
 | NO_SOCIAL_LINK | Add a social account first. | 먼저 SNS 계정을 추가해 주세요. |
 | ALREADY_REDEEMED_OR_INVALID | This benefit was already used or isn't valid. | 이미 사용했거나 유효하지 않은 혜택이에요. |
 | RATE_LIMITED (앱 계층) | Too many attempts. Wait a minute and try again. | 시도가 너무 많아요. 잠시 후 다시 시도해 주세요. |
+| REVIEW_CLOSED | Ratings for this table are closed. You can rate people for 7 days after it ends. | 이 테이블의 평가 기간이 끝났어요. 모임이 끝난 뒤 7일 동안 평가할 수 있어요. |
+| ALREADY_REVIEWED | You've already rated someone here. Refresh to see who's left. | 이미 평가한 사람이 있어요. 새로고침하면 남은 사람을 볼 수 있어요. |
 | INVALID_QR (앱 계층) | We can't read this as a table QR code. Scan the code on your table. | 테이블 QR 코드로 읽을 수 없어요. 테이블에 있는 코드를 스캔해 주세요. |
 | VENUE_MISMATCH (앱 계층) | This QR code is for a different place. Scan the code at {venue}. | 다른 장소의 QR 코드예요. {venue}의 코드를 스캔해 주세요. |
 | USE_HOST_CODE (앱 계층) | This table checks in with a code from your host. | 이 테이블은 호스트가 보여 주는 코드로 체크인해요. |

@@ -612,6 +612,11 @@ isOneToOne: false
               "out_blocked_at": string,"out_first_name": string,"out_user_id": string
             }[]
                            },
+"list_my_review_targets":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "out_first_name": string,"out_role": string,"out_slot_id": string,"out_user_id": string
+            }[]
+                           },
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json
                            },
@@ -633,6 +638,12 @@ isOneToOne: false
 "resolve_venue_request":
 { Args: { "p_approved_end"?: string,"p_approved_start"?: string,"p_decision": string,"p_operator": string,"p_party_max"?: number,"p_reject_reason"?: string,"p_request_id": string,"p_venue_id"?: string }; Returns: Json
                            },
+"review_manner_delta":
+{ Args: { "p_rating": number }; Returns: number
+                           },
+"review_window":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "set_social_sharing":
 { Args: { "p_share": boolean,"p_slot_id": string }; Returns: Json
                            },
@@ -641,6 +652,9 @@ isOneToOne: false
                            },
 "slot_maintenance":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"submit_review":
+{ Args: { "p_reviews": Json,"p_slot_id": string }; Returns: Json
                            },
 "upsert_social_link":
 { Args: { "p_consent": boolean,"p_handle": string,"p_platform": string }; Returns: Json

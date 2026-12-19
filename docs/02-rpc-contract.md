@@ -293,6 +293,25 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 **검사 순서:** `AUTH_REQUIRED` → `REQUEST_NOT_FOUND`(없거나 내 요청이 아님) → `REQUEST_NOT_CANCELLABLE`(이미 사용·종료·취소됨).
 **성공:** `{ ok: true }`. `new`/`contacting`/미사용 `approved` 요청이 `cancelled`가 된다. **이미 승인된 요청을 취소하면 운영자가 점포에 알려야 한다**(G14).
 
+### 2.13 `submit_review` (JT-604)
+
+한 모임에서 함께한 사람들을 한 번에 평가한다(01 BR-24). 별점을 주지 않은 사람은 목록에서 빼면 건너뛴 것이고, 기한 안에 나중에 따로 보낼 수 있다.
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_slot_id` | uuid | ✓ | |
+| `p_reviews` | jsonb | ✓ | `[{ "reviewee_id": uuid, "rating": 1~5, "tags": text[] }]`. 태그는 `friendly` `on_time` `good_conversation` `respectful` `helpful_with_language` `late` `rude` `unresponsive`, 생략 가능, 중복은 하나로 |
+
+**검사 순서:** `AUTH_REQUIRED` → `SLOT_NOT_FOUND` → `NOT_JOINED`(내가 이 모임에 체크인하지 않음, 노쇼 포함) → `REVIEW_CLOSED`(모임이 취소됨, 아직 종료 전, 종료 후 7일 지남) → `INVALID_INPUT`(빈 목록, 형식, 별점 범위, 모르는 태그, 같은 사람 두 번, 나 자신, 체크인하지 않은 대상) → `ALREADY_REVIEWED`(목록 중 이미 평가한 사람이 있음, 동시 제출 포함).
+**성공:** `{ ok: true, count }`. 부작용: `reviews` 행 추가, 받은 사람마다 매너 점수 가감(`review_manner_delta`, 0.0~99.9). 검사에 실패하면 아무것도 저장하지 않는다.
+
+### 2.14 `list_my_review_targets` (JT-604)
+
+내가 아직 평가하지 않은 사람(내 일정의 "Rate people"). **업무 오류 코드는 없고**, 인자도 없다. `anon`은 실행할 수 없다.
+
+**반환 행:** `out_slot_id`, `out_user_id`, `out_first_name`(성 비노출, 없으면 `null`), `out_role`(`host`/`guest`). 최근 끝난 모임 순, 모임 안에서는 호스트 먼저.
+**대상:** 내가 체크인한, 취소되지 않은 모임 중 종료 후 7일 안인 것에서 체크인한 다른 참가자 가운데 아직 평가하지 않은 사람.
+
 ## 3. 서버 전용 RPC (service role)
 
 클라이언트에서 호출하면 권한 오류(시스템 오류)가 난다. Route Handler/Server Action에서 `lib/supabase/admin.ts`로만 호출한다.
@@ -440,6 +459,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
+| `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
+| `ALREADY_REVIEWED` | `submit_review` | 이미 평가한 사람이 포함됨 | | 오류 문구(새로고침 안내) |
 | `INVALID_QR` `VENUE_MISMATCH` `USE_HOST_CODE` | (앱 계층, QR 체크인 Route Handler) | 서명 오류 / 다른 장소의 QR / 코드 방식 모임 | | 다시 스캔 / 코드 체크인 안내 |
 
 ```ts
@@ -456,7 +477,7 @@ export type RpcErrorCode =
   | 'NON_PARTNER_NOT_ALLOWED' | 'REQUEST_TOO_SOON' | 'TOO_MANY_REQUESTS' | 'INVALID_INPUT'
   | 'REQUEST_NOT_FOUND' | 'REQUEST_NOT_CANCELLABLE' | 'REQUEST_NOT_OPEN'
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
-  | 'RATE_LIMITED';
+  | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED';
 ```
 
 ## 5. 응답 형태 요약 (TypeScript)
@@ -490,6 +511,11 @@ type SlotSocialLink = {
   out_verification: 'unverified' | 'verified_oauth' | 'verified_manual';
 };
 
+type SubmitReview = RpcResult<{ count: number }>;   // JT-604
+
+// list_my_review_targets: 배열을 그대로 반환 (JT-604)
+type MyReviewTarget = { out_slot_id: string; out_user_id: string; out_first_name: string | null; out_role: 'host' | 'guest' };
+
 // list_my_blocks: 배열을 그대로 반환 (JT-603)
 type MyBlock = {
   out_user_id: string;
@@ -506,6 +532,7 @@ type MyBlock = {
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
 | `slot_maintenance()` | 5분 주기 크론. 자동 취소(`confirm_deadline` 기준) → 노쇼 → 완료 → 장소 요청 만료 순서로 처리. 실행 방법: `cron.schedule('jt-slot-maintenance', '*/5 * * * *', 'SELECT slot_maintenance();')` |
+| `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
 | `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |
 
 ## 7. 읽기 API (RPC가 아닌 직접 조회)
@@ -528,6 +555,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
+| 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
 | 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 

@@ -66,7 +66,9 @@
       "VENUE_INVALID": "선택한 종류와 맞지 않는 장소예요.",
       "VENUE_NOT_PARTNER": "이 모임은 제휴 장소나 확인된 장소에서만 열 수 있어요. 먼저 장소를 요청해 주세요.",
       "WOMEN_ONLY": "여성 전용 모임이에요.",
-      "WOMEN_ONLY_HOST_REQUIRED": "여성 전용 모임은 여성 호스트만 열 수 있어요."
+      "WOMEN_ONLY_HOST_REQUIRED": "여성 전용 모임은 여성 호스트만 열 수 있어요.",
+      "REVIEW_CLOSED": "이 테이블의 평가 기간이 끝났어요. 모임이 끝난 뒤 7일 동안 평가할 수 있어요.",
+      "ALREADY_REVIEWED": "이미 평가한 사람이 있어요. 새로고침하면 남은 사람을 볼 수 있어요."
     }
   },
   "localeSwitcher": {
@@ -660,5 +662,33 @@
     "signedOutBody": "차단 목록은 계정에 저장돼요.",
     "signIn": "로그인",
     "error": "차단 목록을 불러오지 못했어요. 다시 시도해 주세요."
+  },
+  "review": {
+    "open": "평가하기",
+    "openLabel": "{title} 참가자 평가하기",
+    "title": "이번 {group, select, dining {테이블} other {모임}}는 어땠나요?",
+    "intro": "함께한 사람을 평가해 주세요. 평가는 나만 볼 수 있고, 원하지 않는 사람은 건너뛰어도 돼요.",
+    "host": "호스트",
+    "someone": "알 수 없는 사용자",
+    "rating": "{name} 님 별점",
+    "stars": "별 {count}개",
+    "tagsLabel": "기억에 남는 점 (선택)",
+    "tags": {
+      "friendly": "친절해요",
+      "on_time": "시간을 잘 지켜요",
+      "good_conversation": "대화가 즐거워요",
+      "respectful": "존중해 줘요",
+      "helpful_with_language": "언어를 도와줬어요",
+      "late": "늦었어요",
+      "rude": "무례했어요",
+      "unresponsive": "연락이 어려웠어요"
+    },
+    "clear": "{name} 님 건너뛰기",
+    "send": "평가 보내기",
+    "nothing": "한 명 이상 평가해야 보낼 수 있어요.",
+    "later": "다음에",
+    "sent": "평가를 보냈어요. 고마워요.",
+    "done": "확인",
+    "reportHint": "문제가 있었다면 모임 화면에서 신고해 주세요."
   }
 }

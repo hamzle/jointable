@@ -1,10 +1,13 @@
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 
+import { ReviewButton } from "@/components/review/review-button";
+import type { ReviewTarget } from "@/components/review/review-sheet";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { loadMySchedule, MyScheduleError, type MySchedule as Schedule } from "@/lib/my/schedule";
+import { listMyReviewTargets } from "@/lib/rpc/user";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { createClient } from "@/lib/supabase/server";
 import { MyEmpty, MyError, MySignedOut } from "./my-states";
@@ -12,6 +15,7 @@ import { UpcomingList } from "./upcoming-list";
 
 /**
  * 내 일정(04 S5, JT-401). 요청 시점에 세션으로 읽는다(RLS). 상단의 "Place requests" 영역은 JT-702에서 채운다.
+ * 지난 모임에 아직 평가하지 않은 사람이 있으면 "Rate people"(JT-604, list_my_review_targets). 이 조회가 실패해도 일정은 보인다.
  */
 export async function MySchedule({ locale }: { locale: Locale }) {
   await connection();
@@ -22,6 +26,7 @@ export async function MySchedule({ locale }: { locale: Locale }) {
   if (!userId) return <MySignedOut />;
 
   let schedule: Schedule;
+  const targetsPromise = listMyReviewTargets(db);
   try {
     schedule = await loadMySchedule(db, { userId, locale, now });
   } catch (error) {
@@ -32,6 +37,16 @@ export async function MySchedule({ locale }: { locale: Locale }) {
   if (!schedule.upcoming.length && !schedule.past.length) return <MyEmpty />;
 
   const t = await getTranslations("my");
+  const tReview = await getTranslations("review");
+  const targets = await targetsPromise;
+  const reviewTargets = new Map<string, ReviewTarget[]>();
+  if (targets.ok) {
+    for (const row of targets.data) {
+      const list = reviewTargets.get(row.out_slot_id) ?? [];
+      list.push({ userId: row.out_user_id, name: row.out_first_name?.trim() || tReview("someone"), host: row.out_role === "host" });
+      reviewTargets.set(row.out_slot_id, list);
+    }
+  }
   const tCard = await getTranslations("slotCard");
   const day = (date: Date) => {
     const label = dayLabel(date, now, locale);
@@ -65,29 +80,35 @@ export async function MySchedule({ locale }: { locale: Locale }) {
           <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface" data-testid="my-past">
             {schedule.past.map((item) => {
               const start = new Date(item.start);
+              const toReview = reviewTargets.get(item.slotId);
               return (
-                <li key={item.slotId} className="flex items-center justify-between gap-3 p-4" data-testid="my-past-item">
-                  <div className="flex min-w-0 flex-col">
-                    <Link
-                      href={`/slots/${item.slotId}`}
-                      className="truncate text-body text-ink underline-offset-4 hover:underline"
-                    >
-                      {item.title}
-                    </Link>
-                    <span className="text-body-sm text-muted-foreground tabular-nums">
-                      {`${day(start)} ${timeLabel(start, locale)}`}
-                    </span>
+                <li key={item.slotId} className="flex flex-col gap-3 p-4" data-testid="my-past-item">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-col">
+                      <Link
+                        href={`/slots/${item.slotId}`}
+                        className="truncate text-body text-ink underline-offset-4 hover:underline"
+                      >
+                        {item.title}
+                      </Link>
+                      <span className="text-body-sm text-muted-foreground tabular-nums">
+                        {`${day(start)} ${timeLabel(start, locale)}`}
+                      </span>
+                    </div>
+                    {item.label === "cancelled" ? (
+                      <StatusPill status="cancelled" />
+                    ) : (
+                      <span
+                        className="shrink-0 rounded-chip bg-surface-sunken px-2.5 py-1 text-caption text-ink"
+                        data-testid="my-past-label"
+                      >
+                        {t(`pastLabel.${item.label}`)}
+                      </span>
+                    )}
                   </div>
-                  {item.label === "cancelled" ? (
-                    <StatusPill status="cancelled" />
-                  ) : (
-                    <span
-                      className="shrink-0 rounded-chip bg-surface-sunken px-2.5 py-1 text-caption text-ink"
-                      data-testid="my-past-label"
-                    >
-                      {t(`pastLabel.${item.label}`)}
-                    </span>
-                  )}
+                  {toReview?.length ? (
+                    <ReviewButton slotId={item.slotId} title={item.title} group={item.group} targets={toReview} />
+                  ) : null}
                 </li>
               );
             })}

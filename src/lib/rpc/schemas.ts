@@ -36,6 +36,18 @@ export const myBlocks = z.array(
 );
 export type MyBlock = z.infer<typeof myBlocks>[number];
 
+// JT-604 리뷰
+export const submitReviewOk = z.object({ count: z.number().int().positive() });
+export const myReviewTargets = z.array(
+  z.object({
+    out_slot_id: z.guid(),
+    out_user_id: z.guid(),
+    out_first_name: z.string().nullable(),
+    out_role: z.enum(["host", "guest"]),
+  }),
+);
+export type MyReviewTarget = z.infer<typeof myReviewTargets>[number];
+
 // 오류 응답의 부가 필드 (docs/02 4절). 문구 변수에 쓴다.
 export const errorDetails = {
   START_TOO_SOON: z.object({ min_lead_hours: z.number().positive() }),
