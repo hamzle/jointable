@@ -607,6 +607,11 @@ isOneToOne: false
 "leave_slot":
 { Args: { "p_slot_id": string }; Returns: Json
                            },
+"list_my_blocks":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "out_blocked_at": string,"out_first_name": string,"out_user_id": string
+            }[]
+                           },
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json
                            },

@@ -235,6 +235,14 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 
 앱은 `out_platform`과 `out_handle`로 링크 URL을 생성하고 새 창으로 연다.
 
+### 2.8a `list_my_blocks` (JT-603)
+
+내가 차단한 사람 목록(Me의 차단 목록). **업무 오류 코드는 없고**, 인자도 없다. `anon`은 실행할 수 없다.
+
+**반환 행:** `out_user_id`, `out_first_name`(`display_name`의 첫 단어, 없으면 `null`. `slot_roster`와 같은 규칙으로 성은 내보내지 않는다), `out_blocked_at`. 최근 차단 순.
+**열람 규칙:** 내가 `blocker_id`인 행만. 나를 차단한 사람은 보이지 않는다(차단 사실을 상대에게 노출하지 않는다).
+`users`는 직접 조회하지 않고, `slot_roster`는 활성 참가자만 보여서 상대가 모임을 나가면 이름을 읽을 수 없기 때문에 둔 읽기 함수다(SECURITY DEFINER).
+
 ### 2.9 `issue_checkin_code` (호스트)
 
 | 인자 | 타입 | 필수 |
@@ -481,6 +489,13 @@ type SlotSocialLink = {
   out_handle: string;
   out_verification: 'unverified' | 'verified_oauth' | 'verified_manual';
 };
+
+// list_my_blocks: 배열을 그대로 반환 (JT-603)
+type MyBlock = {
+  out_user_id: string;
+  out_first_name: string | null;
+  out_blocked_at: string;
+};
 ```
 
 ## 6. 내부 함수 (클라이언트에서 호출하지 않음)
@@ -513,7 +528,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
-| 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | |
+| 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
 | 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 
 ## 8. 변경 규칙

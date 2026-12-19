@@ -9,7 +9,7 @@ export const INTENT_COOKIE = "jt_intent";
 const INTENT_MAX_AGE_SECONDS = 30 * 60;
 
 // 로그인 후 돌아갈 수 있는 보호 화면(탭 + 신뢰 인증 화면 JT-501)
-export const PROTECTED_TAB_PATHS = ["/my", "/notifications", "/me", "/me/trust"] as const;
+export const PROTECTED_TAB_PATHS = ["/my", "/notifications", "/me", "/me/trust", "/me/blocks"] as const;
 
 export const intentSchema = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("navigate"), to: z.enum(PROTECTED_TAB_PATHS) }),

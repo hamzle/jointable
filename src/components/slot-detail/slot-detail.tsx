@@ -315,7 +315,7 @@ function MemberGroup({
                 />
               ) : null}
               {viewerId && viewerId !== member.userId ? (
-                <MemberReport slotId={slotId} userId={member.userId} name={member.firstName?.trim() || someone} />
+                <MemberReport slotId={slotId} userId={member.userId} name={member.firstName?.trim() || someone} group={group} />
               ) : null}
             </li>
           ))}

@@ -26,6 +26,16 @@ export const slotSocialLinks = z.array(
 );
 export type SlotSocialLink = z.infer<typeof slotSocialLinks>[number];
 
+// list_my_blocks(JT-603): 내가 차단한 사람. first name이 없으면 null
+export const myBlocks = z.array(
+  z.object({
+    out_user_id: z.guid(),
+    out_first_name: z.string().nullable(),
+    out_blocked_at: z.string(),
+  }),
+);
+export type MyBlock = z.infer<typeof myBlocks>[number];
+
 // 오류 응답의 부가 필드 (docs/02 4절). 문구 변수에 쓴다.
 export const errorDetails = {
   START_TOO_SOON: z.object({ min_lead_hours: z.number().positive() }),

@@ -57,3 +57,8 @@ export function clockLabel(at: Date, locale: string): string {
     hourCycle: "h23",
   }).format(at);
 }
+
+/** 날짜만 "Dec 19"(서울 기준). 차단 목록의 차단 날짜 */
+export function dateLabel(at: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, { timeZone: TIME_ZONE, month: "short", day: "numeric" }).format(at);
+}

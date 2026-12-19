@@ -1,15 +1,27 @@
+import { ChevronRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
+
+import { ICON_PROPS } from "@/components/ui/icon";
+import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 
-// 탭 자리만 잡아 둔 빈 화면. 내용과 로그인 확인은 해당 백로그 항목에서 만든다(JT-6xx 프로필).
+// 탭 자리만 잡아 둔 화면. 프로필 내용과 로그인 확인은 해당 백로그 항목에서 만든다.
+// 차단 목록(/me/blocks, JT-603)으로 가는 줄만 있다.
 export default async function MePage({ params }: PageProps<"/[locale]/me">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   const t = await getTranslations("tabs");
+  const tBlocks = await getTranslations("blocks");
 
   return (
     <main className="px-4 py-6">
       <h1 className="text-title-lg">{t("me")}</h1>
+      <nav className="mt-4 rounded-card border border-border bg-surface">
+        <Link href="/me/blocks" className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-body text-ink">
+          {tBlocks("link")}
+          <ChevronRight {...ICON_PROPS} className="size-5 text-muted-foreground" />
+        </Link>
+      </nav>
     </main>
   );
 }

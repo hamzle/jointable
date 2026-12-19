@@ -637,6 +637,28 @@
     "reasonRequired": "Choose what happened to send a report.",
     "done": "Thanks. We'll review this.",
     "close": "Done",
-    "rowAction": "Report {name}"
+    "rowAction": "Report {name}",
+    "block": "Block {name}",
+    "blockTitle": "Block {name}?",
+    "blockBody": "You won't be matched at the same {group, select, dining {table} other {group}}. We won't tell them.",
+    "blockConfirm": "Block",
+    "blockCancel": "Cancel",
+    "blocked": "{name} is blocked. You can unblock them in Me."
+  },
+  "blocks": {
+    "title": "Blocked people",
+    "intro": "You and the people you block won't be matched at the same table or group, and you won't see each other's social accounts. They aren't told.",
+    "link": "Blocked people",
+    "blockedOn": "Blocked {date}",
+    "someone": "Someone",
+    "unblock": "Unblock",
+    "unblockLabel": "Unblock {name}",
+    "unblocked": "{name} is unblocked.",
+    "emptyTitle": "You haven't blocked anyone",
+    "emptyBody": "After you report someone, you can block them too.",
+    "signedOutTitle": "Sign in to see who you blocked",
+    "signedOutBody": "Your blocked list is kept with your account.",
+    "signIn": "Sign in",
+    "error": "We couldn't load your blocked list. Try again."
   }
 }

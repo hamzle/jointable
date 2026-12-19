@@ -26,7 +26,7 @@
 | (개설) | `/slots/new` | 필요 | 단계형 시트 |
 | My | `/my` | 필요 | 내 일정, 체크인, 혜택 |
 | Alerts | `/notifications` | 필요 | 알림 |
-| Me | `/me`, `/me/trust` | 필요 | 프로필, 신뢰 인증, 차단 목록, 언어 |
+| Me | `/me`, `/me/trust`, `/me/blocks` | 필요 | 프로필, 신뢰 인증, 차단 목록, 언어 |
 
 - 하단 탭 4개. 비로그인 사용자가 My, Alerts, Me를 누르면 로그인 시트를 연다(`intent`를 보존).
 - **진입 경로:** 호텔 로비 QR `/?h=<hotel_code>` → 숙소와 지역을 컨텍스트로 저장하고 Tables로 이동.
@@ -519,8 +519,15 @@
   - 여는 곳: 상세 `⋯` 메뉴의 Report(모임 신고, 대상 사람 없음, 제목 "Report this table/group")와 참가자 행의 깃발 버튼(그 사람 신고, "Report {first name}"). 행 버튼은 로그인 사용자에게만, 본인 행에는 없다. 비로그인이 메뉴의 Report를 누르면 로그인 시트.
   - 사유는 라디오 7개(DB 값 harassment, unsafe, no_show, fake_profile, spam, sns_misuse, other 순). 고르기 전에는 "Send report"가 비활성이고 "Choose what happened to send a report."와 연결된다.
   - 자유 입력은 선택, 500자까지(글자 수 표시), "Don't include phone numbers or other personal details."
-  - 보내면 같은 시트가 "Thanks. We'll review this."와 "Done"으로 바뀐다. "Block this person" 제안은 JT-603에서 차단 확인 시트와 함께 붙인다.
+  - 보내면 같은 시트가 "Thanks. We'll review this."와 "Done"으로 바뀐다. 사람 신고면 차단 제안이 함께 나온다(JT-603 메모).
   - 쓰기: Server Action → 사용자 세션으로 `reports` insert(본인 `reporter_id`, RLS). 실패는 기본 오류 문구(DB 오류를 드러내지 않음). 본인 신고는 서버가 거부한다.
+
+- 구현 메모(JT-603, 차단)
+  - 여는 곳: **사람 신고를 보낸 뒤에만.** 완료 화면에 "Block {first name}"(모임 신고에는 없음) → 같은 시트가 확인 단계 "Block {first name}?" / "You won't be matched at the same table(group). We won't tell them." / "Block" · "Cancel"로 바뀐다. Cancel은 완료 화면으로 돌아간다.
+  - 차단하면 "{first name} is blocked. You can unblock them in Me." 실패는 기본 오류 문구.
+  - 차단 목록: `/me/blocks`("Blocked people"), Me 화면에서 링크 한 줄. 행은 first name(없으면 "Someone")과 "Blocked Dec 19"(서울 날짜), "Unblock"(스크린리더 "Unblock {name}"). 해제는 확인 없이 바로, 토스트 "{name} is unblocked." 후 다시 조회. 실패는 그 행 아래 기본 오류 문구.
+  - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/blocks), 오류(다시 시도), 빈 목록("You haven't blocked anyone").
+  - 차단된 쪽이 합류하면 `NOT_AVAILABLE` 기본 문구만("This table isn't available to you."). 차단 사실은 어디에도 나오지 않는다.
 
 ### S9. 관리자 (`/admin`, 운영자만)
 

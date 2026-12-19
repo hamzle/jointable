@@ -450,12 +450,13 @@
 - **결정** "Block this person" 제안은 JT-603에서 차단 확인과 함께 붙인다. `reports` 클라이언트 INSERT를 사용자 입력 칸으로만 좁히고(`status`는 항상 `new`) `detail`을 500자로 제한(마이그레이션 `20261219000100_reports_insert_columns.sql`, pgTAP `reports.test.sql`).
 
 ### JT-603 차단과 차단 목록
-- **상태** Ready · **선행** JT-602 · **참조** 04 S8, 01 BR-10
+- **상태** Done · **선행** JT-602 · **참조** 04 S8, 01 BR-10
 - **범위** "Block {first name}?" 확인 → `blocks` insert. Me의 차단 목록에서 해제(delete).
 - **인수 조건**
   - Given A가 B를 차단, When B가 A가 참가 중인 모임에 참여하면, Then `NOT_AVAILABLE`이고 사유가 드러나지 않는다.
   - Given 차단 관계, When 상세의 SNS 영역을 보면, Then 상대 계정이 보이지 않는다.
   - Given 차단 해제, When 다시 참여하면, Then 참여된다.
+- **결정** 차단은 사람 신고를 보낸 뒤에만 제안한다(04 S8). 목록 이름은 새 읽기 RPC `list_my_blocks`(first name만, 마이그레이션 `20261219000200_list_my_blocks.sql`, pgTAP `blocks.test.sql`). 목록 화면은 `/me/blocks`, Me에는 링크 한 줄.
 
 ### JT-604 리뷰(상호 평가)
 - **상태** Blocked(G4 `submit_review` 미설계, 6절 D-10) · **선행** JT-401

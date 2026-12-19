@@ -23,3 +23,22 @@ export async function callRpc<N extends RpcName, T>(
     return SYSTEM_FAILURE;
   }
 }
+
+// {ok} 형태가 아니라 행 배열을 반환하는 읽기 RPC(get_slot_social_links, list_my_blocks).
+export async function callRowsRpc<N extends RpcName, T>(
+  client: Db,
+  name: N,
+  args: RpcArgs<N>,
+  rowsSchema: z.ZodType<T>,
+): Promise<RpcOutcome<T>> {
+  try {
+    const { data, error } = await client.rpc(name, args);
+    if (error) return parseRpcResult(name, { data, error }, rowsSchema);
+    const parsed = rowsSchema.safeParse(data);
+    if (parsed.success) return { ok: true, data: parsed.data };
+    reportRpcSystemError(name, "response did not match the row schema");
+  } catch (cause) {
+    reportRpcSystemError(name, cause instanceof Error ? cause.name : "thrown");
+  }
+  return SYSTEM_FAILURE;
+}

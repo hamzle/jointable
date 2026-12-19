@@ -10,7 +10,7 @@ import { ACTION_CODES, OPERATOR_CODES, RPC_ERROR_CODES } from "@/lib/rpc/codes";
 import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { parseRpcResult, type RpcFailure } from "@/lib/rpc/result";
 import { createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk } from "@/lib/rpc/schemas";
-import { getSlotSocialLinks, joinSlot } from "@/lib/rpc/user";
+import { getSlotSocialLinks, joinSlot, listMyBlocks } from "@/lib/rpc/user";
 
 const SLOT_ID = "00000000-0000-4000-c000-000000000001";
 const pgError = (message: string, code = "23514"): PostgrestError =>
@@ -200,5 +200,14 @@ describe("wrappers", () => {
     expect(
       await getSlotSocialLinks(fakeDb({ data: [{ ...row, out_platform: "myspace" }], error: null }), { p_slot_id: SLOT_ID }),
     ).toEqual({ ok: false, kind: "system" });
+  });
+
+  it("parse list_my_blocks rows, with a missing first name as null", async () => {
+    const rows = [
+      { out_user_id: SLOT_ID, out_first_name: "Mina", out_blocked_at: "2026-12-19T03:00:00+00:00" },
+      { out_user_id: SLOT_ID, out_first_name: null, out_blocked_at: "2026-12-18T03:00:00+00:00" },
+    ];
+    expect(await listMyBlocks(fakeDb({ data: rows, error: null }))).toEqual({ ok: true, data: rows });
+    expect(await listMyBlocks(fakeDb({ data: [{ out_user_id: "x" }], error: null }))).toEqual({ ok: false, kind: "system" });
   });
 });
