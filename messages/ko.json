@@ -281,7 +281,6 @@
     "back": "뒤로",
     "menu": "더 보기",
     "report": "신고하기",
-    "reportSoon": "신고 기능은 곧 열려요.",
     "timeRange": "{start}~{end}",
     "place": "장소",
     "officialPage": "공식 페이지",
@@ -617,5 +616,27 @@
       "venue_request_expired": "장소 요청이 만료됐어요.",
       "unknown": "새 소식이 있어요."
     }
+  },
+  "report": {
+    "titleTable": "이 {group, select, dining {테이블} other {모임}} 신고하기",
+    "titlePerson": "{name} 님 신고하기",
+    "reasonLabel": "어떤 일이 있었나요?",
+    "reasons": {
+      "harassment": "괴롭힘",
+      "unsafe": "위협을 느낌",
+      "no_show": "노쇼",
+      "fake_profile": "가짜 프로필",
+      "spam": "스팸",
+      "sns_misuse": "SNS 악용",
+      "other": "기타"
+    },
+    "detail": "자세한 내용 (선택)",
+    "detailHint": "전화번호 같은 개인정보는 적지 마세요.",
+    "count": "{max}자 중 {count}자",
+    "send": "신고 보내기",
+    "reasonRequired": "신고하려면 어떤 일이 있었는지 골라 주세요.",
+    "done": "신고해 주셔서 고마워요. 검토할게요.",
+    "close": "확인",
+    "rowAction": "{name} 님 신고하기"
   }
 }

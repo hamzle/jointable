@@ -512,7 +512,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
-| 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값 |
+| 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | |
 | 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 

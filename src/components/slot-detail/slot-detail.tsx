@@ -21,12 +21,13 @@ import { DetailError } from "./detail-error";
 import { DetailLiveProvider, LiveAction, LiveMeter, LiveStatusRow } from "./detail-live";
 import { BackButton, DetailMenu } from "./detail-menu";
 import { ShareToggle } from "./share-toggle";
+import { MemberReport } from "./member-report";
 import { MemberAccounts } from "./social-accounts";
 
 /**
  * 모임 상세(04 S3). 타인 정보는 slot_roster만 쓴다(users 직접 조회 금지).
  * 실시간 부분(상태, 미터, 하단 버튼)은 DetailLiveProvider가 slots 구독으로 갱신한다.
- * SNS 영역(get_slot_social_links 결과만)과 공개 토글은 JT-211, 나가기는 JT-210, 신고 시트는 JT-602.
+ * SNS 영역(get_slot_social_links 결과만)과 공개 토글은 JT-211, 나가기는 JT-210, 신고 시트는 JT-602(⋯ 메뉴와 참가자 행).
  */
 export async function SlotDetail({ locale, id }: { locale: Locale; id: string }) {
   await connection();
@@ -71,7 +72,10 @@ export async function SlotDetail({ locale, id }: { locale: Locale; id: string })
     );
   }
 
-  return <DetailBody detail={detail} viewer={viewer} social={social} now={now} locale={locale} />;
+  // 참가자 행의 신고 버튼: 로그인 사용자에게, 본인 행 제외(표시용. 쓰기 권한은 RLS가 정한다)
+  const { data: claims } = await supabase.auth.getClaims();
+  const viewerId = claims?.claims.sub ?? null;
+  return <DetailBody detail={detail} viewer={viewer} viewerId={viewerId} social={social} now={now} locale={locale} />;
 }
 
 function Shell({ children }: { children: React.ReactNode }) {
@@ -88,12 +92,14 @@ function Shell({ children }: { children: React.ReactNode }) {
 async function DetailBody({
   detail,
   viewer,
+  viewerId,
   social,
   now,
   locale,
 }: {
   detail: Detail;
   viewer: Awaited<ReturnType<typeof loadFeedViewer>>;
+  viewerId: string | null;
   social: SlotSocial;
   now: Date;
   locale: Locale;
@@ -116,7 +122,7 @@ async function DetailBody({
   const host = detail.members.find((m) => m.role === "host");
   const guests = detail.members.filter((m) => m.role === "guest");
   const group = detail.group;
-  const memberProps = { accounts: social.accounts, group, someone: t("accounts.someone") };
+  const memberProps = { accounts: social.accounts, group, someone: t("accounts.someone"), slotId: detail.id, viewerId };
 
   return (
     <DetailLiveProvider
@@ -142,7 +148,7 @@ async function DetailBody({
       <article aria-labelledby="slot-title" className="flex flex-col gap-5 pb-28" data-testid="slot-detail">
         <div className="flex items-center justify-between">
           <BackButton />
-          <DetailMenu />
+          <DetailMenu slotId={detail.id} group={group} />
         </div>
 
         <header className="flex flex-col gap-2">
@@ -268,6 +274,8 @@ function MemberGroup({
   accounts,
   group,
   someone,
+  slotId,
+  viewerId,
 }: {
   title: string;
   members: DetailMember[];
@@ -278,6 +286,9 @@ function MemberGroup({
   group: string;
   /** 이름이 없을 때 시트 제목에 쓰는 말 */
   someone: string;
+  slotId: string;
+  /** 로그인 사용자 ID(본인 행에는 신고 버튼이 없다). 비로그인이면 null */
+  viewerId: string | null;
 }) {
   if (!members.length && !empty) return null;
   return (
@@ -302,6 +313,9 @@ function MemberGroup({
                   group={group}
                   accounts={accounts[member.userId] ?? []}
                 />
+              ) : null}
+              {viewerId && viewerId !== member.userId ? (
+                <MemberReport slotId={slotId} userId={member.userId} name={member.firstName?.trim() || someone} />
               ) : null}
             </li>
           ))}

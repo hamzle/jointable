@@ -441,12 +441,13 @@
 - **결정(구현 중 기본안)** `venue_request_approved`는 `/slots/new`로 이동. `slot_unconfirmed`의 인원은 현재 모임 값으로 계산. 최근 50개만 표시.
 
 ### JT-602 신고
-- **상태** Ready · **선행** JT-207 · **참조** 04 S8, 02 7절 신고
+- **상태** Done · **선행** JT-207 · **참조** 04 S8, 02 7절 신고
 - **범위** `⋯` 메뉴와 참가자 행에서 여는 시트. 사유 7종(DB CHECK 값과 매핑, `sns_misuse` 포함), 자유 입력(선택), "Send report" → `reports` insert. 완료 후 "Block this person" 제안.
 - **인수 조건**
   - Given 사유 미선택, When 화면을 보면, Then "Send report"가 비활성이다.
   - Given 제출, When `reports`를 확인하면, Then `reporter_id`가 본인이고 상태가 `new`다.
   - Given 본인 아닌 `reporter_id`로 insert 시도, When 실행하면, Then RLS가 막는다(JT-007에 포함).
+- **결정** "Block this person" 제안은 JT-603에서 차단 확인과 함께 붙인다. `reports` 클라이언트 INSERT를 사용자 입력 칸으로만 좁히고(`status`는 항상 `new`) `detail`을 500자로 제한(마이그레이션 `20261219000100_reports_insert_columns.sql`, pgTAP `reports.test.sql`).
 
 ### JT-603 차단과 차단 목록
 - **상태** Ready · **선행** JT-602 · **참조** 04 S8, 01 BR-10

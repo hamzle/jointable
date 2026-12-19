@@ -253,7 +253,7 @@
   - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 D-7(지도 공급자) 결정 전까지 생략한다.**
   - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
   - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.
-  - `⋯` 메뉴의 Report는 JT-602 전까지 안내 토스트만 띄운다(비로그인은 로그인 시트). SNS 영역·공개 토글은 위 JT-211 메모.
+  - `⋯` 메뉴의 Report는 모임 신고 시트를 연다(JT-602, S8 구현 메모. 비로그인은 로그인 시트). SNS 영역·공개 토글은 위 JT-211 메모.
 
 ### S4. 모임 개설 (`/slots/new`, 풀스크린 시트, 5단계)
 
@@ -514,6 +514,13 @@
 - 신고 후: "Thanks. We'll review this." + "Block this person" 제안.
 - 차단: 확인 시트 "Block {first name}? You won't be matched at the same table." 차단 관계는 서로 보이지 않으며, **상대에게 사유를 노출하지 않는다**.
 - 차단 목록은 Me에서 관리(해제 가능).
+
+- 구현 메모(JT-602, 신고)
+  - 여는 곳: 상세 `⋯` 메뉴의 Report(모임 신고, 대상 사람 없음, 제목 "Report this table/group")와 참가자 행의 깃발 버튼(그 사람 신고, "Report {first name}"). 행 버튼은 로그인 사용자에게만, 본인 행에는 없다. 비로그인이 메뉴의 Report를 누르면 로그인 시트.
+  - 사유는 라디오 7개(DB 값 harassment, unsafe, no_show, fake_profile, spam, sns_misuse, other 순). 고르기 전에는 "Send report"가 비활성이고 "Choose what happened to send a report."와 연결된다.
+  - 자유 입력은 선택, 500자까지(글자 수 표시), "Don't include phone numbers or other personal details."
+  - 보내면 같은 시트가 "Thanks. We'll review this."와 "Done"으로 바뀐다. "Block this person" 제안은 JT-603에서 차단 확인 시트와 함께 붙인다.
+  - 쓰기: Server Action → 사용자 세션으로 `reports` insert(본인 `reporter_id`, RLS). 실패는 기본 오류 문구(DB 오류를 드러내지 않음). 본인 신고는 서버가 거부한다.
 
 ### S9. 관리자 (`/admin`, 운영자만)
 

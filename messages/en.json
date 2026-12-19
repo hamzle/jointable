@@ -281,7 +281,6 @@
     "back": "Back",
     "menu": "More options",
     "report": "Report",
-    "reportSoon": "Reporting isn't available yet. It's coming soon.",
     "timeRange": "{start} to {end}",
     "place": "Place",
     "officialPage": "Official page",
@@ -617,5 +616,27 @@
       "venue_request_expired": "Your place request expired.",
       "unknown": "You have an update."
     }
+  },
+  "report": {
+    "titleTable": "Report this {group, select, dining {table} other {group}}",
+    "titlePerson": "Report {name}",
+    "reasonLabel": "What happened?",
+    "reasons": {
+      "harassment": "Harassment",
+      "unsafe": "Felt unsafe",
+      "no_show": "No-show",
+      "fake_profile": "Fake profile",
+      "spam": "Spam",
+      "sns_misuse": "Social media misuse",
+      "other": "Other"
+    },
+    "detail": "Tell us more (optional)",
+    "detailHint": "Don't include phone numbers or other personal details.",
+    "count": "{count} of {max} characters",
+    "send": "Send report",
+    "reasonRequired": "Choose what happened to send a report.",
+    "done": "Thanks. We'll review this.",
+    "close": "Done",
+    "rowAction": "Report {name}"
   }
 }
