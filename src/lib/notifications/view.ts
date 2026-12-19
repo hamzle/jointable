@@ -55,7 +55,7 @@ function isKnown(type: string): type is NotificationType {
 }
 
 /** payload에서 함께 읽어야 할 id들 */
-export function referencedIds(rows: readonly NotificationRow[]) {
+export function referencedIds(rows: readonly Pick<NotificationRow, "payload">[]) {
   const slots = new Set<string>();
   const venues = new Set<string>();
   const requests = new Set<string>();

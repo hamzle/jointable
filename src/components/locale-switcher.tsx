@@ -3,9 +3,13 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useTransition } from "react";
 import { useRouter } from "@/lib/i18n/navigation";
+import { saveLocaleAction } from "@/lib/profile/actions";
 import { routing, type Locale } from "@/lib/i18n/routing";
 
-/** 화면 우측 상단 언어 선택(04 S2 "[EN ▾]"). 선택은 NEXT_LOCALE 쿠키로 저장된다. */
+/**
+ * 화면 우측 상단 언어 선택(04 S2 "[EN ▾]"). 선택은 NEXT_LOCALE 쿠키로 저장된다.
+ * 로그인했으면 계정에도 저장한다(이메일 알림 언어, JT-605). 저장 실패는 화면 전환을 막지 않는다.
+ */
 export function LocaleSwitcher() {
   const t = useTranslations("localeSwitcher");
   const locale = useLocale();
@@ -24,7 +28,10 @@ export function LocaleSwitcher() {
           // 주소는 바꿀 때 읽는다. 렌더 중 usePathname()은 동적 경로의 정적 셸 생성을 막는다
           // (localePrefix "never"라 브라우저 주소가 곧 앱 경로다)
           const pathname = window.location.pathname;
-          startTransition(() => router.replace(pathname, { locale: next }));
+          startTransition(async () => {
+            await saveLocaleAction(next).catch(() => null);
+            router.replace(pathname, { locale: next });
+          });
         }}
       >
         {routing.locales.map((value) => (

@@ -690,5 +690,20 @@
     "sent": "{count, plural, one {Thanks. Your rating was sent.} other {Thanks. Your ratings were sent.}}",
     "done": "Done",
     "reportHint": "If something went wrong, report it from the table page."
+  },
+  "email": {
+    "open": "Open JoinTable",
+    "why": "You're getting this email because you have a JoinTable account.",
+    "manage": "Turn off email alerts in Me: {url}",
+    "unsubscribe": "Unsubscribe from email alerts: {url}",
+    "signature": "JoinTable"
+  },
+  "emailAlerts": {
+    "title": "Email alerts",
+    "label": "Email me about my tables",
+    "hint": "When a table is confirmed or cancelled, when you become the host, and when a place request is answered.",
+    "on": "Email alerts are on.",
+    "off": "Email alerts are off.",
+    "error": "We couldn't change your email alerts. Try again."
   }
 }

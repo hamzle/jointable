@@ -406,6 +406,26 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `standing_approval` | 점포가 상시 허용을 확인해 준 경우에만 `true`, 이때 `max_party_size`도 기록 |
 | `venue_type` | 카테고리의 `allowed_venue_types` 안(`restaurant`) |
 
+### 3.8 이메일 알림 발송 (JT-605, D-4)
+
+이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired`(`email_notification_types()`). 리마인더와 확정 해제는 인앱만.
+
+- **상태:** `notifications.email_state` = `none`(대상 아님) → `pending` → `sending` → `sent` / `skipped`(수신 끔, 주소 없음, 하루 지난 알림) / `failed`(3회 실패). 넣을 때 트리거가 정하고 클라이언트는 바꿀 수 없다. 배포 전에 있던 알림은 `none`이라 보내지 않는다.
+- `claim_email_notifications(p_limit)` (service role만): 받을 수 없는 행을 `skipped`로 닫고, `pending`(또는 10분 넘게 멈춘 `sending`) 행을 최대 100개 `sending`으로 바꿔 돌려준다(`out_id` `out_user_id` `out_type` `out_payload` `out_email` `out_locale` `out_created_at`). 주소는 `auth.users.email`을 우선한다. 언어는 `users.locale`, 없으면 `en`.
+- `finish_email_notification(p_id, p_sent)` (service role만): 성공이면 `sent`, 실패면 3회째에 `failed`, 그 전에는 `pending`(다음 실행에서 다시 보냄).
+- `disable_email_notifications(p_user_id)` (service role만): 메일의 원클릭 수신 거부. 앱 서버가 링크 서명을 확인한 뒤 부른다.
+- `request_email_dispatch()` (pg_cron 전용): 보낼 것이 있을 때만 pg_net으로 앱의 `/api/cron/email`을 POST한다. Vault 값이 없으면 아무것도 하지 않는다.
+
+**앱 계층:** `POST /api/cron/email`(Authorization: `Bearer EMAIL_CRON_SECRET`) → `src/lib/email/dispatch.ts`가 가져간 알림을 언어별로 문구(인앱 알림과 같은 키)로 만들어 Resend로 보낸다. 같은 알림은 `Idempotency-Key: notification-<id>`로 한 번만 발송된다. `List-Unsubscribe`(원클릭) 헤더를 붙인다. 로그에는 건수·상태 코드만 남긴다.
+`POST /api/email/unsubscribe?u=&t=`: HMAC(`EMAIL_LINK_SECRET`) 서명이 맞으면 수신을 끈다. 같은 주소를 그냥 열면(GET) 아무것도 바꾸지 않고 `/me`로 보낸다.
+
+**운영 설정(배포 시 1회)**
+
+1. Resend에서 보내는 도메인을 인증하고 앱 서버 환경변수 `RESEND_API_KEY` `EMAIL_FROM` `APP_URL` `EMAIL_CRON_SECRET` `EMAIL_LINK_SECRET`을 넣는다(`.env.example`).
+2. Supabase Vault에 비밀값 두 개: `SELECT vault.create_secret('https://<앱 주소>/api/cron/email', 'email_dispatch_url');` `SELECT vault.create_secret('<EMAIL_CRON_SECRET과 같은 값>', 'email_cron_secret');`
+3. pg_cron 등록: `SELECT cron.schedule('jt-email-dispatch', '* * * * *', 'SELECT request_email_dispatch();');`
+4. Apple 로그인 사용자(숨긴 이메일 `@privaterelay.appleid.com`)에게 전달되려면 Apple Developer의 Sign in with Apple for Email Communication에 보내는 도메인과 `EMAIL_FROM` 주소를 등록한다. 등록하지 않으면 Apple이 메일을 버린다(앱에서는 `sent`로 보인다).
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -533,6 +553,7 @@ type MyBlock = {
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
 | `slot_maintenance()` | 5분 주기 크론. 자동 취소(`confirm_deadline` 기준) → 노쇼 → 완료 → 장소 요청 만료 순서로 처리. 실행 방법: `cron.schedule('jt-slot-maintenance', '*/5 * * * *', 'SELECT slot_maintenance();')` |
 | `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
+| `email_notification_types()` / `notifications_set_email_state()` | 이메일 대상 알림 종류와, 알림을 넣을 때 발송 상태를 정하는 트리거(JT-605). 클라이언트 실행 권한 없음 |
 | `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |
 
 ## 7. 읽기 API (RPC가 아닌 직접 조회)
@@ -553,7 +574,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
 | 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
-| 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
+| 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605) |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |

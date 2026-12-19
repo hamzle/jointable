@@ -5,6 +5,7 @@ import {
   notificationView,
   referencedIds,
   type NotificationContext,
+  type NotificationRow,
   type NotificationView,
   type SlotInfo,
 } from "./view";
@@ -32,7 +33,19 @@ export async function loadNotifications(db: Db, { userId, locale }: { userId: st
     .limit(NOTIFICATION_LIMIT);
   if (error) throw new NotificationsLoadError(error.code);
 
-  const ids = referencedIds(data);
+  const ctx = await loadNotificationContext(db, data, locale);
+  return data.map((row) => notificationView(row, ctx));
+}
+
+/**
+ * 문구에 필요한 모임 제목·장소 이름·요청 장소 이름. 사용자 세션이면 RLS 범위만, service role(이메일 발송)이면 전부 읽는다.
+ */
+export async function loadNotificationContext(
+  db: Db,
+  rows: readonly Pick<NotificationRow, "payload">[],
+  locale: string,
+): Promise<NotificationContext> {
+  const ids = referencedIds(rows);
   const [slots, venues, requests] = await Promise.all([
     ids.slots.length
       ? db
@@ -45,7 +58,7 @@ export async function loadNotifications(db: Db, { userId, locale }: { userId: st
   ]);
   for (const result of [slots, venues, requests]) if (result?.error) throw new NotificationsLoadError(result.error.code);
 
-  const ctx: NotificationContext = {
+  return {
     slots: new Map(
       (slots?.data ?? []).map((s): [string, SlotInfo] => [
         s.id,
@@ -55,5 +68,4 @@ export async function loadNotifications(db: Db, { userId, locale }: { userId: st
     venues: new Map((venues?.data ?? []).map((v) => [v.id, locale === "ko" ? v.name_ko : (v.name_en ?? v.name_ko)])),
     requests: new Map((requests?.data ?? []).map((r) => [r.id, r.place_name])),
   };
-  return data.map((row) => notificationView(row, ctx));
 }

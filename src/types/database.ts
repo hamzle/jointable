@@ -145,14 +145,14 @@ isOneToOne: false
                   ]
                 },"notifications": {
                   Row: {
-                    "created_at": string,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"type": string,"user_id": string
+                    "created_at": string,"email_attempts": number,"email_claimed_at": string | null,"email_state": string,"emailed_at": string | null,"id": string,"payload": NonNullable<Json>,"read_at": string | null,"type": string,"user_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type": string,"user_id": string
+                    "created_at"?: string,"email_attempts"?: number,"email_claimed_at"?: string | null,"email_state"?: string,"emailed_at"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type": string,"user_id": string
                   }
                   Update: {
-                    "created_at"?: string,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type"?: string,"user_id"?: string
+                    "created_at"?: string,"email_attempts"?: number,"email_claimed_at"?: string | null,"email_state"?: string,"emailed_at"?: string | null,"id"?: string,"payload"?: NonNullable<Json>,"read_at"?: string | null,"type"?: string,"user_id"?: string
                   }
                   Relationships: [
                     {
@@ -395,14 +395,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "adult_confirmed_at": string | null,"age_group": string | null,"avatar_url": string | null,"created_at": string,"current_hotel_id": string | null,"display_name": string,"email": string | null,"gender": string | null,"id": string,"is_onboarded": boolean,"is_suspended": boolean,"languages": (string)[],"manner_score": number,"nationality": string | null,"privacy_accepted_at": string | null,"terms_accepted_at": string | null,"verified_visits": number
+                    "adult_confirmed_at": string | null,"age_group": string | null,"avatar_url": string | null,"created_at": string,"current_hotel_id": string | null,"display_name": string,"email": string | null,"email_notifications": boolean,"gender": string | null,"id": string,"is_onboarded": boolean,"is_suspended": boolean,"languages": (string)[],"locale": string | null,"manner_score": number,"nationality": string | null,"privacy_accepted_at": string | null,"terms_accepted_at": string | null,"verified_visits": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"gender"?: string | null,"id": string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
+                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id": string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
                   }
                   Update: {
-                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"gender"?: string | null,"id"?: string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
+                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id"?: string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
                   }
                   Relationships: [
                     {
@@ -581,11 +581,25 @@ isOneToOne: false
 "check_in_with_code":
 { Args: { "p_code": string,"p_slot_id": string }; Returns: Json
                            },
+"claim_email_notifications":
+{ Args: { "p_limit"?: number }; Returns: {
+              "out_created_at": string,"out_email": string,"out_id": string,"out_locale": string,"out_payload": Json,"out_type": string,"out_user_id": string
+            }[]
+                           },
 "complete_onboarding":
 { Args: { "p_accept_privacy": boolean,"p_accept_terms": boolean,"p_adult_confirmed": boolean,"p_age_group": string,"p_gender": string,"p_languages": (string)[],"p_nationality": string }; Returns: Json
                            },
 "create_slot":
 { Args: { "p_category": string,"p_description": string,"p_details"?: Json,"p_duration_min": number,"p_main_language": string,"p_max": number,"p_meeting_point_text"?: string,"p_min": number,"p_share_social"?: boolean,"p_similar_age": boolean,"p_start": string,"p_title": string,"p_venue_id": string,"p_women_only": boolean }; Returns: Json
+                           },
+"disable_email_notifications":
+{ Args: { "p_user_id": string }; Returns: undefined
+                           },
+"email_notification_types":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
+"finish_email_notification":
+{ Args: { "p_id": string,"p_sent": boolean }; Returns: undefined
                            },
 "get_slot_social_links":
 { Args: { "p_slot_id": string }; Returns: {
@@ -631,6 +645,9 @@ isOneToOne: false
                            },
 "remove_social_link":
 { Args: { "p_platform": string }; Returns: Json
+                           },
+"request_email_dispatch":
+{ Args: Record<PropertyKey, never>; Returns: number
                            },
 "request_venue_slot":
 { Args: { "p_category": string,"p_desired_start": string,"p_note"?: string,"p_party_size": number,"p_place_address": string,"p_place_link": string,"p_place_name": string }; Returns: Json

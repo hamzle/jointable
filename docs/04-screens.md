@@ -492,6 +492,9 @@
 
 ### S7. 알림 (`/notifications`)
 
+- 이메일(JT-605): 확정, 자동 취소, 호스트 승계, 장소 요청 결과(승인·거절·만료)는 인앱과 같은 문구로 이메일도 보낸다(02 3.8). 제목은 알림 문구, 본문은 문구 + "Open JoinTable" 링크(알림의 이동 위치) + "Turn off email alerts in Me" + 원클릭 수신 거부. 사용자 앱 언어(`users.locale`), 없으면 영어. 하루 넘게 밀린 알림은 보내지 않는다.
+- Me 화면(로그인 시) "Email alerts" 카드: 스위치 "Email me about my tables"(기본 켜짐), 설명 "When a table is confirmed or cancelled, when you become the host, and when a place request is answered." 바꾸면 토스트 "Email alerts are on/off.", 실패하면 카드 아래 오류 문구. 응답 뒤에 값이 바뀐다.
+
 | 타입 | 문구 (en) | 이동 |
 |---|---|---|
 | slot_confirmed | "Your table is confirmed: {title}" | 상세 |
