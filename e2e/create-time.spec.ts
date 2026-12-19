@@ -71,8 +71,10 @@ test("partner dining: only 3 to 72 hours ahead, in Seoul time", async ({ page })
     expect(t).toBeLessThanOrEqual(after + 72 * HOUR);
     expect(t % (30 * 60_000)).toBe(0);
   }
-  // 경계 바로 바깥 시각은 비활성으로 보인다
-  expect(disabled.some((t) => t < after + 3 * HOUR)).toBe(true);
+  // 경계 바로 바깥 시각은 비활성으로 보인다.
+  // 서울 저녁에는 오늘 고를 수 있는 시각이 없어 오늘 칩이 빠지므로, 첫 날짜가 최소 여유 시각을 포함할 때만 이른 쪽을 본다
+  const firstShown = Math.min(...enabled, ...disabled);
+  if (firstShown < after + 3 * HOUR) expect(disabled.some((t) => t < after + 3 * HOUR)).toBe(true);
   expect(disabled.some((t) => t > before + 72 * HOUR)).toBe(true);
 
   await expect(page.getByRole("button", { name: "Next", exact: true })).toHaveAttribute("aria-disabled", "true");
