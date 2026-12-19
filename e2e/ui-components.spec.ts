@@ -1,6 +1,8 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
+import { waitForHydration } from "./support/page";
+
 // JT-008 인수 조건: 모든 공통 컴포넌트에 axe 위반이 없고 터치 영역이 44px 이상이다.
 const WCAG_TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const MIN_TOUCH = 44;
@@ -32,6 +34,8 @@ async function smallTouchTargets(page: Page, scope = "body") {
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui");
   await expect(page.getByRole("heading", { name: "UI components" })).toBeVisible();
+  // 서버가 그린 제목은 하이드레이션 전에도 보인다. 클릭이 무시되지 않게 기다린다
+  await waitForHydration(page);
 });
 
 test("gallery has no axe violations", async ({ page }) => {

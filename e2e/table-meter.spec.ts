@@ -1,9 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./support/page";
+
 // JT-201: 실제 브라우저에서 크기, 줄바꿈, 모션(reduced motion 포함)을 본다. axe는 갤러리 전체 검사가 맡는다.
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui");
   await expect(page.getByRole("heading", { name: "TableMeter" })).toBeVisible();
+  // 서버가 그린 제목은 하이드레이션 전에도 보인다. 클릭이 무시되지 않게 기다린다
+  await waitForHydration(page);
 });
 
 test("plates are 28px on cards and 36px on detail, 6px apart", async ({ page }) => {
