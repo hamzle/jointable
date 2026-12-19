@@ -1,10 +1,13 @@
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./support/page";
+
 // JT-203: 카드 링크와 버튼의 포커스, 카드 전체 탭 영역. axe는 갤러리 전체 검사가 맡는다.
 const FOCUS = "rgb(39, 56, 140)"; // --jt-focus
 
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui");
+  await waitForHydration(page);
   await expect(page.getByRole("heading", { name: "SlotCard" })).toBeVisible();
 });
 

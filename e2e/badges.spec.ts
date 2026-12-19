@@ -1,9 +1,12 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
+import { waitForHydration } from "./support/page";
+
 // JT-202: 배지 시트와 국가 코드 표기. 갤러리 전체 axe·44px 검사는 ui-components.spec.ts가 맡는다.
 test.beforeEach(async ({ page }) => {
   await page.goto("/dev/ui");
+  await waitForHydration(page);
   await expect(page.getByRole("heading", { name: "Profile and badges" })).toBeVisible();
 });
 

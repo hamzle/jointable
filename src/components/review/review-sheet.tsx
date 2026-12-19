@@ -220,7 +220,7 @@ function StarRating({
       {RATINGS.map((n) => (
         <label
           key={n}
-          className="inline-flex size-11 cursor-pointer items-center justify-center rounded-chip has-focus-visible:ring-2 has-focus-visible:ring-ring"
+          className="relative inline-flex size-11 cursor-pointer items-center justify-center rounded-chip has-focus-visible:ring-2 has-focus-visible:ring-ring"
         >
           <input
             type="radio"

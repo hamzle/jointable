@@ -67,7 +67,9 @@ test("rating the host and skipping a guest", async ({ page, context, baseURL }) 
   await expect(sheet.getByText("Noah")).toHaveCount(0);
   await expect(sheet.getByRole("button", { name: "Send ratings" })).toHaveAttribute("aria-disabled", "true");
 
-  await sheet.getByRole("group", { name: "Rating for Mina" }).getByRole("radio", { name: "5 stars" }).check({ force: true });
+  const minaStars = sheet.getByRole("group", { name: "Rating for Mina" });
+  await minaStars.locator("label").nth(4).click();
+  await expect(minaStars.getByRole("radio", { name: "5 stars" })).toBeChecked();
   await sheet.getByRole("button", { name: "Friendly" }).click();
   await sheet.getByRole("button", { name: "On time" }).click();
   expect((await new AxeBuilder({ page }).include('[role="dialog"]').analyze()).violations).toEqual([]);
