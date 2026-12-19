@@ -20,7 +20,7 @@ import {
   type QrAppCode,
   type QrFailureCode,
 } from "@/lib/check-in/qr-response";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { isActionCode, isOperatorCode, type MessageCode, type RpcErrorCode } from "@/lib/rpc/codes";
 
 type Phase =
@@ -44,6 +44,7 @@ const APP_CODES: ReadonlySet<string> = new Set(QR_APP_CODES);
 export function QrScanner({ slotId, venue, group }: { slotId: string; venue: string; group: string }) {
   const t = useTranslations("checkIn");
   const tErrors = useTranslations("errors");
+  const router = useRouter();
   const [phase, setPhase] = React.useState<Phase>({ kind: "starting" });
   const videoRef = React.useRef<HTMLVideoElement>(null);
   const streamRef = React.useRef<MediaStream | null>(null);
@@ -71,11 +72,13 @@ export function QrScanner({ slotId, venue, group }: { slotId: string; venue: str
         if (!parsed.success) return setPhase({ kind: "failed", code: "DEFAULT" });
         const body = parsed.data;
         setPhase(body.ok ? { kind: "done", already: body.already } : { kind: "failed", code: body.code });
+        // 성공하면 화면을 다시 조회해 성공 화면(인원·혜택 카드, JT-406)으로 바꾼다
+        if (body.ok) router.refresh();
       } catch {
         setPhase({ kind: "failed", code: "DEFAULT" });
       }
     },
-    [slotId],
+    [slotId, router],
   );
 
   const start = React.useCallback(async () => {

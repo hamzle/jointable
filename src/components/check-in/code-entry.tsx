@@ -7,7 +7,7 @@ import * as React from "react";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { checkInWithCodeAction } from "@/lib/check-in/actions";
-import { Link } from "@/lib/i18n/navigation";
+import { Link, useRouter } from "@/lib/i18n/navigation";
 import { cn } from "@/lib/utils";
 
 const LENGTH = 6;
@@ -25,6 +25,7 @@ type Phase =
 export function CodeEntry({ slotId, min }: { slotId: string; min: number }) {
   const t = useTranslations("checkIn");
   const tErrors = useTranslations("errors");
+  const router = useRouter();
   const [code, setCode] = React.useState("");
   const [phase, setPhase] = React.useState<Phase>({ kind: "entering", error: null });
   const [focused, setFocused] = React.useState(false);
@@ -40,6 +41,8 @@ export function CodeEntry({ slotId, min }: { slotId: string; min: number }) {
       const result = await checkInWithCodeAction(slotId, value);
       if (result.kind === "checkedIn") {
         setPhase({ kind: "done", already: result.already, checkedInCount: result.checkedInCount });
+        // 화면을 다시 조회해 성공 화면(인원·혜택 카드, JT-406)으로 바꾼다
+        router.refresh();
         return;
       }
       setCode("");

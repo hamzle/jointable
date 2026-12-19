@@ -308,7 +308,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 
 **검사 순서:** `SLOT_NOT_CONFIRMED`(없거나 `confirmed`/`full`이 아님) → `OUT_OF_WINDOW`(시작 30분 전~종료 밖) → `NOT_JOINED`(참가 행 없음) → `ALREADY_CHECKED_IN` → `NOT_JOINED`(상태가 `joined`가 아님: 취소·노쇼).
 **성공:** `{ ok: true, checked_in_count: number }`.
-**부작용:** 참가 `checked_in`(+`checked_in_at`). **`verified_visits`:** `venue_qr` 슬롯은 즉시 +1, `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1 하고 이후에는 본인만 +1(미만이면 증가 없음). 체크인 인원이 장소 혜택의 `min_checked_in` 이상이면 **체크인한 전원**에게 `benefit_redemptions` 발급(이미 있으면 건너뜀).
+**부작용:** 참가 `checked_in`(+`checked_in_at`). **`verified_visits`:** `venue_qr` 슬롯은 즉시 +1, `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1 하고 이후에는 본인만 +1(미만이면 증가 없음). 체크인 인원이 장소 혜택의 `min_checked_in` 이상이면 **체크인한 전원**에게 `benefit_redemptions` 발급(이미 있으면 건너뜀). 같은 트랜잭션에서 트리거가 `slots.checked_in_count`를 갱신해 slots Realtime으로 알려진다(JT-406).
 
 ### 3.2 `redeem_benefit`
 
@@ -488,6 +488,7 @@ type SlotSocialLink = {
 | 함수 | 역할 |
 |---|---|
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
+| `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
 | `slot_maintenance()` | 5분 주기 크론. 자동 취소(`confirm_deadline` 기준) → 노쇼 → 완료 → 장소 요청 만료 순서로 처리. 실행 방법: `cron.schedule('jt-slot-maintenance', '*/5 * * * *', 'SELECT slot_maintenance();')` |
 | `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |
@@ -507,13 +508,13 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만 |
 | 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
-| 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | |
+| 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
 | 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id`만 수정 | `gender` `nationality` `age_group`은 수정 불가 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | |
-| 실시간 | `slots`(좌석 수·상태), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
+| 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 
 ## 8. 변경 규칙
 

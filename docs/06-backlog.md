@@ -376,12 +376,13 @@
   - Given `venue_qr` 슬롯, When 코드 입력을 시도하면, Then `CHECKIN_METHOD_MISMATCH` 문구가 보인다.
 
 ### JT-406 체크인 성공 화면과 혜택 카드
-- **상태** Ready · **선행** JT-403 · **참조** 04 S5, 05 6.7 BenefitCard
+- **상태** Done · **선행** JT-403 · **참조** 04 S5, 05 6.7 BenefitCard
 - **범위** "You're checked in" + "N of M checked in" + 혜택 카드(locked / active / used). active에서 "Show to staff" 전체 화면(혜택 문구 다국어, 초 단위 현재 시각). 체크인 인원은 실시간 갱신.
 - **인수 조건**
   - Given 체크인 인원이 `min_checked_in` 미만, When 카드를 보면, Then "Check in with N more people to unlock this benefit."이다.
   - Given 기준 충족, When 다른 참가자가 체크인하면, Then 내 카드가 active로 바뀐다(본인 `benefit_redemptions` 재조회).
   - Given 사용 완료, When 카드를 보면, Then "Used at 19:12"이고 "Show to staff"가 없다.
+- **결정** 체크인 인원 실시간 갱신은 `slots.checked_in_count`(새 마이그레이션, 트리거가 갱신) + 기존 slots Realtime 구독. 주기적 재조회는 쓰지 않는다.
 
 ### JT-407 직원 확인과 혜택 사용 처리
 - **상태** Blocked(D-14 직원 확인 방식) · **선행** JT-406 · **참조** 02 3.2, docx Step 5

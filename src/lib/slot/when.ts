@@ -46,3 +46,14 @@ const SEOUL_OFFSET_MS = 9 * 60 * 60 * 1000;
 export function seoulMidnight(now: Date, days = 0): Date {
   return new Date((seoulDayNumber(now) + days) * 86_400_000 - SEOUL_OFFSET_MS);
 }
+
+/** 24시간제 초 단위 "19:12:05" (혜택 "Show to staff" 화면) */
+export function clockLabel(at: Date, locale: string): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone: TIME_ZONE,
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hourCycle: "h23",
+  }).format(at);
+}

@@ -248,6 +248,7 @@ stateDiagram-v2
 6. `verified_visits`는 체크인 성공 시에만 증가한다. 클라이언트는 쓸 수 없다.
 7. `(participant_id, benefit_id)` 혜택은 한 번만 발급되고 `redeemed_at`은 한 번만 기록된다.
 8. 계정 ID가 바뀐 `social_links`는 `unverified`이다.
+9. `slots.checked_in_count` = 그 모임의 `checked_in` 참가 수. 참가 상태가 바뀔 때 트리거(`participants_checked_in_count`)가 다시 센다. 클라이언트는 쓸 수 없다(JT-406, 표시용).
 9. `gender`는 사용자가 온보딩 후 직접 바꿀 수 없다.
 10. 클라이언트는 `venue_secrets`, `slot_checkin_codes`를 읽을 수 없다.
 11. 승인된 요청은 한 번만 쓸 수 있다. `venue_requests.used_slot_id`가 채워진 요청으로는 다시 개설할 수 없다.

@@ -10,6 +10,7 @@ const cam = vi.hoisted(() => ({
   queue: [] as string[],
   stop: vi.fn(),
 }));
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/lib/check-in/camera", async (orig) => ({
   ...(await orig<typeof import("@/lib/check-in/camera")>()),
   canUseCamera: () => true,
@@ -18,6 +19,7 @@ vi.mock("@/lib/check-in/camera", async (orig) => ({
 }));
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...rest} />,
+  useRouter: () => router,
 }));
 
 import { QrScanner } from "@/components/check-in/qr-scanner";
@@ -42,6 +44,7 @@ function reply(body: unknown, status = 200) {
 }
 
 beforeEach(() => {
+  router.refresh.mockClear();
   cam.open.mockReset().mockResolvedValue(stream());
   cam.stop.mockReset();
   cam.queue = [];
@@ -82,12 +85,15 @@ describe("QrScanner", () => {
       body: JSON.stringify({ payload: "v1.other" }),
     });
     expect(cam.stop).toHaveBeenCalled();
+    expect(router.refresh).not.toHaveBeenCalled();
 
     cam.queue = ["v1.good"];
     reply({ ok: true, already: false, checkedInCount: 2 });
     fireEvent.click(screen.getByRole("button", { name: "Scan again" }));
     expect(await screen.findByText("You're checked in")).toBeTruthy();
     expect(screen.getByRole("link", { name: "Back to My schedule" }).getAttribute("href")).toBe("/my");
+    // 성공 화면(인원·혜택 카드)은 서버가 다시 그린다(JT-406)
+    expect(router.refresh).toHaveBeenCalledTimes(1);
   });
 
   it("says when the user was already checked in", async () => {

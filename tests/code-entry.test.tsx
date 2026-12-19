@@ -6,9 +6,11 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 
 const action = vi.hoisted(() => vi.fn());
+const router = vi.hoisted(() => ({ refresh: vi.fn() }));
 vi.mock("@/lib/check-in/actions", () => ({ checkInWithCodeAction: action }));
 vi.mock("@/lib/i18n/navigation", () => ({
   Link: ({ href, ...rest }: React.AnchorHTMLAttributes<HTMLAnchorElement> & { href: string }) => <a href={href} {...rest} />,
+  useRouter: () => router,
 }));
 
 import { CodeEntry } from "@/components/check-in/code-entry";
@@ -30,7 +32,10 @@ async function type(value: string) {
   });
 }
 
-beforeEach(() => action.mockReset());
+beforeEach(() => {
+  action.mockReset();
+  router.refresh.mockClear();
+});
 afterEach(cleanup);
 
 describe("CodeEntry", () => {
@@ -44,6 +49,7 @@ describe("CodeEntry", () => {
     expect(action).toHaveBeenCalledTimes(1);
     expect(action).toHaveBeenCalledWith(SLOT, "123456");
     expect(screen.getByRole("status").textContent).toBe("You're checked in");
+    expect(router.refresh).toHaveBeenCalledTimes(1);
     // min(4) 미만이면 방문 인증 안내
     expect(screen.getByTestId("visit-pending").textContent).toBe("Your visit counts once 4 people have checked in.");
   });
@@ -65,6 +71,7 @@ describe("CodeEntry", () => {
     expect(input().value).toBe("");
     expect(input().getAttribute("aria-invalid")).toBe("true");
     expect(document.activeElement).toBe(input());
+    expect(router.refresh).not.toHaveBeenCalled();
     await type("1");
     expect(screen.queryByRole("alert")).toBeNull();
   });

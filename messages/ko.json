@@ -535,7 +535,8 @@
     },
     "done": {
       "title": "체크인했어요",
-      "already": "이미 이 테이블에 체크인했어요."
+      "already": "이미 이 테이블에 체크인했어요.",
+      "count": "{total}명 중 {checked}명 체크인"
     },
     "hostCode": "내 일정에서 체크인 코드를 보여 주면 체크인돼요.",
     "code": {
@@ -543,6 +544,16 @@
       "submit": "체크인",
       "checking": "체크인하는 중이에요",
       "visitPending": "{n}명이 체크인하면 방문이 인정돼요."
+    },
+    "benefit": {
+      "label": "{venue} 혜택",
+      "locked": "{n}명 더 체크인하면 혜택이 열려요.",
+      "show": "직원에게 보여 주기",
+      "used": "{time}에 사용함",
+      "staffTitle": "직원에게 이 화면을 보여 주세요",
+      "clock": "현재 시각 {time}",
+      "staffHint": "지금 열어 둔 화면임을 알 수 있도록 시각이 초 단위로 바뀌어요.",
+      "close": "닫기"
     }
   }
 }

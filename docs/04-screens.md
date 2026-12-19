@@ -438,6 +438,14 @@
   - 성공: "You're checked in". 체크인 인원이 최소 인원 미만이면 "Your visit counts once {n} people have checked in."(BR-22, n = 최소 인원). 이미 체크인이었으면 보조 문구. 인원·혜택 카드는 JT-406.
   - `venue_qr` 모임에는 코드 입력이 없다(스캔만). 체크인 방식은 생성 후 바뀌지 않는다(DB 트리거).
 
+- 구현 메모(JT-406, 체크인 성공 화면과 혜택 카드)
+  - 스캔·코드 입력이 성공하면 화면을 다시 조회(`router.refresh`)해 서버가 성공 화면을 그린다. 이미 체크인한 사람이 들어와도 같은 화면이다.
+  - "You're checked in" + "3 of 4 checked in"(체크인 인원 `slots.checked_in_count` / 참여 인원 `joined_count`). 인원은 slots Realtime으로 갱신하고 `aria-live`로 알린다. `host_code` 모임은 인원이 최소 인원 미만인 동안 방문 인증 안내를 함께 보인다.
+  - 혜택 카드(장소의 활성 혜택마다, 기준 인원이 낮은 순): locked "Check in with 1 more person to unlock this benefit."(남은 인원은 실시간 인원으로 계산, 회색) / active(soju 테두리) + "Show to staff" / used "Used at 19:12"(서울 시각, 회색, 버튼 없음). 문구는 내 언어 → en → ko 순으로 고른다.
+  - 실시간 인원이 잠긴 혜택의 기준에 닿으면 화면을 다시 조회해 내 `benefit_redemptions`를 다시 읽는다(발급은 `perform_check_in`이 같은 트랜잭션에서 한다).
+  - 기준을 넘었는데 내 발급 행이 없는 혜택(체크인 뒤에 생긴 혜택 등)과 유효 기간 밖의 잠긴 혜택은 보이지 않는다. 발급된 혜택은 기간이 끝나도 보인다(사용 가능 여부는 직원 확인 때 서버가 판단, JT-407).
+  - "Show to staff": 전체 화면(포커스 트랩, Esc·닫기 버튼)에 장소 이름, 혜택 문구, 초 단위 현재 시각(`text-code`, 1초 갱신)과 "The clock moves every second so staff can tell this screen is live." 사용 처리는 JT-407(직원 확인 후 서버).
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```

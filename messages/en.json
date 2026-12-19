@@ -535,7 +535,8 @@
     },
     "done": {
       "title": "You're checked in",
-      "already": "You'd already checked in to this table."
+      "already": "You'd already checked in to this table.",
+      "count": "{checked} of {total} checked in"
     },
     "hostCode": "You check in when you show the check-in code from My schedule.",
     "code": {
@@ -543,6 +544,16 @@
       "submit": "Check in",
       "checking": "Checking you in",
       "visitPending": "Your visit counts once {n} people have checked in."
+    },
+    "benefit": {
+      "label": "Benefit at {venue}",
+      "locked": "Check in with {n} more {n, plural, one {person} other {people}} to unlock this benefit.",
+      "show": "Show to staff",
+      "used": "Used at {time}",
+      "staffTitle": "Show this screen to the staff",
+      "clock": "Time now {time}",
+      "staffHint": "The clock moves every second so staff can tell this screen is live.",
+      "close": "Close"
     }
   }
 }

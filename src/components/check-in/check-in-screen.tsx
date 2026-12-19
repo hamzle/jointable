@@ -1,16 +1,18 @@
-import { CircleCheck, Clock, KeyRound, UserX } from "lucide-react";
+import { Clock, KeyRound, UserX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { connection } from "next/server";
 
 import { MyError, MySignedOut } from "@/components/my/my-states";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { CheckInLoadError, loadCheckInTarget, type CheckInTarget } from "@/lib/check-in/load";
+import type { BenefitView } from "@/lib/check-in/benefit";
+import { CheckInLoadError, loadCheckInTarget, loadMyBenefits, type CheckInTarget } from "@/lib/check-in/load";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { checkinState } from "@/lib/my/checkin";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { createClient } from "@/lib/supabase/server";
+import { CheckInSuccess } from "./check-in-success";
 import { CodeEntry } from "./code-entry";
 import { QrScanner } from "./qr-scanner";
 
@@ -66,10 +68,25 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
   );
 
   if (state.kind === "checkedIn") {
+    // 성공 화면(JT-406): 인원 + 혜택 카드. 스캔·코드 입력이 성공하면 이 화면을 다시 조회해 여기로 온다
+    let benefits: BenefitView[];
+    try {
+      benefits = await loadMyBenefits(db, { target, locale, now });
+    } catch (error) {
+      console.error("[check-in] benefits load failed", error instanceof CheckInLoadError ? error.code : "thrown");
+      return <MyError />;
+    }
     return (
       <>
         {heading}
-        <EmptyState icon={CircleCheck} title={<span role="status">{t("done.title")}</span>} action={back} />
+        <CheckInSuccess
+          slotId={target.slotId}
+          venue={target.venue}
+          checkedIn={target.checkedInCount}
+          total={target.joinedCount}
+          visitThreshold={target.checkinMethod === "venue_qr" ? null : target.min}
+          benefits={benefits}
+        />
       </>
     );
   }
