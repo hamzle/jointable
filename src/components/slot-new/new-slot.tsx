@@ -45,7 +45,8 @@ export async function NewSlot({ locale, requestId = null }: { locale: Locale; re
       ) : access.kind === "gate" ? (
         <HostGate />
       ) : options ? (
-        <CreateWizard {...options} requestId={requestId} />
+        // 앞서 본 개설 화면의 상태가 남아 있어도(라우트 상태 보존) 다른 요청으로 들어오면 새로 시작한다(JT-903 M6)
+        <CreateWizard key={requestId ?? "new"} {...options} requestId={requestId} />
       ) : null}
     </Shell>
   );

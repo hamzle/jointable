@@ -391,6 +391,7 @@
   - Given 올바른 PIN, When 확인하면, Then `redeemed_at`이 기록되고 화면이 used로 바뀐다.
   - Given 같은 혜택, When 다시 확인하면, Then `ALREADY_REDEEMED_OR_INVALID` 문구가 보인다.
   - Given 틀린 PIN 연속 입력, When 한도를 넘으면, Then 잠시 잠긴다.
+- **메모** 구현하면 JT-903의 M4 시나리오(`e2e/scenarios/m4-meet.spec.ts`)에 혜택 사용 처리 단계를 이어 붙인다.
 
 ---
 
@@ -563,8 +564,16 @@
 - **구현** `supabase/tests/helpers/invariants.psql`의 `tests.invariant_violations()`(불변식 1~5·7·9·11·12는 데이터로, 6·9(성별)·10·14는 클라이언트 권한으로 검사. 8·13은 동작 테스트가 맡는다). 각 파일이 `\ir`로 불러 끝에 검사하고, 범위는 그 트랜잭션에서 만든 모임이다. 직접 넣은 픽스처가 규칙을 일부러 건너뛰는 `v2_2`·`host_checkin`은 제외. 동시 합류는 `rpc_concurrency.test.sql`(dblink로 연결 2개, 로컬 Supabase 기본 비밀번호), 승계·재합류는 `rpc_core.test.sql`, 교체 롤백은 기존 `swap.test.sql`. 경계 사례 G21(체크인한 게스트만 남을 때 호스트 이탈)을 찾아 01 7절에 기록.
 
 ### JT-903 E2E 시나리오
-- **상태** Ready(각 마일스톤 완료 시 추가) · **선행** 해당 기능 항목
+- **상태** Done(M1~M6. 이후 마일스톤은 완료 시 추가) · **선행** 해당 기능 항목
 - **범위** M1~M6 완료 신호 시나리오. 모바일 뷰포트, en·ko 각 1회.
+- **구현** `e2e/scenarios/m1~m6-*.spec.ts`. 시나리오마다 en·ko 두 번 돌고, 문구는 `messages/*.json`을 next-intl `createTranslator`로 읽어 비교한다(`e2e/scenarios/support.ts`). 언어는 `NEXT_LOCALE` 쿠키로 정한다. 각 단계에 axe 검사를 둔다. 화면 밖 단계는 서버 스크립트로 대신한다: 호스트 SNS 인증(`verified_manual` 픽스처), 다른 사용자의 합류·체크인(사용자 클라이언트 RPC, `perform_check_in`), 운영자 승인(`resolve_venue_request`, service role). 개발 서버의 Next.js 오버레이가 하단 탭을 가리므로 시나리오에서만 숨긴다.
+  - M1 호텔 QR → 소개 → 피드 맥락(쿠키) → 이메일 OTP 로그인 → 온보딩 → My. 진입 후 로그인한 사용자의 `current_hotel_id`는 채우지 않는다(02 7절 그대로).
+  - M2 실시간 좌석 표시 → 합류(안전 안내) → 시간 겹침 교체 → 상세에서 나가기.
+  - M3 개설 5단계 → 다른 사용자 합류 → 호스트 화면 실시간 확정, 확정 알림 2건.
+  - M4 QR 체크인으로 혜택 기준 도달 → 혜택 카드 발급(사용 처리는 JT-407에서 추가), 호스트 코드 체크인.
+  - M5 실시간 알림 배지 → 알림에서 상세 → 신고·차단 → 차단한 호스트 모임 합류 `NOT_AVAILABLE` → 차단 해제.
+  - M6 장소 요청 → 운영자 승인 → My 요청 카드로 개설(호스트 코드, 1회용) → 요청 사용됨.
+  - 시나리오가 찾은 결함: 개설 화면을 본 뒤 My 요청 카드의 "Host a table here"로 들어오면 앞 화면 상태(요청 탭)가 남아 있었다. `?request=`마다 단계를 새로 시작하도록 고침(`new-slot.tsx`).
 
 ### JT-904 접근성 점검
 - **상태** Ready · **선행** M2 이후 · **참조** 05 8절, 04 6절
