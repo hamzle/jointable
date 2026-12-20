@@ -7,6 +7,7 @@ vi.mock("@/lib/supabase/server", () => ({
 }));
 
 import { GET } from "@/app/api/auth/callback/route";
+import { logged } from "./support/log";
 
 describe("OAuth callback", () => {
   beforeEach(() => exchange.mockReset());
@@ -33,7 +34,7 @@ describe("OAuth callback", () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
     const response = await GET(new NextRequest("http://localhost:3000/api/auth/callback?code=stale"));
     expect(response.headers.get("location")).toBe("http://localhost:3000/auth/continue?error=oauth");
-    expect(spy).toHaveBeenCalledWith("[auth] code exchange failed", "flow_state_not_found");
+    expect(logged(spy)).toContainEqual(expect.objectContaining({ level: "error", scope: "auth", event: "code exchange failed", code: "flow_state_not_found" }));
     spy.mockRestore();
   });
 });

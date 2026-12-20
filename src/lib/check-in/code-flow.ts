@@ -8,6 +8,7 @@ import type { Db } from "@/lib/rpc/call";
 import { rpcErrorMessage, type RpcErrorMessage } from "@/lib/rpc/messages";
 import { checkInWithCode } from "@/lib/rpc/user";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { log } from "@/lib/log";
 
 export const CHECKIN_CODE = /^\d{6}$/;
 
@@ -30,7 +31,7 @@ export async function runCodeCheckIn(
 
   const limit = await consumeRateLimit(createAdminClient(), RATE_LIMITS.codeCheckIn, [userId, slotId.toLowerCase()]);
   if ("error" in limit) {
-    console.error("[check-in code] rate limit unavailable");
+    log.error("check-in", "code rate limit unavailable");
     return { kind: "failed", message: message("DEFAULT") };
   }
   if (!limit.allowed) return { kind: "failed", message: message("RATE_LIMITED") };

@@ -15,6 +15,7 @@ import { createClient } from "@/lib/supabase/server";
 import { CheckInSuccess } from "./check-in-success";
 import { CodeEntry } from "./code-entry";
 import { QrScanner } from "./qr-scanner";
+import { log } from "@/lib/log";
 
 /**
  * 체크인 화면(04 S5). 요청 시점에 세션으로 내 참가 정보를 읽고 상태별로 보여 준다.
@@ -33,7 +34,7 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
   try {
     target = await loadCheckInTarget(db, { userId, slotId, locale });
   } catch (error) {
-    console.error("[check-in] load failed", error instanceof CheckInLoadError ? error.code : "thrown");
+    log.error("check-in", "load failed", { code: error instanceof CheckInLoadError ? error.code : "thrown" });
     return <MyError />;
   }
 
@@ -73,7 +74,7 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
     try {
       benefits = await loadMyBenefits(db, { target, locale, now });
     } catch (error) {
-      console.error("[check-in] benefits load failed", error instanceof CheckInLoadError ? error.code : "thrown");
+      log.error("check-in", "benefits load failed", { code: error instanceof CheckInLoadError ? error.code : "thrown" });
       return <MyError />;
     }
     return (

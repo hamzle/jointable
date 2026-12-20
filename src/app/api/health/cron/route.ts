@@ -3,6 +3,7 @@ import "server-only";
 import { NextResponse, type NextRequest } from "next/server";
 
 import { bearerMatches, loadCronHealth } from "@/lib/cron/health";
+import { log } from "@/lib/log";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 const NO_STORE = { "Cache-Control": "no-store" };
@@ -20,7 +21,7 @@ export async function GET(request: NextRequest) {
 
   const health = await loadCronHealth(createAdminClient());
   if (!health.ok) {
-    console.error("cron health: query failed");
+    log.error("cron", "health query failed");
     return NextResponse.json({ ok: false, code: "CHECK_FAILED" }, { status: 503, headers: NO_STORE });
   }
   return NextResponse.json(

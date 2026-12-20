@@ -5,6 +5,7 @@ import "server-only";
 import { z } from "zod";
 
 import type { Db } from "@/lib/rpc/call";
+import { log } from "@/lib/log";
 
 export type BlockResult = { kind: "done" } | { kind: "failed"; key: "AUTH_REQUIRED" | "DEFAULT" };
 
@@ -26,7 +27,7 @@ export async function runBlock(db: Db, target: unknown): Promise<BlockResult> {
   const { error } = await db.from("blocks").insert({ blocker_id: userId, blocked_id: parsed.data });
   // 이미 차단했으면 원하는 상태라 성공으로 본다
   if (error && error.code !== UNIQUE_VIOLATION) {
-    console.error("[block] insert failed", error.code);
+    log.error("block", "insert failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done" };
@@ -41,7 +42,7 @@ export async function runUnblock(db: Db, target: unknown): Promise<BlockResult> 
   // 이미 해제된 행이면 지울 것이 없을 뿐이다
   const { error } = await db.from("blocks").delete().eq("blocker_id", userId).eq("blocked_id", parsed.data);
   if (error) {
-    console.error("[block] delete failed", error.code);
+    log.error("block", "delete failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done" };

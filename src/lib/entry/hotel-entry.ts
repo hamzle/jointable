@@ -2,6 +2,7 @@ import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "@/types/database";
 import { hotelCodeSchema } from "./context";
+import { log } from "@/lib/log";
 
 export type HotelEntryResult =
   | { kind: "hotel"; hotelId: string; userUpdated: boolean }
@@ -22,7 +23,7 @@ export async function applyHotelEntry(
   const { data: hotel, error } = await supabase.from("hotels").select("id").eq("qr_code", code.data).maybeSingle();
   if (error) {
     // 코드 값은 남기지 않는다
-    console.error("[entry] hotel lookup failed", error.code);
+    log.error("entry", "hotel lookup failed", { code: error.code });
     return { kind: "invalid" };
   }
   if (!hotel) return { kind: "invalid" };
@@ -35,6 +36,6 @@ export async function applyHotelEntry(
     .from("users")
     .update({ current_hotel_id: hotel.id })
     .eq("id", userId);
-  if (updateError) console.error("[entry] current_hotel_id update failed", updateError.code);
+  if (updateError) log.error("entry", "current_hotel_id update failed", { code: updateError.code });
   return { kind: "hotel", hotelId: hotel.id, userUpdated: !updateError };
 }

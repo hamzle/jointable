@@ -11,6 +11,12 @@ const eslintConfig = defineConfig([
     plugins: { jt: jtDesignTokens },
     rules: { "jt/no-raw-design-values": "error" },
   },
+  // 로그는 src/lib/log를 거친다(JT-906): 한 줄 JSON + 개인정보 마스킹
+  {
+    files: ["src/**/*.{ts,tsx}"],
+    ignores: ["src/lib/log/**"],
+    rules: { "no-console": "error" },
+  },
   // Override default ignores of eslint-config-next.
   globalIgnores([
     // Default ignores of eslint-config-next:

@@ -3,6 +3,7 @@ import "server-only";
 import type { Db } from "@/lib/rpc/call";
 import { getSlotSocialLinks } from "@/lib/rpc/user";
 import type { SocialPlatform } from "@/lib/social/schema";
+import { log } from "@/lib/log";
 
 /**
  * 상세의 SNS 영역(04 S3, 01 BR-16). 타인 계정은 get_slot_social_links 결과만 쓴다(열람 규칙은 서버가 판단).
@@ -29,7 +30,7 @@ export async function loadSlotSocial(db: Db, slotId: string): Promise<SlotSocial
     getSlotSocialLinks(db, { p_slot_id: slotId }),
     db.from("social_links").select("platform", { count: "exact", head: true }).eq("user_id", userId),
   ]);
-  if (own.error) console.error("[slot] own social lookup failed", own.error.code);
+  if (own.error) log.error("slot", "own social lookup failed", { code: own.error.code });
 
   const accounts: Record<string, SocialAccount[]> = {};
   if (links.ok) {

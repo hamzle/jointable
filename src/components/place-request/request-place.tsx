@@ -8,6 +8,7 @@ import { createClient } from "@/lib/supabase/server";
 import { loadRequestEntry, RequestOptionsError, type RequestEntry } from "@/lib/venue-request/options";
 import { RequestForm } from "./request-form";
 import { RequestError, RequestNotAllowed } from "./request-states";
+import { log } from "@/lib/log";
 
 /**
  * 장소 요청 화면 본문(04 S4b, JT-701). 요청 시점에 세션으로 진입을 판단한다.
@@ -20,8 +21,8 @@ export async function RequestPlace({ categoryParam, locale }: { categoryParam: s
     const db = await createClient();
     entry = await loadRequestEntry(db, { categoryParam, locale, context: await resolveFeedContext(db) });
   } catch (error) {
-    if (error instanceof RequestOptionsError) console.error("[venue-request] entry failed", error.step, error.code);
-    else console.error("[venue-request] entry failed");
+    if (error instanceof RequestOptionsError) log.error("venue-request", "entry failed", { step: error.step, code: error.code });
+    else log.error("venue-request", "entry failed");
     return (
       <Shell>
         <RequestError />

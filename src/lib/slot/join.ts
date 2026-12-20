@@ -6,6 +6,7 @@ import { rpcErrorMessage, type RpcErrorMessage } from "@/lib/rpc/messages";
 import { errorDetails } from "@/lib/rpc/schemas";
 import { joinSlot } from "@/lib/rpc/user";
 import type { Booking } from "./card-action";
+import { log } from "@/lib/log";
 
 /**
  * 참여 흐름(04 S2 "첫 참여 안전 안내", 02 2.3). 낙관적 UI 없이 RPC 결과로만 화면을 바꾼다.
@@ -47,7 +48,7 @@ export async function runJoinFlow(
     .eq("id", slotId)
     .maybeSingle();
   if (slotRes.error)
-    console.error("[join] slot lookup failed", slotRes.error.code);
+    log.error("join", "slot lookup failed", { code: slotRes.error.code });
   const group = slotRes.data?.activity_categories?.group_code ?? DEFAULT_GROUP;
 
   // 교체는 겹치는 참가가 있다는 뜻이라 첫 참여가 아니다
@@ -56,7 +57,7 @@ export async function runJoinFlow(
       .from("participants")
       .select("id", { count: "exact", head: true })
       .eq("user_id", userId);
-    if (error) console.error("[join] history lookup failed", error.code);
+    if (error) log.error("join", "history lookup failed", { code: error.code });
     // 조회에 실패하면 안내를 보여 주는 쪽으로(안전 안내를 건너뛰지 않는다)
     if (error || count === 0) {
       return {
@@ -102,7 +103,7 @@ async function conflictBooking(
     .select("id, title, start_time, end_time, host_id")
     .eq("id", conflictId)
     .maybeSingle();
-  if (error) console.error("[join] conflict lookup failed", error.code);
+  if (error) log.error("join", "conflict lookup failed", { code: error.code });
   if (!data) return null;
   const { data: claims } = await db.auth.getClaims();
   return {

@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import type { Booking, FeedViewer } from "@/lib/slot/card-action";
 import type { Database } from "@/types/database";
+import { log } from "@/lib/log";
 
 /**
  * 카드 버튼 판단에 쓰는 내 정보(04 S2): 본인 users 행의 성별, 본인 participants 중 활성(joined/checked_in) 일정.
@@ -21,8 +22,8 @@ export async function loadFeedViewer(db: SupabaseClient<Database>, now: Date): P
       .eq("user_id", userId)
       .in("status", ["joined", "checked_in"]),
   ]);
-  if (profileRes.error) console.error("[feed] viewer profile lookup failed", profileRes.error.code);
-  if (bookingsRes.error) console.error("[feed] viewer bookings lookup failed", bookingsRes.error.code);
+  if (profileRes.error) log.error("feed", "viewer profile lookup failed", { code: profileRes.error.code });
+  if (bookingsRes.error) log.error("feed", "viewer bookings lookup failed", { code: bookingsRes.error.code });
 
   const bookings: Booking[] = (bookingsRes.data ?? []).flatMap((row) =>
     row.slots && Date.parse(row.slots.end_time) > now.getTime()

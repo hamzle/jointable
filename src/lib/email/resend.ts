@@ -1,4 +1,5 @@
 import "server-only";
+import { log } from "@/lib/log";
 // Resend HTTP API로 한 통 보낸다(새 라이브러리 없이 fetch). 로그에는 상태 코드만 남긴다(주소·내용을 남기지 않음).
 // Idempotency-Key로 같은 알림을 다시 시도해도 한 번만 발송된다.
 
@@ -38,10 +39,10 @@ export async function sendWithResend(
       }),
       signal: AbortSignal.timeout(10_000),
     });
-    if (!response.ok) console.error("[email] resend rejected", response.status);
+    if (!response.ok) log.error("email", "resend rejected", { status: response.status });
     return response.ok;
   } catch (cause) {
-    console.error("[email] resend failed", cause instanceof Error ? cause.name : "thrown");
+    log.error("email", "resend failed", { name: cause instanceof Error ? cause.name : "thrown" });
     return false;
   }
 }

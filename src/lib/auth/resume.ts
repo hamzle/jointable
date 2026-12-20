@@ -2,6 +2,7 @@ import "server-only";
 import { parseIntent } from "@/lib/intent";
 import type { Locale } from "@/lib/i18n/routing";
 import type { Db } from "@/lib/rpc/call";
+import { log } from "@/lib/log";
 
 /**
  * 로그인·온보딩 뒤 보존한 의도를 이어서 실행한다(04 1절).
@@ -34,7 +35,7 @@ export async function resumeIntent(
   if (!userId) return { kind: "signedOut" };
 
   const { data: profile, error } = await db.from("users").select("is_onboarded").eq("id", userId).maybeSingle();
-  if (error) console.error("[auth] profile lookup failed", error.code);
+  if (error) log.error("auth", "profile lookup failed", { code: error.code });
   // 온보딩 전이면 의도를 남겨 두고 온보딩으로 보낸다(완료 후 다시 resume)
   if (!profile?.is_onboarded) return { kind: "onboarding" };
 

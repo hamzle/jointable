@@ -9,6 +9,7 @@ import type { Locale } from "@/lib/i18n/routing";
 import { cachedAreas, cachedHotel, MasterDataError, type MasterArea } from "@/lib/master/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AreaPicker } from "./area-picker";
+import { log } from "@/lib/log";
 
 /**
  * 피드 머리(04 S0): 숙소 컨텍스트가 있으면 "Near {hotel}, {area}", 없으면 지역 선택.
@@ -24,7 +25,7 @@ export async function FeedContextHeader({ locale }: { locale: Locale }) {
   if (context?.kind === "hotel") {
     // 숙소 이름·지역은 마스터 데이터 캐시(JT-905)
     const hotel = await cachedHotel(context.hotelId).catch((error: unknown) => {
-      console.error("[feed] hotel context lookup failed", error instanceof MasterDataError ? error.code : undefined);
+      log.error("feed", "hotel context lookup failed", { code: error instanceof MasterDataError ? error.code : undefined });
       return null;
     });
     if (hotel?.area) {
@@ -42,7 +43,7 @@ export async function FeedContextHeader({ locale }: { locale: Locale }) {
   try {
     areas = await cachedAreas();
   } catch (error) {
-    console.error("[feed] areas lookup failed", error instanceof MasterDataError ? error.code : undefined);
+    log.error("feed", "areas lookup failed", { code: error instanceof MasterDataError ? error.code : undefined });
     return null;
   }
 

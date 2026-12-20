@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { runReport } from "@/lib/report/flow";
 import type { Db } from "@/lib/rpc/call";
+import { logged } from "./support/log";
 
 const USER = "00000000-0000-4000-a000-00000000000a";
 const OTHER = "00000000-0000-4000-a000-00000000000b";
@@ -62,7 +63,7 @@ describe("runReport", () => {
     const fake = db({ code: "42501" });
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await runReport(fake.client, input)).toEqual({ kind: "failed", key: "DEFAULT" });
-    expect(log).toHaveBeenCalledWith("[report] insert failed", "42501");
+    expect(logged(log)).toContainEqual(expect.objectContaining({ scope: "report", event: "insert failed", code: "42501" }));
     log.mockRestore();
   });
 });

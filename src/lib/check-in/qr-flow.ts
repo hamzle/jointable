@@ -11,6 +11,7 @@ import { performCheckIn } from "@/lib/rpc/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { QrCheckInResponse } from "./qr-response";
+import { log } from "@/lib/log";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -31,14 +32,14 @@ export async function runQrCheckIn({ slotId, payload }: { slotId: string; payloa
   const admin = createAdminClient();
   const limit = await consumeRateLimit(admin, RATE_LIMITS.qrCheckIn, [userId, slotId.toLowerCase()]);
   if ("error" in limit) {
-    console.error("[check-in qr] rate limit unavailable");
+    log.error("check-in", "qr rate limit unavailable");
     return fail(503, "DEFAULT");
   }
   if (!limit.allowed) return fail(429, "RATE_LIMITED", limit.retryAfterSeconds);
 
   const { data: slot, error } = await db.from("slots").select("venue_id, checkin_method").eq("id", slotId).maybeSingle();
   if (error) {
-    console.error("[check-in qr] slot lookup failed", error.code);
+    log.error("check-in", "qr slot lookup failed", { code: error.code });
     return fail(500, "DEFAULT");
   }
   if (!slot) return fail(404, "SLOT_NOT_FOUND");
@@ -48,7 +49,7 @@ export async function runQrCheckIn({ slotId, payload }: { slotId: string; payloa
   try {
     verified = await verifyVenueQr(payload);
   } catch {
-    console.error("[check-in qr] venue secret lookup failed");
+    log.error("check-in", "qr venue secret lookup failed");
     return fail(500, "DEFAULT");
   }
   if (!verified.ok) return fail(200, "INVALID_QR");

@@ -8,6 +8,7 @@ import type { Locale } from "@/lib/i18n/routing";
 import { loadNotifications, NotificationsLoadError } from "@/lib/notifications/load";
 import type { NotificationView } from "@/lib/notifications/view";
 import { createClient } from "@/lib/supabase/server";
+import { log } from "@/lib/log";
 
 // 알림 센터(04 S7, JT-601). 요청 시점에 세션으로 내 알림을 읽고, 바뀌면(Realtime) 다시 조회한다.
 export default async function NotificationsPage({ params }: PageProps<"/[locale]/notifications">) {
@@ -43,7 +44,7 @@ async function NotificationsContent({ locale }: { locale: string }) {
   try {
     items = await loadNotifications(db, { userId, locale });
   } catch (error) {
-    console.error("[notifications] load failed", error instanceof NotificationsLoadError ? error.code : "thrown");
+    log.error("notifications", "load failed", { code: error instanceof NotificationsLoadError ? error.code : "thrown" });
     return (
       <>
         <h1 className="text-title-lg text-ink">{t("title")}</h1>

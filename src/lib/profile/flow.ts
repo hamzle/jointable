@@ -9,6 +9,7 @@ import { z } from "zod";
 import { routing } from "@/lib/i18n/routing";
 import type { Db } from "@/lib/rpc/call";
 import { displayNameError, languagesSchema, type DisplayNameError } from "./schema";
+import { log } from "@/lib/log";
 
 export type ProfileResult = { kind: "done" } | { kind: "failed"; key: "AUTH_REQUIRED" | "DEFAULT" };
 export type DisplayNameResult =
@@ -30,7 +31,7 @@ export async function runSaveLocale(db: Db, locale: unknown): Promise<ProfileRes
   if (!parsed.success) return { kind: "failed", key: "DEFAULT" };
   const { error } = await db.from("users").update({ locale: parsed.data }).eq("id", userId);
   if (error) {
-    console.error("[profile] locale failed", error.code);
+    log.error("profile", "locale failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done" };
@@ -42,7 +43,7 @@ export async function runSetEmailAlerts(db: Db, enabled: unknown): Promise<Profi
   if (typeof enabled !== "boolean") return { kind: "failed", key: "DEFAULT" };
   const { error } = await db.from("users").update({ email_notifications: enabled }).eq("id", userId);
   if (error) {
-    console.error("[profile] email alerts failed", error.code);
+    log.error("profile", "email alerts failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done" };
@@ -54,7 +55,7 @@ export async function loadEmailAlerts(db: Db): Promise<boolean | null> {
   if (!userId) return null;
   const { data, error } = await db.from("users").select("email_notifications").eq("id", userId).maybeSingle();
   if (error || !data) {
-    if (error) console.error("[profile] email alerts load failed", error.code);
+    if (error) log.error("profile", "email alerts load failed", { code: error.code });
     return null;
   }
   return data.email_notifications;
@@ -70,7 +71,7 @@ export async function runSaveDisplayName(db: Db, name: unknown): Promise<Display
   const { error } = await db.from("users").update({ display_name: displayName }).eq("id", userId);
   if (error) {
     // 23514: DB CHECK 위반(앱 검사와 어긋난 경우). 이름 값은 로그에 남기지 않는다
-    console.error("[profile] display name failed", error.code);
+    log.error("profile", "display name failed", { code: error.code });
     return error.code === "23514" ? { kind: "invalid", reason: "invalid" } : { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done", displayName };
@@ -84,7 +85,7 @@ export async function runSaveLanguages(db: Db, languages: unknown): Promise<Prof
   if (!parsed.success) return { kind: "failed", key: "DEFAULT" };
   const { error } = await db.from("users").update({ languages: parsed.data }).eq("id", userId);
   if (error) {
-    console.error("[profile] languages failed", error.code);
+    log.error("profile", "languages failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "done" };
@@ -109,7 +110,7 @@ export async function loadMyProfile(db: Db): Promise<MyProfileResult> {
     .eq("id", userId)
     .maybeSingle();
   if (error || !data) {
-    if (error) console.error("[profile] load failed", error.code);
+    if (error) log.error("profile", "load failed", { code: error.code });
     return { kind: "error" };
   }
   return {

@@ -15,6 +15,7 @@ import { FeedFilters } from "./feed-filters";
 import { GroupTabs } from "./group-tabs";
 import { HostTableButton } from "./host-table-button";
 import { LiveFeed } from "./live-feed";
+import { log } from "@/lib/log";
 
 /**
  * 피드 목록(04 S2): 그룹 탭 → 필터 → 카드 목록(또는 빈 상태·오류) → "Host a table".
@@ -38,8 +39,8 @@ export async function Feed({ locale, searchParams }: { locale: Locale; searchPar
     ]);
   } catch (error) {
     // 개인정보 없이 단계와 오류 코드만 남긴다
-    if (error instanceof FeedLoadError) console.error("[feed] load failed", error.step, error.code);
-    else console.error("[feed] load failed");
+    if (error instanceof FeedLoadError) log.error("feed", "load failed", { step: error.step, code: error.code });
+    else log.error("feed", "load failed");
     return (
       <section aria-labelledby="feed-title" className="flex flex-col gap-4">
         <h2 id="feed-title" className="sr-only">

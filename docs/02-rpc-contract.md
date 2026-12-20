@@ -19,7 +19,7 @@ const { data, error } = await supabase.rpc('join_slot', {
 - 앱 코드는 `supabase.rpc`를 직접 부르지 않고 `src/lib/rpc/`의 래퍼(`user.ts`, 서버 전용은 `server.ts`)를 쓴다. 래퍼는 `{ ok: true, data }` 또는 `{ ok: false, kind: 'business' | 'unknown_code' | 'system' }`를 돌려주고, 사용자 문구는 `rpcErrorMessage()`가 정한다.
 - **업무 오류와 시스템 오류를 구분한다.**
   - **업무 오류:** `error`는 `null`이고 `data`가 `{ ok: false, code: '...' }`. 4절의 코드를 사용자 문구로 매핑한다.
-  - **시스템 오류:** `error`가 채워진다(권한 없음, 잘못된 UUID, CHECK/NOT NULL 위반, 서버 장애 등). 사용자에게는 기본 오류 문구를 보여주고 상세는 서버 로그에만 남긴다. DB 에러 문구를 그대로 노출하지 않는다.
+  - **시스템 오류:** `error`가 채워진다(권한 없음, 잘못된 UUID, CHECK/NOT NULL 위반, 서버 장애 등). 사용자에게는 기본 오류 문구를 보여주고 상세는 서버 로그에만 남긴다. DB 에러 문구를 그대로 노출하지 않는다. 로그는 `src/lib/log`로 RPC 이름·사유·코드(SQLSTATE 등)만 남긴다(JT-906, `docs/08-logging.md`).
 - 모든 쓰기 RPC는 한 트랜잭션이다. 업무 오류로 `RETURN`해도 그 이전에 실행된 쓰기는 커밋된다. 단, 내부 `BEGIN … EXCEPTION` 블록 안의 쓰기는 오류 시 함께 롤백된다.
 
 ### 1.2 응답 타입

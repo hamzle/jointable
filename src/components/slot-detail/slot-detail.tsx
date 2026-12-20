@@ -23,6 +23,7 @@ import { BackButton, DetailMenu } from "./detail-menu";
 import { ShareToggle } from "./share-toggle";
 import { MemberReport } from "./member-report";
 import { MemberAccounts } from "./social-accounts";
+import { log } from "@/lib/log";
 
 /**
  * 모임 상세(04 S3). 타인 정보는 slot_roster만 쓴다(users 직접 조회 금지).
@@ -46,8 +47,8 @@ export async function SlotDetail({ locale, id }: { locale: Locale; id: string })
     ]);
     social = detail ? await loadSlotSocial(supabase, detail.id) : { accounts: {}, hasLink: false };
   } catch (error) {
-    if (error instanceof SlotDetailError) console.error("[slot] detail load failed", error.step, error.code);
-    else console.error("[slot] detail load failed");
+    if (error instanceof SlotDetailError) log.error("slot", "detail load failed", { step: error.step, code: error.code });
+    else log.error("slot", "detail load failed");
     return (
       <Shell>
         <DetailError />

@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { log } from "@/lib/log";
 
 /**
  * OAuth(Google, Apple) 콜백. 코드를 세션으로 바꾸고 /auth/continue로 보낸다.
@@ -16,7 +17,7 @@ export async function GET(request: NextRequest) {
     const supabase = await createClient();
     const { error } = await supabase.auth.exchangeCodeForSession(code);
     if (error) {
-      console.error("[auth] code exchange failed", error.code ?? error.status);
+      log.error("auth", "code exchange failed", { code: error.code, status: error.status });
       target.searchParams.set("error", "oauth");
     }
   }

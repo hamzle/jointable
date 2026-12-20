@@ -10,6 +10,7 @@ import { createClient } from "@/lib/supabase/server";
 import { HostGate } from "./host-gate";
 import { CreateWizard } from "./create-wizard";
 import { NewSlotError, NewSlotOnboarding, NewSlotSignedOut } from "./new-slot-states";
+import { log } from "@/lib/log";
 
 /**
  * 모임 개설 진입(04 S4, JT-301): 비로그인 → 로그인, 온보딩 전 → 온보딩, 호스트 인증 없음 → 게이트, 그 밖 → 단계(JT-302~).
@@ -28,8 +29,8 @@ export async function NewSlot({ locale, requestId = null }: { locale: Locale; re
     }
   } catch (error) {
     if (error instanceof HostAccessError || error instanceof CreateOptionsError)
-      console.error("[slot] create entry failed", error.step, error.code);
-    else console.error("[slot] create entry failed");
+      log.error("slot", "create entry failed", { step: error.step, code: error.code });
+    else log.error("slot", "create entry failed");
     return (
       <Shell>
         <NewSlotError />

@@ -12,6 +12,7 @@ import {
 } from "@/lib/profile/flow";
 import { displayNameError } from "@/lib/profile/schema";
 import type { Db } from "@/lib/rpc/call";
+import { logged } from "./support/log";
 
 const USER = "00000000-0000-4000-a000-00000000000a";
 
@@ -60,7 +61,7 @@ describe("profile settings", () => {
     expect(await loadEmailAlerts(db(null).client)).toBeNull();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await runSetEmailAlerts(db(USER, { code: "42501" }).client, true)).toEqual({ kind: "failed", key: "DEFAULT" });
-    expect(log).toHaveBeenCalledWith("[profile] email alerts failed", "42501");
+    expect(logged(log)).toContainEqual(expect.objectContaining({ scope: "profile", event: "email alerts failed", code: "42501" }));
     log.mockRestore();
   });
 });

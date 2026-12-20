@@ -5,6 +5,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { emailConfig } from "@/lib/email/config";
 import { verifyUnsubscribe } from "@/lib/email/unsubscribe";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { log } from "@/lib/log";
 
 /**
  * 원클릭 수신 거부(RFC 8058, JT-605). 메일 클라이언트가 List-Unsubscribe-Post로 POST한다.
@@ -20,7 +21,7 @@ export async function POST(request: NextRequest) {
 
   const { error } = await createAdminClient().rpc("disable_email_notifications", { p_user_id: userId });
   if (error) {
-    console.error("[email] unsubscribe failed", error.code);
+    log.error("email", "unsubscribe failed", { code: error.code });
     return NextResponse.json({ ok: false }, { status: 500 });
   }
   return NextResponse.json({ ok: true }, { headers: { "Cache-Control": "no-store" } });

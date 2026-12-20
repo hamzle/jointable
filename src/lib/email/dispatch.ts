@@ -11,6 +11,7 @@ import type { EmailConfig } from "./config";
 import { emailContent } from "./content";
 import { sendWithResend, type OutgoingEmail } from "./resend";
 import { unsubscribeUrl } from "./unsubscribe";
+import { log } from "@/lib/log";
 
 export const DISPATCH_BATCH = 50;
 
@@ -27,7 +28,7 @@ export async function runEmailDispatch(admin: Db, config: EmailConfig, send?: Se
 
   const { data: rows, error } = await admin.rpc("claim_email_notifications", { p_limit: DISPATCH_BATCH });
   if (error) {
-    console.error("[email] claim failed", error.code);
+    log.error("email", "claim failed", { code: error.code });
     return { sent: 0, failed: 0 };
   }
 
@@ -44,7 +45,7 @@ export async function runEmailDispatch(admin: Db, config: EmailConfig, send?: Se
     try {
       ctx = await loadNotificationContext(admin, group.map((r) => ({ payload: r.out_payload })), locale);
     } catch {
-      console.error("[email] context failed");
+      log.error("email", "context failed");
       for (const row of group) await finish(admin, row.out_id, false, result);
       continue;
     }
@@ -64,7 +65,7 @@ export async function runEmailDispatch(admin: Db, config: EmailConfig, send?: Se
 
 async function finish(admin: Db, id: string, sent: boolean, result: DispatchResult) {
   const { error } = await admin.rpc("finish_email_notification", { p_id: id, p_sent: sent });
-  if (error) console.error("[email] finish failed", error.code);
+  if (error) log.error("email", "finish failed", { code: error.code });
   if (sent) result.sent += 1;
   else result.failed += 1;
 }

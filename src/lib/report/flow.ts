@@ -3,6 +3,7 @@ import "server-only";
 // 사용자 세션으로 넣는다. 로그에는 단계와 DB 코드만 남긴다(신고 내용·사용자 ID를 남기지 않음).
 import type { Db } from "@/lib/rpc/call";
 import { reportSchema } from "./schema";
+import { log } from "@/lib/log";
 
 export type ReportResult = { kind: "sent" } | { kind: "failed"; key: "AUTH_REQUIRED" | "DEFAULT" };
 
@@ -24,7 +25,7 @@ export async function runReport(db: Db, input: unknown): Promise<ReportResult> {
     target_user_id: targetUserId,
   });
   if (error) {
-    console.error("[report] insert failed", error.code);
+    log.error("report", "insert failed", { code: error.code });
     return { kind: "failed", key: "DEFAULT" };
   }
   return { kind: "sent" };

@@ -4,6 +4,7 @@ vi.mock("server-only", () => ({}));
 
 import { runBlock, runUnblock } from "@/lib/block/flow";
 import type { Db } from "@/lib/rpc/call";
+import { logged } from "./support/log";
 
 const USER = "00000000-0000-4000-a000-00000000000a";
 const OTHER = "00000000-0000-4000-a000-00000000000b";
@@ -57,7 +58,7 @@ describe("runBlock", () => {
   it("hides database errors and logs only the code", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await runBlock(db({ code: "42501" }).client, OTHER)).toEqual({ kind: "failed", key: "DEFAULT" });
-    expect(log).toHaveBeenCalledWith("[block] insert failed", "42501");
+    expect(logged(log)).toContainEqual(expect.objectContaining({ scope: "block", event: "insert failed", code: "42501" }));
     log.mockRestore();
   });
 });
@@ -83,7 +84,7 @@ describe("runUnblock", () => {
   it("hides database errors", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await runUnblock(db({ code: "XX000" }).client, OTHER)).toEqual({ kind: "failed", key: "DEFAULT" });
-    expect(log).toHaveBeenCalledWith("[block] delete failed", "XX000");
+    expect(logged(log)).toContainEqual(expect.objectContaining({ scope: "block", event: "delete failed", code: "XX000" }));
     log.mockRestore();
   });
 });

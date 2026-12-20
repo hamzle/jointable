@@ -8,6 +8,7 @@ import { canHost, type TrustSummary } from "@/lib/trust/status";
 import { cn } from "@/lib/utils";
 import { SocialAccounts } from "./social-accounts";
 import { TrustError, TrustSignedOut } from "./trust-states";
+import { log } from "@/lib/log";
 
 /**
  * 신뢰 인증 화면 본문(04 S6, JT-501). 요청 시점에 세션으로 내 SNS 연결과 본인 인증 결과를 읽는다(본인 행만, RLS).
@@ -23,7 +24,7 @@ export async function TrustScreen() {
   try {
     summary = await loadTrust(db, userId);
   } catch (error) {
-    console.error("[trust] load failed", error instanceof TrustLoadError ? error.code : "thrown");
+    log.error("trust", "load failed", { code: error instanceof TrustLoadError ? error.code : "thrown" });
     return <TrustError />;
   }
 

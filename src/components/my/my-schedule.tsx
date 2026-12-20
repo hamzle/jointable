@@ -15,6 +15,7 @@ import { loadMyRequests, MyRequestsError, type MyRequest } from "@/lib/venue-req
 import { MyEmpty, MyError, MySignedOut } from "./my-states";
 import { PlaceRequests } from "./place-requests";
 import { UpcomingList } from "./upcoming-list";
+import { log } from "@/lib/log";
 
 /**
  * 내 일정(04 S5, JT-401). 요청 시점에 세션으로 읽는다(RLS). 상단에 "Place requests"(JT-702, 장소 요청 카드).
@@ -34,15 +35,15 @@ export async function MySchedule({ locale }: { locale: Locale }) {
   const requestsPromise: Promise<MyRequest[] | null> = resolveFeedContext(db)
     .then((context) => loadMyRequests(db, { userId, locale, now, context }))
     .catch((error: unknown) => {
-      if (error instanceof MyRequestsError) console.error("[my] requests failed", error.step, error.code);
-      else console.error("[my] requests failed");
+      if (error instanceof MyRequestsError) log.error("my", "requests failed", { step: error.step, code: error.code });
+      else log.error("my", "requests failed");
       return null;
     });
   try {
     schedule = await loadMySchedule(db, { userId, locale, now });
   } catch (error) {
-    if (error instanceof MyScheduleError) console.error("[my] schedule failed", error.step, error.code);
-    else console.error("[my] schedule failed");
+    if (error instanceof MyScheduleError) log.error("my", "schedule failed", { step: error.step, code: error.code });
+    else log.error("my", "schedule failed");
     return <MyError />;
   }
   const requests = await requestsPromise;
