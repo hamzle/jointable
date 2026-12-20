@@ -54,18 +54,37 @@ export type CreateWizardProps = {
   venues: CreateVenue[];
   approvals: CreateApproval[];
   host: CreateHost;
+  /** My 요청 카드의 "Host a table here"(?request=<id>, JT-703). 쓸 수 있는 승인 요청이면 그 장소를 고른 채 2단계에서 시작 */
+  requestId?: string | null;
 };
 
-export function CreateWizard({ categories, venues, approvals, host }: CreateWizardProps) {
+/** 승인 요청으로 시작할 값. 미사용·미만료 승인이고 카테고리와 장소가 보일 때만 */
+function approvalPreset(
+  requestId: string | null | undefined,
+  { categories, venues, approvals }: Pick<CreateWizardProps, "categories" | "venues" | "approvals">,
+): CreateApproval | null {
+  if (!requestId) return null;
+  const approval = approvals.find((a) => a.requestId === requestId);
+  if (!approval) return null;
+  const category = categories.find((c) => c.code === approval.categoryCode);
+  const venue = venues.find((v) => v.id === approval.venueId);
+  if (!category || !venue) return null;
+  return venuesForTab(category, "confirmed", [venue], approvals).length ? approval : null;
+}
+
+export function CreateWizard({ categories, venues, approvals, host, requestId = null }: CreateWizardProps) {
   const t = useTranslations("createSlot");
   const tErrors = useTranslations("errors");
   const router = useRouter();
   const toast = useToast();
   const signIn = useSignInPrompt();
-  const [step, setStep] = React.useState<Step>(1);
-  const [categoryCode, setCategoryCode] = React.useState<string | null>(null);
-  const [tab, setTab] = React.useState<VenueTab>("partner");
-  const [venueId, setVenueId] = React.useState<string | null>(null);
+  // 승인 요청으로 들어오면 2단계 Confirmed places에서 그 장소를 고른 채 시작한다. 쓸 수 없는 요청이면 1단계에서 안내
+  const [preset] = React.useState(() => approvalPreset(requestId, { categories, venues, approvals }));
+  const [presetMissing, setPresetMissing] = React.useState(() => !!requestId && !preset);
+  const [step, setStep] = React.useState<Step>(preset ? 2 : 1);
+  const [categoryCode, setCategoryCode] = React.useState<string | null>(preset?.categoryCode ?? null);
+  const [tab, setTab] = React.useState<VenueTab>(preset ? "confirmed" : "partner");
+  const [venueId, setVenueId] = React.useState<string | null>(preset?.venueId ?? null);
   // 3단계: 선택 범위는 단계에 들어올 때의 현재 시각으로 계산한다(서버가 다시 검사한다)
   const [timeRange, setTimeRange] = React.useState<StartWindow | null>(null);
   const [days, setDays] = React.useState<StartDay[]>([]);
@@ -121,6 +140,7 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
   };
 
   const chooseCategory = (code: string) => {
+    setPresetMissing(false);
     if (code === categoryCode) return;
     setCategoryCode(code);
     setTab("partner");
@@ -240,6 +260,11 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
       {step === 1 ? (
         <>
           <ErrorNote text={errorFor(1)} />
+          {presetMissing ? (
+            <p role="status" className="rounded-card bg-surface-sunken p-3 text-body-sm text-ink" data-testid="request-unavailable">
+              {t("requestUnavailable")}
+            </p>
+          ) : null}
           <StepCategory categories={categories} value={categoryCode} onChange={chooseCategory} />
         </>
       ) : step === 2 && category ? (
@@ -286,6 +311,7 @@ export function CreateWizard({ categories, venues, approvals, host }: CreateWiza
           start={start}
           who={who}
           confirmHours={confirmHoursBefore(category, venue)}
+          usesApproval={venueApprovals.length > 0}
           error={errorFor(5)}
         />
       ) : null}
@@ -864,6 +890,7 @@ function StepReview({
   start,
   who,
   confirmHours,
+  usesApproval,
   error,
 }: {
   category: CreateCategory;
@@ -871,6 +898,8 @@ function StepReview({
   start: string;
   who: WhoInput;
   confirmHours: number | null;
+  /** 승인 요청(1회용)으로 여는 경우 */
+  usesApproval: boolean;
   error: string | null;
 }) {
   const t = useTranslations("createSlot.review");
@@ -922,6 +951,17 @@ function StepReview({
           ? t("autoCancelNoHours", { min: who.min, group })
           : t("autoCancel", { min: who.min, hours: confirmHours, group })}
       </p>
+      {/* 제휴가 아닌 장소는 체크인이 호스트 코드다(BR-21, create_slot이 정한다). 장소 값으로만 판단한다 */}
+      {venue.source !== "partner" ? (
+        <p className="text-body-sm text-muted-foreground" data-testid="review-host-code">
+          {t("hostCode", { group })}
+        </p>
+      ) : null}
+      {usesApproval ? (
+        <p className="text-body-sm text-muted-foreground" data-testid="review-approval">
+          {t("approvalOnce", { group })}
+        </p>
+      ) : null}
     </div>
   );
 }

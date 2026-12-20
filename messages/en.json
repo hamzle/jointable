@@ -459,8 +459,11 @@
       "errors": {
         "timeConflict": "This overlaps with one of your plans. Pick another time.",
         "approvalRequired": "This place needs an approved request first. Request it here, or pick another place."
-      }
-    }
+      },
+      "hostCode": "This place isn't a JoinTable partner, so people check in with a code you show them at the {group, select, dining {table} other {group}}.",
+      "approvalOnce": "This uses your approved place request. It works for one {group, select, dining {table} other {group}}."
+    },
+    "requestUnavailable": "That approved request can't be used anymore. It may have been used, cancelled or expired. Pick a place to host."
   },
   "trust": {
     "title": "Verification",

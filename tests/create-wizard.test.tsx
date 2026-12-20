@@ -234,15 +234,33 @@ describe("CreateWizard", () => {
     host = { gender: "female", languages: ["KO", "EN"], hasSocialLink: true };
   });
 
-  function renderWizard() {
+  function renderWizard(requestId: string | null = null) {
     return render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
         <OnlineStatusProvider>
-          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} host={host} />
+          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} host={host} requestId={requestId} />
         </OnlineStatusProvider>
       </NextIntlClientProvider>,
     );
   }
+
+  it("starts at Confirmed places with the approved place chosen for ?request= (JT-703)", () => {
+    renderWizard("r1");
+    expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+    expect(screen.getByRole("tab", { name: "Confirmed places" }).getAttribute("aria-selected")).toBe("true");
+    const chosen = screen.getAllByRole("radio").find((el) => (el as HTMLInputElement).checked) as HTMLInputElement;
+    expect(chosen.value).toBe("curated-approved");
+    expect(screen.queryByTestId("request-unavailable")).toBeNull();
+  });
+
+  it("says when the request can't be used and starts at step 1 (JT-703)", async () => {
+    const user = userEvent.setup();
+    renderWizard("gone");
+    expect(screen.getByText("Step 1 of 5")).toBeTruthy();
+    expect(screen.getByTestId("request-unavailable").textContent).toContain("can't be used anymore");
+    await user.click(screen.getByRole("radio", { name: "Korean Meal" }));
+    expect(screen.queryByTestId("request-unavailable")).toBeNull();
+  });
 
   it("clears a fulfilled create intent (JT-301)", () => {
     saveIntent({ kind: "create" });

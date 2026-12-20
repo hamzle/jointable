@@ -327,6 +327,11 @@
     - 2단계: `VENUE_INVALID`, `VENUE_NOT_PARTNER` / 1단계: `CATEGORY_DISABLED`
     - `VENUE_APPROVAL_REQUIRED`: 2단계의 Request a place 탭(S4b 링크)과 안내 문구. `HOST_VERIFICATION_REQUIRED`: 호스트 인증 게이트. `AUTH_REQUIRED`: 로그인 시트
     - 그 밖(`ADULT_REQUIRED`, `PROFILE_INCOMPLETE`, 시스템 오류)은 5단계에 머물며 문구를 보인다
+- 구현 메모(JT-703, 승인 요청으로 개설)
+  - `/slots/new?request={id}`: 내 미사용 승인 요청이고 그 카테고리와 장소가 지금 보이면 2단계 Confirmed places에서 그 장소가 선택된 상태로 시작한다. 시간·인원 제한은 JT-303·304 규칙을 그대로 쓴다.
+  - 요청을 쓸 수 없으면(형식이 틀림, 남의 요청, 이미 사용, 취소, 만료) 1단계에서 "This approved request can't be used anymore. …" 안내를 보이고, 카테고리를 고르면 사라진다.
+  - 5단계: 비제휴 장소면 "people check in with a code you show them"(체크인 방식은 서버가 `host_code`로 정한다, BR-21), 승인 요청을 쓰면 "It works for one table." 안내. 자동 취소 안내는 `non_partner_rules` 값(3시간).
+  - 성공하면 요청은 `used_slot_id`가 채워져 My 카드가 "Table created"가 되고, 같은 요청으로는 다시 열 수 없다(위 안내). 서버의 `APPROVAL_OUT_OF_RANGE`는 JT-305대로 3단계에서 승인 시간대·최대 인원과 함께 보인다.
 
 - **장소 단계(2단계) 탭:** *Partner places*(제휴 장소: 혜택, 테이블 QR), *Confirmed places*(운영자가 점포에 확인해 둔 비제휴 장소: 점포가 상시 허용한 곳, 또는 내 승인된 요청의 장소), *Request a place*(S4b). 비제휴를 허용하지 않는 카테고리(주점, 투어·공연)에서는 *Request a place* 탭을 숨긴다.
 - 승인된 요청의 장소를 고르면 시간 단계에서 **승인된 시간대와 최대 인원**을 안내하고 범위 밖은 선택하지 못하게 한다. 서버가 최종 검증한다(`APPROVAL_OUT_OF_RANGE`).
@@ -387,7 +392,7 @@
 - 구현 메모(JT-702, My "Place requests")
   - 보이는 요청: 진행 중(new, contacting, 미사용 approved)은 항상, 끝난 요청(사용됨, 거절, 만료, 취소)은 마지막 변경(`updated_at`) 후 14일까지. 진행 중 먼저, 그다음 최근 변경 순, 최대 10개. 없으면 영역을 숨긴다. 일정이 없어도 요청이 있으면 빈 화면 대신 요청과 Upcoming을 보인다.
   - 카드: 장소 이름, "{요청 시각}, {n} people", RequestStatusPill(new "Waiting for review"(Hourglass), contacting "Checking with the venue"(Clock), approved "Approved", used "Table created", rejected "Not available", expired "Expired", cancelled "Cancelled").
-  - approved: "{venue}, {승인 시간대}, up to {n} people" / "Host before {승인 종료} ({남은 시간} left)", "Host a table here"(`/slots/new?request={id}`, 장소 미리 선택은 JT-703), "Cancel request". 승인 시간대가 지났는데 만료 처리 전이면 만료로 보인다.
+  - approved: "{venue}, {승인 시간대}, up to {n} people" / "Host before {승인 종료} ({남은 시간} left)", "Host a table here"(`/slots/new?request={id}`, 장소 미리 선택은 S4 JT-703 메모), "Cancel request". 승인 시간대가 지났는데 만료 처리 전이면 만료로 보인다.
   - used: "See your table"(`/slots/{id}`), 취소 없음. rejected: 사유 문구 + "Partner places nearby"(요청 시트와 같은 기준 3곳) + "Browse partner places"(`/slots/new`).
   - 취소: 확인 시트 "Cancel this request?" / "We'll stop checking with the restaurant."(승인된 요청은 "We'll let the restaurant know.") / "Cancel request" · "Keep request". 성공 토스트 "Your request is cancelled." 실패는 오류 토스트(`REQUEST_NOT_CANCELLABLE` 등). 결과와 관계없이 다시 조회한다.
   - 요청 조회가 실패하면 이 영역에만 "We couldn't load your place requests."를 보이고 일정은 그대로 보인다.

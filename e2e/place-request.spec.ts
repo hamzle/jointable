@@ -59,7 +59,11 @@ async function fill(page: Page, name = "Hanok Bapsang", before?: number) {
   const values = (await select.locator("option:not([disabled])").evaluateAll((options) =>
     options.map((o) => (o as HTMLOptionElement).value),
   )).filter(Boolean);
-  const value = before === undefined ? values[0] : values.find((v) => Date.parse(v) < before);
+  // 경계(24시간) 바로 위 시각은 제출 전에 범위를 벗어날 수 있어 10분 여유가 있는 첫 시각을 고른다
+  const value =
+    before === undefined
+      ? values.find((v) => Date.parse(v) >= Date.now() + 24 * HOUR + 10 * 60_000)
+      : values.find((v) => Date.parse(v) < before);
   if (!value) throw new Error("no selectable time");
   await select.selectOption(value);
   return value;

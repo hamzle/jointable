@@ -14,8 +14,9 @@ import { NewSlotError, NewSlotOnboarding, NewSlotSignedOut } from "./new-slot-st
 /**
  * 모임 개설 진입(04 S4, JT-301): 비로그인 → 로그인, 온보딩 전 → 온보딩, 호스트 인증 없음 → 게이트, 그 밖 → 단계(JT-302~).
  * 화면 판단은 보조 수단이며 최종 판단은 create_slot이 한다.
+ * requestId(?request=, JT-703): My 요청 카드의 "Host a table here". 승인 요청의 장소를 고른 채 시작한다.
  */
-export async function NewSlot({ locale }: { locale: Locale }) {
+export async function NewSlot({ locale, requestId = null }: { locale: Locale; requestId?: string | null }) {
   await connection();
   let access: HostAccess;
   let options: CreateOptions | null = null;
@@ -44,7 +45,7 @@ export async function NewSlot({ locale }: { locale: Locale }) {
       ) : access.kind === "gate" ? (
         <HostGate />
       ) : options ? (
-        <CreateWizard {...options} />
+        <CreateWizard {...options} requestId={requestId} />
       ) : null}
     </Shell>
   );
