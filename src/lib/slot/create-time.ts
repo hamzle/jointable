@@ -17,6 +17,7 @@ const leadRulesSchema = z.looseObject({
   min_lead_hours: z.number().nonnegative().optional(),
   max_lead_hours: z.number().positive().optional(),
   confirm_hours_before: z.number().nonnegative().optional(),
+  request_lead_hours: z.number().nonnegative().optional(),
   latest_end_local: z
     .string()
     .regex(/^\d{2}:\d{2}$/)
@@ -31,6 +32,8 @@ export type TimeRules = {
   /** 자동 취소 판정 시각(시작 N시간 전). 5단계 안내용 */
   confirmHoursBefore: number | null;
   nonPartnerConfirmHoursBefore: number | null;
+  /** 장소 요청 마감(희망 시작 N시간 전, non_partner_rules.request_lead_hours). 없으면 null(서버 기본값) */
+  requestLeadHours: number | null;
   durationMin: number;
 };
 
@@ -46,6 +49,7 @@ export function parseTimeRules(rules: unknown, nonPartnerRules: unknown, duratio
     nonPartnerMinLeadHours: np.min_lead_hours ?? null,
     confirmHoursBefore: r.confirm_hours_before ?? null,
     nonPartnerConfirmHoursBefore: np.confirm_hours_before ?? null,
+    requestLeadHours: np.request_lead_hours ?? null,
     durationMin,
   };
 }

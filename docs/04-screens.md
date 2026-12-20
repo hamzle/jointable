@@ -354,6 +354,13 @@
 - 안내 문구: "We contact the restaurant for you. We only share the group size, the time and your first name. You pay the restaurant directly; JoinTable doesn't take payments."
 - 대체안: 같은 지역·시간의 제휴 장소 2~3곳을 함께 보여준다(요청 성사 여부가 불확실하므로).
 - 처리 중 요청이 2건이면 `TOO_MANY_REQUESTS`와 함께 기존 요청 목록으로 안내한다.
+- 구현 메모(JT-701)
+  - 진입: 개설 2단계 "Request a place" 탭의 링크 `/slots/request?category=<code>`. 카테고리가 없으면 비제휴 요청을 받는 활성 카테고리가 하나뿐일 때 그것을 쓴다. 요청을 받지 않거나(`allow_non_partner_venue=false`, 예: `dining_drink`) 꺼진·모르는 카테고리면 "You can't request a place for this kind of table" + `NON_PARTNER_NOT_ALLOWED` 문구 + "Back to hosting". 비로그인·온보딩 전은 개설과 같은 안내, 호스트 인증이 필요하면 인증 게이트.
+  - 입력: Place name(필수, 120자), Address or map link(선택. `http(s)://`로 시작하면 `p_place_link` 500자, 아니면 `p_place_address` 300자), When(날짜 칩 + 30분 단위 시각, 서울 시간. 요청 마감 `non_partner_rules.request_lead_hours`와 `rules.max_lead_hours`·`latest_end_local` 안의 시각만 고를 수 있다), 고른 시각 아래 "Request by {시작 − request_lead_hours}", Group size(2~12, 기본 카테고리 `default_min`), Note for our team(500자, "Please don't include personal details.").
+  - 시각 목록은 브라우저 시계로 마운트 뒤에 만든다(서버 렌더와 어긋나지 않게).
+  - 오류 위치: 길이 초과·필수 누락은 Zod가 먼저 막고 칸 아래에 문구(첫 오류 칸으로 포커스). `REQUEST_TOO_SOON`·`START_TOO_FAR`는 시간 입력 아래(`aria-describedby`로 연결), `TOO_MANY_REQUESTS`는 버튼 위에 문구 + "See my requests"(`/my`), `INVALID_INPUT`과 그 밖의 코드는 버튼 위 문구.
+  - 보내면 같은 화면이 "Request sent" / "We'll check with the restaurant and let you know in Alerts. You can host there once they say yes." + "See my requests"(`/my`) · "Back to tables"로 바뀐다.
+  - 대안: "Prefer a sure thing?" 아래 같은 지역(숙소 컨텍스트면 숙소의 지역, 도보 시간순 → 이름순, 지역 컨텍스트면 그 지역, 없으면 전체)의 제휴 장소 중 카테고리 허용 유형 3곳과 "Host at a partner place"(`/slots/new`). 영업시간 데이터가 없어 시간으로 거르지 않는다. 없으면 영역을 숨긴다.
 - **요청 상태 화면:** My 상단의 "Place requests" 영역에 요청별 카드를 둔다.
 
 | 상태 | 표시 (RequestStatusPill) | 행동 |

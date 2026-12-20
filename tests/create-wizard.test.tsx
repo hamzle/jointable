@@ -26,8 +26,15 @@ const mocks = vi.hoisted(() => ({
   open: vi.fn(),
 }));
 vi.mock("@/lib/i18n/navigation", () => ({
-  Link: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => (
-    <a href={href} {...rest}>
+  Link: ({
+    href,
+    children,
+    ...rest
+  }: {
+    href: string | { pathname: string; query: Record<string, string> };
+    children: React.ReactNode;
+  }) => (
+    <a href={typeof href === "string" ? href : `${href.pathname}?${new URLSearchParams(href.query)}`} {...rest}>
       {children}
     </a>
   ),
@@ -205,8 +212,13 @@ describe("start time range", () => {
       nonPartnerMinLeadHours: null,
       confirmHoursBefore: null,
       nonPartnerConfirmHoursBefore: null,
+      requestLeadHours: null,
       durationMin: 90,
     });
+  });
+
+  it("reads the place-request deadline from non_partner_rules", () => {
+    expect(parseTimeRules({}, { request_lead_hours: 24 }, 120).requestLeadHours).toBe(24);
   });
 });
 
@@ -260,7 +272,9 @@ describe("CreateWizard", () => {
     await user.click(tabs[1]!);
     expect(screen.getByText("Approved for your request")).toBeTruthy();
     await user.click(tabs[2]!);
-    expect(screen.getByRole("link", { name: "Request a place" }).getAttribute("href")).toBe("/slots/request");
+    expect(screen.getByRole("link", { name: "Request a place" }).getAttribute("href")).toBe(
+      "/slots/request?category=dining_meal",
+    );
 
     // 장소를 고르기 전에는 다음으로 갈 수 없다
     await user.click(tabs[0]!);

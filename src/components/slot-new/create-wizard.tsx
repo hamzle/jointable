@@ -678,7 +678,7 @@ function StepVenue({
             <p className="text-body text-ink">{t("request.body")}</p>
             <p className="text-body-sm text-muted-foreground">{t("request.hint")}</p>
             <Button asChild variant="secondary" className="w-full">
-              <Link href="/slots/request">{t("request.cta")}</Link>
+              <Link href={{ pathname: "/slots/request", query: { category: category.code } }}>{t("request.cta")}</Link>
             </Button>
           </div>
         ) : venues.length ? (

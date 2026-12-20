@@ -283,6 +283,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 **검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE` → `CATEGORY_DISABLED` → `NON_PARTNER_NOT_ALLOWED` → `ADULT_REQUIRED` → `HOST_VERIFICATION_REQUIRED` → `INVALID_INPUT` → `REQUEST_TOO_SOON`(+`min_lead_hours`, 기본 24시간) → `START_TOO_FAR`(+`max_lead_hours`) → `TOO_MANY_REQUESTS`(처리 중이거나 미사용 승인인 요청이 2건 이상).
 **성공:** `{ ok: true, request_id: uuid }`. 상태는 `new`.
 점포에는 인원, 시간, 호스트의 first name만 전달한다(운영 절차 기준, DB 규칙 아님).
+화면(JT-701)은 Server Action(`src/lib/venue-request/`)이 사용자 세션으로 부른다. 입력은 위 길이·범위와 같은 Zod 스키마로 먼저 막고, 주소 칸이 `http(s)://`로 시작하면 `p_place_link`, 아니면 `p_place_address`로 보낸다(빈 값은 NULL). 화면의 시각 목록은 `non_partner_rules.request_lead_hours`를 읽어 미리 거르지만 최종 판단은 이 RPC다.
 
 ### 2.12 `cancel_venue_request`
 

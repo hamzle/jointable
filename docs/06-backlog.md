@@ -474,13 +474,14 @@
 ## 9. E7 비제휴 장소 요청
 
 ### JT-701 장소 요청 시트 (S4b)
-- **상태** Ready · **선행** JT-302 · **참조** 04 S4b, 02 2.11, 01 BR-19·BR-23
+- **상태** Done · **선행** JT-302 · **참조** 04 S4b, 02 2.11, 01 BR-19·BR-23
 - **범위** 장소 이름(필수), 주소·링크, 희망 시각("Request by" 표시), 인원, 메모(개인정보 금지 안내). `request_venue_slot`. 안내 문구(공유 범위, 결제). 같은 지역·시간의 제휴 장소 2~3곳 대안 표시.
 - **인수 조건**
   - Given 희망 시작이 24시간 안, When 제출하면, Then `REQUEST_TOO_SOON`(+시간 값) 문구가 시간 입력 옆에 보인다.
   - Given 처리 중 요청 2건, When 제출하면, Then `TOO_MANY_REQUESTS` 문구와 요청 목록 링크가 보인다.
   - Given 길이 초과 입력, When 제출하면, Then Zod가 먼저 막는다(서버 `INVALID_INPUT`도 매핑).
   - Given `dining_drink`, When `/slots/request`에 직접 들어오면, Then 진입할 수 없다는 안내가 보인다(`NON_PARTNER_NOT_ALLOWED`).
+- **결정** 대안은 같은 지역(숙소면 도보 시간순)의 제휴 장소 3곳(영업시간 데이터가 없어 시간 필터 없음) + "Host at a partner place". 보낸 뒤에는 같은 화면이 완료 상태("See my requests" → `/my`, 카드는 JT-702)로 바뀐다. 카테고리는 `?category=<code>`. 04 S4b 구현 메모.
 
 ### JT-702 내 장소 요청 카드
 - **상태** Ready · **선행** JT-701, JT-401 · **참조** 04 S4b 요청 상태 표, 05 RequestStatusPill

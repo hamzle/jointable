@@ -63,7 +63,7 @@ test("dining_meal: three tabs and only places of the allowed types", async ({ pa
   await expect(panel(page).getByRole("radio", { name: /Mangwon Noodle House/ })).toHaveCount(0);
 
   await page.getByRole("tab", { name: "Request a place" }).click();
-  await expect(panel(page).getByRole("link", { name: "Request a place" })).toHaveAttribute("href", "/slots/request");
+  await expect(panel(page).getByRole("link", { name: "Request a place" })).toHaveAttribute("href", "/slots/request?category=dining_meal");
 });
 
 test("an unused approved request adds its place to Confirmed places", async ({ page }) => {
