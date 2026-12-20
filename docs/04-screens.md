@@ -540,6 +540,17 @@
   - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/blocks), 오류(다시 시도), 빈 목록("You haven't blocked anyone").
   - 차단된 쪽이 합류하면 `NOT_AVAILABLE` 기본 문구만("This table isn't available to you."). 차단 사실은 어디에도 나오지 않는다.
 
+### S10. 내 프로필 (`/me`)
+
+- 구현 메모(JT-505)
+  - 순서: 표시 이름 카드 → 사용 언어 카드 → "About you"(읽기 전용) → 링크(Verification `/me/trust`, Blocked people `/me/blocks`) → App language → 이메일 알림(JT-605) → Sign out.
+  - 표시 이름: 라벨 "Display name", 안내 "Others see only your first name. Up to 30 characters." 앞뒤 공백을 지우고 저장한다. 바뀌지 않았으면 Save 비활성(aria-disabled). 오류: "Enter a name." / "Use 30 characters or fewer." / "Line breaks and tabs can't be used." 저장되면 토스트 "Your name is saved."
+  - 사용 언어: 온보딩과 같은 칩. 하나도 없으면 "Choose at least one language."와 함께 "Save languages" 비활성. 토스트 "Your languages are saved."
+  - About you: Country(국기 + 이름 + 코드), Age group, Gender. 수정 컨트롤 없이 "To change these, contact support." 서버 환경변수 `SUPPORT_EMAIL`이 있으면 "Email support"(mailto, 제목 "JoinTable profile change"만, 개인정보 없음). 없으면 문구만.
+  - App language: 머리글과 같은 언어 선택(스크린리더 이름 "App language"). 계정에도 저장(JT-605).
+  - Sign out: 세션을 끝내고 Tables(`/`)로 간다. 실패하면 "We couldn't sign you out. Try again."
+  - 상태: 로딩(카드 스켈레톤), 비로그인("Sign in to see your profile" + 로그인 시트, 로그인 후 /me), 오류(다시 시도). 저장 실패는 카드 아래 "We couldn't save this. Try again."
+
 ### S9. 관리자 (`/admin`, 운영자만)
 
 데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경), 사용자 정지, 슬롯 강제 취소, 제휴 매장·혜택 관리, SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.

@@ -9,8 +9,9 @@ import { routing, type Locale } from "@/lib/i18n/routing";
 /**
  * 화면 우측 상단 언어 선택(04 S2 "[EN ▾]"). 선택은 NEXT_LOCALE 쿠키로 저장된다.
  * 로그인했으면 계정에도 저장한다(이메일 알림 언어, JT-605). 저장 실패는 화면 전환을 막지 않는다.
+ * Me 화면(JT-505)에도 같은 선택을 "App language" 이름으로 둔다(label).
  */
-export function LocaleSwitcher() {
+export function LocaleSwitcher({ label }: { label?: string } = {}) {
   const t = useTranslations("localeSwitcher");
   const locale = useLocale();
   const router = useRouter();
@@ -18,7 +19,7 @@ export function LocaleSwitcher() {
 
   return (
     <label className="flex items-center gap-2">
-      <span className="sr-only">{t("label")}</span>
+      <span className="sr-only">{label ?? t("label")}</span>
       <select
         className="h-11 rounded-input border border-border bg-surface px-3 text-label text-ink disabled:text-disabled"
         value={locale}

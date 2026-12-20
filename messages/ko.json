@@ -650,7 +650,6 @@
   "blocks": {
     "title": "차단한 사람",
     "intro": "차단한 사람과는 같은 테이블이나 모임에서 만나지 않고, 서로의 SNS 계정도 보이지 않아요. 상대에게는 알리지 않아요.",
-    "link": "차단한 사람",
     "blockedOn": "{date}에 차단",
     "someone": "알 수 없는 사용자",
     "unblock": "해제",
@@ -705,5 +704,35 @@
     "on": "이메일 알림을 켰어요.",
     "off": "이메일 알림을 껐어요.",
     "error": "이메일 알림 설정을 바꾸지 못했어요. 다시 시도해 주세요."
+  },
+  "me": {
+    "nameTitle": "이름",
+    "nameLabel": "표시 이름",
+    "nameHint": "다른 사람에게는 이름(first name)만 보여요. 최대 {max}자예요.",
+    "nameErrors": {
+      "required": "이름을 입력해 주세요.",
+      "tooLong": "{max}자 이하로 입력해 주세요.",
+      "invalid": "줄바꿈이나 탭은 쓸 수 없어요."
+    },
+    "nameSaved": "이름을 저장했어요.",
+    "save": "저장",
+    "saveLanguages": "언어 저장",
+    "languagesSaved": "사용 언어를 저장했어요.",
+    "saveError": "저장하지 못했어요. 다시 시도해 주세요.",
+    "aboutTitle": "내 정보",
+    "notSet": "입력 안 함",
+    "supportNote": "이 정보를 바꾸려면 고객지원에 문의해 주세요.",
+    "supportLink": "고객지원에 메일 보내기",
+    "supportSubject": "JoinTable 프로필 변경 요청",
+    "linksLabel": "다른 설정",
+    "trustLink": "인증",
+    "blocksLink": "차단한 사람",
+    "appLanguage": "앱 언어",
+    "signOut": "로그아웃",
+    "signOutError": "로그아웃하지 못했어요. 다시 시도해 주세요.",
+    "signedOutTitle": "로그인하고 내 프로필을 확인하세요",
+    "signedOutBody": "이름, 사용 언어, 설정은 계정에 저장돼요.",
+    "signIn": "로그인",
+    "error": "프로필을 불러오지 못했어요. 다시 시도해 주세요."
   }
 }

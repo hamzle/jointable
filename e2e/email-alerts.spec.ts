@@ -48,14 +48,14 @@ test("changing the app language saves it for emails", async ({ page, context, ba
   await signInContext(context, baseURL!, user);
   await page.goto("/me");
   await waitForHydration(page);
-  await page.getByRole("combobox", { name: "Language" }).selectOption("ko");
+  await page.getByRole("combobox", { name: "Language", exact: true }).selectOption("ko");
   await expect(page.getByRole("switch", { name: "내 모임 소식을 이메일로 받기" })).toBeVisible();
   await expect.poll(async () => (await settings()).locale).toBe("ko");
 });
 
 test("signed out: no email setting on Me", async ({ page }) => {
   await page.goto("/me");
-  await expect(page.getByRole("link", { name: "Blocked people" })).toBeVisible();
+  await expect(page.getByText("Sign in to see your profile")).toBeVisible();
   await expect(page.getByRole("switch")).toHaveCount(0);
 });
 

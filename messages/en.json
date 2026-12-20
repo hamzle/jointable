@@ -650,7 +650,6 @@
   "blocks": {
     "title": "Blocked people",
     "intro": "You and the people you block won't be matched at the same table or group, and you won't see each other's social accounts. They aren't told.",
-    "link": "Blocked people",
     "blockedOn": "Blocked {date}",
     "someone": "Someone",
     "unblock": "Unblock",
@@ -705,5 +704,35 @@
     "on": "Email alerts are on.",
     "off": "Email alerts are off.",
     "error": "We couldn't change your email alerts. Try again."
+  },
+  "me": {
+    "nameTitle": "Your name",
+    "nameLabel": "Display name",
+    "nameHint": "Others see only your first name. Up to {max} characters.",
+    "nameErrors": {
+      "required": "Enter a name.",
+      "tooLong": "Use {max} characters or fewer.",
+      "invalid": "Line breaks and tabs can't be used."
+    },
+    "nameSaved": "Your name is saved.",
+    "save": "Save",
+    "saveLanguages": "Save languages",
+    "languagesSaved": "Your languages are saved.",
+    "saveError": "We couldn't save this. Try again.",
+    "aboutTitle": "About you",
+    "notSet": "Not set",
+    "supportNote": "To change these, contact support.",
+    "supportLink": "Email support",
+    "supportSubject": "JoinTable profile change",
+    "linksLabel": "More settings",
+    "trustLink": "Verification",
+    "blocksLink": "Blocked people",
+    "appLanguage": "App language",
+    "signOut": "Sign out",
+    "signOutError": "We couldn't sign you out. Try again.",
+    "signedOutTitle": "Sign in to see your profile",
+    "signedOutBody": "Your name, languages and settings are kept with your account.",
+    "signIn": "Sign in",
+    "error": "We couldn't load your profile. Try again."
   }
 }

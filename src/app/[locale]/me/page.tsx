@@ -1,38 +1,39 @@
-import { ChevronRight } from "lucide-react";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { EmailAlerts } from "@/components/me/email-alerts";
-import { ICON_PROPS } from "@/components/ui/icon";
-import { Link } from "@/lib/i18n/navigation";
+import { MeScreen } from "@/components/me/me-screen";
 import type { Locale } from "@/lib/i18n/routing";
 
-// 탭 자리만 잡아 둔 화면. 프로필 내용과 로그인 확인은 해당 백로그 항목에서 만든다.
-// 차단 목록(/me/blocks, JT-603)으로 가는 줄과 이메일 알림 설정(JT-605, 로그인 시)이 있다.
+// 내 프로필(04 1절, JT-505): 표시 이름·사용 언어 수정, 성별·국적·연령대 읽기 전용,
+// 신뢰 인증·차단 목록 링크, 앱 언어, 이메일 알림(JT-605), 로그아웃.
 export default async function MePage({ params }: PageProps<"/[locale]/me">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   const t = await getTranslations("tabs");
-  const tBlocks = await getTranslations("blocks");
 
   return (
     <main className="flex flex-col gap-4 px-4 py-6">
-      <h1 className="text-title-lg">{t("me")}</h1>
-      <nav className="rounded-card border border-border bg-surface">
-        <Link href="/me/blocks" className="flex min-h-11 items-center justify-between gap-3 px-4 py-3 text-body text-ink">
-          {tBlocks("link")}
-          <ChevronRight {...ICON_PROPS} className="size-5 text-muted-foreground" />
-        </Link>
-      </nav>
-      <Suspense fallback={null}>
-        <EmailAlertsContent />
+      <h1 className="text-title-lg text-ink">{t("me")}</h1>
+      <Suspense fallback={<MeSkeleton />}>
+        <MeContent />
       </Suspense>
     </main>
   );
 }
 
-async function EmailAlertsContent() {
+async function MeContent() {
   await connection();
-  return <EmailAlerts />;
+  return <MeScreen />;
+}
+
+/** 로딩: 카드 자리 */
+function MeSkeleton() {
+  return (
+    <div className="flex flex-col gap-4" aria-hidden>
+      <div className="h-36 w-full rounded-card bg-surface-sunken" />
+      <div className="h-32 w-full rounded-card bg-surface-sunken" />
+      <div className="h-40 w-full rounded-card bg-surface-sunken" />
+    </div>
+  );
 }

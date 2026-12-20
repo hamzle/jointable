@@ -634,6 +634,9 @@ isOneToOne: false
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json
                            },
+"normalize_display_name":
+{ Args: { "p_name": string }; Returns: string
+                           },
 "perform_check_in":
 { Args: { "p_slot_id": string,"p_user_id": string }; Returns: Json
                            },
