@@ -55,11 +55,12 @@ test.beforeAll(async () => {
   await setShare(slots.open, host.id, true);
   await setShare(slots.open, sharer.id, true);
 
-  // 시작 10분 뒤(진행 중): 공개를 켤 수는 없고 끌 수는 있다
+  // 시작 10분 뒤(진행 중): 공개를 켤 수는 없고 끌 수는 있다.
+  // 2명(min 2)이라 확정 상태로 둔다(open이면 크론이 마감 지난 모임으로 자동 취소한다)
   const startedAt = new Date(Date.now() - 10 * 60 * 1000);
   // 같은 시간대라 사람이 겹치지 않게 나눈다(participants_no_overlap)
-  slots.started = await createSlotFixture({ hostId: host.id, guestIds: [sharer.id], title: `Started ${run}`, max: 6, start: startedAt, joinedCount: 2 });
-  slots.startedShared = await createSlotFixture({ hostId: noLink.id, guestIds: [viewer.id], title: `Started shared ${run}`, max: 6, start: startedAt, joinedCount: 2 });
+  slots.started = await createSlotFixture({ hostId: host.id, guestIds: [sharer.id], title: `Started ${run}`, max: 6, start: startedAt, joinedCount: 2, status: "confirmed" });
+  slots.startedShared = await createSlotFixture({ hostId: noLink.id, guestIds: [viewer.id], title: `Started shared ${run}`, max: 6, start: startedAt, joinedCount: 2, status: "confirmed" });
   await setShare(slots.startedShared, viewer.id, true);
 });
 

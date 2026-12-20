@@ -50,6 +50,8 @@ test.beforeAll(async () => {
       min: 4,
       start,
       status: "open",
+      // 크론(jt-slot-maintenance)이 테스트 중에 자동 취소하지 않도록 마감을 시작 시각으로 둔다
+      confirmDeadline: start,
       checkinMethod: "host_code",
       // 종로·을지로(204 등)는 feed.spec이 빈 지역으로 쓰므로 피한다
       venueId: "00000000-0000-4000-8000-000000000202",

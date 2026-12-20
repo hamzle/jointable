@@ -546,12 +546,13 @@
 ## 11. E9 운영 인프라 · 품질 · 출시
 
 ### JT-901 크론 등록과 실패 감시
-- **상태** Ready · **선행** JT-004 · **참조** 02 6절, 01 BR-09
+- **상태** Done · **선행** JT-004 · **참조** 02 6절, 01 BR-09
 - **범위** `jt-slot-maintenance`(5분) 등록 마이그레이션. 실패·지연 감시(최근 실행 시각 확인 쿼리 + 알림 경로).
 - **인수 조건 (통합 테스트, 시간 조작)**
   - Given `confirm_deadline`을 지난 `open` 슬롯, When `slot_maintenance()`를 실행하면, Then 슬롯과 참가자가 모두 `cancelled`이고 `slot_auto_cancelled` 알림이 생긴다.
   - Given 종료된 `confirmed` 슬롯의 미체크인 참가자, When 실행하면, Then `no_show` 처리 후 슬롯이 `completed`다.
   - Given 만료 시각이 지난 장소 요청, When 실행하면, Then `expired`와 알림이 생긴다.
+- **결정** 알림 경로는 헬스 체크 주소(`GET /api/health/cron`, 비정상이면 503)를 외부 업타임 모니터가 감시하는 방식. 이메일 발송 크론(`jt-email-dispatch`)도 같은 마이그레이션에서 등록하고 감시한다. 실행 기록은 7일만 보관. 02 3.9.
 
 ### JT-902 핵심 RPC 통합 테스트
 - **상태** Ready · **선행** JT-004 · **참조** 01 6절, docx 8.1

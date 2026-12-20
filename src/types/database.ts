@@ -97,6 +97,20 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"cron_monitors": {
+                  Row: {
+                    "job_name": string,"max_lag": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "job_name": string,"max_lag": string
+                  }
+                  Update: {
+                    "job_name"?: string,"max_lag"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
                 },"hotels": {
                   Row: {
                     "active": boolean,"address": string,"area_code": string,"created_at": string,"id": string,"latitude": number,"longitude": number,"name": string,"qr_code": string
@@ -591,6 +605,11 @@ isOneToOne: false
                            },
 "create_slot":
 { Args: { "p_category": string,"p_description": string,"p_details"?: Json,"p_duration_min": number,"p_main_language": string,"p_max": number,"p_meeting_point_text"?: string,"p_min": number,"p_share_social"?: boolean,"p_similar_age": boolean,"p_start": string,"p_title": string,"p_venue_id": string,"p_women_only": boolean }; Returns: Json
+                           },
+"cron_health":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "active": boolean,"healthy": boolean,"job_name": string,"last_run_at": string,"last_status": string,"last_success_at": string
+            }[]
                            },
 "disable_email_notifications":
 { Args: { "p_user_id": string }; Returns: undefined

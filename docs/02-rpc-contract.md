@@ -424,8 +424,28 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 1. Resend에서 보내는 도메인을 인증하고 앱 서버 환경변수 `RESEND_API_KEY` `EMAIL_FROM` `APP_URL` `EMAIL_CRON_SECRET` `EMAIL_LINK_SECRET`을 넣는다(`.env.example`).
 2. Supabase Vault에 비밀값 두 개: `SELECT vault.create_secret('https://<앱 주소>/api/cron/email', 'email_dispatch_url');` `SELECT vault.create_secret('<EMAIL_CRON_SECRET과 같은 값>', 'email_cron_secret');`
-3. pg_cron 등록: `SELECT cron.schedule('jt-email-dispatch', '* * * * *', 'SELECT request_email_dispatch();');`
+3. pg_cron 등록은 마이그레이션(`20261221000000_cron_jobs.sql`, JT-901)이 한다. Vault 값을 넣기 전에는 1분마다 빈 실행만 한다.
 4. Apple 로그인 사용자(숨긴 이메일 `@privaterelay.appleid.com`)에게 전달되려면 Apple Developer의 Sign in with Apple for Email Communication에 보내는 도메인과 `EMAIL_FROM` 주소를 등록한다. 등록하지 않으면 Apple이 메일을 버린다(앱에서는 `sent`로 보인다).
+
+### 3.9 정기 작업과 감시 (JT-901)
+
+마이그레이션 `20261221000000_cron_jobs.sql`이 pg_cron 확장을 켜고 잡을 등록한다(같은 이름이면 갱신).
+
+| 잡 | 주기 | 실행 |
+|---|---|---|
+| `jt-slot-maintenance` | 5분 | `slot_maintenance()` (6절) |
+| `jt-email-dispatch` | 1분 | `request_email_dispatch()` (3.8). Vault 값이 없으면 아무것도 하지 않는다 |
+| `jt-cron-history-purge` | 매일 03:17 UTC | `cron.job_run_details`에서 7일 지난 실행 기록 삭제 |
+
+- **감시 대상** `cron_monitors(job_name, max_lag)`: `jt-slot-maintenance` 15분, `jt-email-dispatch` 5분(운영 값). RLS 켜짐, 정책 없음(클라이언트 접근 차단). 값을 바꾸려면 SQL 편집기에서 `UPDATE cron_monitors SET max_lag = INTERVAL '...' WHERE job_name = '...';`
+- **`cron_health()`** (service role만): 감시 대상마다 `job_name` `active` `last_status`(가장 최근 실행) `last_run_at` `last_success_at` `healthy`. `healthy` = 잡이 등록·활성 AND 마지막 성공이 `max_lag` 안 AND 가장 최근 실행이 `failed`가 아님. 실행 기록이 없으면(배포 직후) 비정상이다.
+- **앱 계층:** `GET /api/health/cron`(Authorization: `Bearer CRON_HEALTH_SECRET`, `src/lib/cron/health.ts`). 모두 정상이면 200, 하나라도 비정상이거나 감시 대상이 없으면 503. 본문은 `{ ok, jobs: [{ name, healthy, active, lastStatus, lastRunAt, lastSuccessAt }] }`(개인정보 없음). 비밀값이 틀리면 401, 설정이 없으면 503 `NOT_CONFIGURED`, 조회 실패는 503 `CHECK_FAILED`(DB 메시지는 내보내지 않는다). `Cache-Control: no-store`.
+
+**운영 설정(배포 시 1회)**
+
+1. 앱 서버 환경변수 `CRON_HEALTH_SECRET`(긴 무작위 문자열, `.env.example`).
+2. 외부 업타임 모니터(사용자 지정 헤더를 지원하는 것)에 `GET https://<앱 주소>/api/health/cron`, 헤더 `Authorization: Bearer <CRON_HEALTH_SECRET>`, 5분 간격, 200이 아니면 알림으로 등록한다. 배포 직후 첫 실행 전에는 503이므로 등록은 배포 5분 뒤에 한다.
+3. 수동 확인(SQL 편집기): `SELECT * FROM cron_health();` 실패 내용은 `SELECT j.jobname, d.status, d.return_message, d.start_time FROM cron.job_run_details d JOIN cron.job j USING (jobid) ORDER BY d.start_time DESC LIMIT 20;`
 
 ## 4. 오류 코드 총괄
 
@@ -552,7 +572,8 @@ type MyBlock = {
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
-| `slot_maintenance()` | 5분 주기 크론. 자동 취소(`confirm_deadline` 기준) → 노쇼 → 완료 → 장소 요청 만료 순서로 처리. 실행 방법: `cron.schedule('jt-slot-maintenance', '*/5 * * * *', 'SELECT slot_maintenance();')` |
+| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 노쇼(매너 점수 차감) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) 순서로 처리. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
+| `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |
 | `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
 | `email_notification_types()` / `notifications_set_email_state()` | 이메일 대상 알림 종류와, 알림을 넣을 때 발송 상태를 정하는 트리거(JT-605). 클라이언트 실행 권한 없음 |
 | `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |

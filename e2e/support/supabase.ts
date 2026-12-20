@@ -84,6 +84,7 @@ export async function createSlotFixture({
   joinedCount,
   womenOnly,
   checkinMethod = "venue_qr",
+  confirmDeadline,
 }: {
   hostId: string;
   guestIds?: string[];
@@ -100,6 +101,11 @@ export async function createSlotFixture({
   joinedCount?: number;
   womenOnly?: boolean;
   checkinMethod?: "venue_qr" | "host_code";
+  /**
+   * 기본은 시작 1시간 전. jt-slot-maintenance 크론(5분)은 이 시각이 지난 open 모임을 취소하므로,
+   * 곧 시작하는 open 모임을 테스트 동안 유지하려면 더 늦은 값을 준다
+   */
+  confirmDeadline?: Date;
 }): Promise<string> {
   const admin = adminClient();
   const start = fixedStart ?? new Date(Date.now() + hoursFromNow * 60 * 60 * 1000);
@@ -121,7 +127,7 @@ export async function createSlotFixture({
       ...(womenOnly ? { women_only: true } : {}),
       cancel_deadline: new Date(start.getTime() - 2 * 60 * 60 * 1000).toISOString(),
       checkin_method: checkinMethod,
-      confirm_deadline: new Date(start.getTime() - 60 * 60 * 1000).toISOString(),
+      confirm_deadline: (confirmDeadline ?? new Date(start.getTime() - 60 * 60 * 1000)).toISOString(),
       venue_source: venueSource,
     })
     .select("id")
