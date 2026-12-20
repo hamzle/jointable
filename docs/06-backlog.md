@@ -484,12 +484,13 @@
 - **결정** 대안은 같은 지역(숙소면 도보 시간순)의 제휴 장소 3곳(영업시간 데이터가 없어 시간 필터 없음) + "Host at a partner place". 보낸 뒤에는 같은 화면이 완료 상태("See my requests" → `/my`, 카드는 JT-702)로 바뀐다. 카테고리는 `?category=<code>`. 04 S4b 구현 메모.
 
 ### JT-702 내 장소 요청 카드
-- **상태** Ready · **선행** JT-701, JT-401 · **참조** 04 S4b 요청 상태 표, 05 RequestStatusPill
+- **상태** Done · **선행** JT-701, JT-401 · **참조** 04 S4b 요청 상태 표, 05 RequestStatusPill
 - **범위** My 상단 "Place requests". 상태별 표시·행동(04 표), 승인 요청은 남은 시간 표시와 "Host a table here"(S4로, 장소 선택됨). 거절 사유 문구 6종과 대안. `cancel_venue_request`(승인 후 취소면 "We'll let the restaurant know").
 - **인수 조건**
   - Given 6가지 상태, When 카드를 렌더링하면, Then 표의 문구·행동과 같다.
   - Given 거절 사유 6종, When 렌더링하면, Then en·ko 문구가 있다.
   - Given 사용된 승인 요청, When "Cancel request"를 찾으면, Then 없다(`REQUEST_NOT_CANCELLABLE`도 매핑).
+- **결정** 진행 중 요청은 항상, 끝난 요청은 14일까지(최대 10개). "Host a table here"는 `/slots/new?request=<id>` 링크까지만 두고, 장소 미리 선택과 승인 범위 제한은 JT-703에서 한다. 04 S4b 구현 메모.
 
 ### JT-703 승인 요청으로 개설
 - **상태** Ready · **선행** JT-702, JT-305 · **참조** 01 BR-19·BR-20, 02 2.2 검사 13

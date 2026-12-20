@@ -384,6 +384,13 @@
 | `other` | We couldn't confirm this place. | 이 장소를 확인하지 못했어요. |
 
 - 요청 결과는 알림(S7)으로도 알린다. 승인된 요청은 승인 시간대가 끝나면 만료되므로 남은 시간을 카드에 표시한다.
+- 구현 메모(JT-702, My "Place requests")
+  - 보이는 요청: 진행 중(new, contacting, 미사용 approved)은 항상, 끝난 요청(사용됨, 거절, 만료, 취소)은 마지막 변경(`updated_at`) 후 14일까지. 진행 중 먼저, 그다음 최근 변경 순, 최대 10개. 없으면 영역을 숨긴다. 일정이 없어도 요청이 있으면 빈 화면 대신 요청과 Upcoming을 보인다.
+  - 카드: 장소 이름, "{요청 시각}, {n} people", RequestStatusPill(new "Waiting for review"(Hourglass), contacting "Checking with the venue"(Clock), approved "Approved", used "Table created", rejected "Not available", expired "Expired", cancelled "Cancelled").
+  - approved: "{venue}, {승인 시간대}, up to {n} people" / "Host before {승인 종료} ({남은 시간} left)", "Host a table here"(`/slots/new?request={id}`, 장소 미리 선택은 JT-703), "Cancel request". 승인 시간대가 지났는데 만료 처리 전이면 만료로 보인다.
+  - used: "See your table"(`/slots/{id}`), 취소 없음. rejected: 사유 문구 + "Partner places nearby"(요청 시트와 같은 기준 3곳) + "Browse partner places"(`/slots/new`).
+  - 취소: 확인 시트 "Cancel this request?" / "We'll stop checking with the restaurant."(승인된 요청은 "We'll let the restaurant know.") / "Cancel request" · "Keep request". 성공 토스트 "Your request is cancelled." 실패는 오류 토스트(`REQUEST_NOT_CANCELLABLE` 등). 결과와 관계없이 다시 조회한다.
+  - 요청 조회가 실패하면 이 영역에만 "We couldn't load your place requests."를 보이고 일정은 그대로 보인다.
 
 ### S5. 내 일정과 체크인 (`/my`)
 

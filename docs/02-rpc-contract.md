@@ -569,7 +569,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 호텔 QR 진입 | `hotels` (`active`, `qr_code`로 조회), `areas` (`enabled`) | `/?h=<code>`를 proxy가 `/api/entry`로 넘긴다. 사용자 세션 클라이언트로 조회하고, 로그인 사용자는 본인 `users.current_hotel_id`를 갱신한다. 숙소·지역 컨텍스트는 `jt_ctx` 쿠키(표시용, 권한 판단에 쓰지 않음) |
 | 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | |
 | 장소 혜택 | `venue_benefits` (활성) | 문구는 JSONB 다국어 |
-| 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만 |
+| 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만. My 카드(JT-702, `src/lib/venue-request/mine.ts`): 진행 중 + 끝난 지 14일 이내, 최대 10개. 승인 장소 이름은 `venues`, 거절 대안은 제휴 `venues`에서 읽는다. 취소는 `cancel_venue_request`(Server Action) |
 | 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |

@@ -110,7 +110,8 @@ async function isTrusted(db: Db, userId: string): Promise<boolean> {
   return (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
 }
 
-async function loadAlternatives(
+/** 같은 지역의 제휴 장소(카테고리 허용 유형) 3곳. 요청 시트와 거절된 요청 카드(JT-702)가 쓴다 */
+export async function loadAlternatives(
   db: Db,
   { types, locale, context }: { types: string[]; locale: string; context: FeedContext | null },
 ): Promise<PartnerAlternative[]> {

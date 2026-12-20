@@ -1,9 +1,11 @@
 import "server-only";
 
+import { z } from "zod";
+
 import type { Locale } from "@/lib/i18n/routing";
 import type { Db } from "@/lib/rpc/call";
 import { rpcErrorMessage, type RpcMessageKey, type RpcMessageValues } from "@/lib/rpc/messages";
-import { requestVenueSlot } from "@/lib/rpc/user";
+import { cancelVenueRequest, requestVenueSlot } from "@/lib/rpc/user";
 import { requestErrors, requestInputSchema, toRequestArgs, type RequestErrorKey, type RequestField } from "./schema";
 
 /**
@@ -25,6 +27,7 @@ export type RequestFlowResult =
   | { kind: "failed"; field: "start" | "form" | "tooMany"; message: RequestMessage };
 
 const DEFAULT: RequestMessage = { key: "DEFAULT", values: {} };
+const requestIdSchema = z.guid();
 
 export async function runRequestFlow(db: Db, input: unknown, locale: Locale): Promise<RequestFlowResult> {
   const parsed = requestInputSchema.safeParse(input);
@@ -58,4 +61,20 @@ export async function runRequestFlow(db: Db, input: unknown, locale: Locale): Pr
     default:
       return { kind: "failed", field: "form", message };
   }
+}
+
+export type CancelRequestResult =
+  | { kind: "cancelled" }
+  | { kind: "signedOut" }
+  | { kind: "failed"; message: RequestMessage };
+
+/** 요청 취소(02 2.12, JT-702). 미사용 상태에서만 된다(REQUEST_NOT_CANCELLABLE) */
+export async function runCancelRequest(db: Db, requestId: unknown, locale: Locale): Promise<CancelRequestResult> {
+  const parsed = requestIdSchema.safeParse(requestId);
+  if (!parsed.success) return { kind: "failed", message: { key: "REQUEST_NOT_FOUND", values: {} } };
+  const outcome = await cancelVenueRequest(db, { p_request_id: parsed.data });
+  if (outcome.ok) return { kind: "cancelled" };
+  if (outcome.kind === "business" && outcome.code === "AUTH_REQUIRED") return { kind: "signedOut" };
+  const mapped = rpcErrorMessage(outcome, locale);
+  return { kind: "failed", message: mapped.kind === "message" ? { key: mapped.key, values: mapped.values } : DEFAULT };
 }

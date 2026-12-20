@@ -768,5 +768,44 @@
     "signedOutBody": "이름, 사용 언어, 설정은 계정에 저장돼요.",
     "signIn": "로그인",
     "error": "프로필을 불러오지 못했어요. 다시 시도해 주세요."
+  },
+  "placeRequests": {
+    "title": "장소 요청",
+    "status": {
+      "new": "검토 대기 중",
+      "contacting": "식당에 확인 중",
+      "approved": "승인됨",
+      "used": "{group, select, dining {테이블} other {모임}}을 열었어요",
+      "rejected": "어려워요",
+      "expired": "만료됨",
+      "cancelled": "취소됨"
+    },
+    "requested": "{when}, {count}명",
+    "approved": "{venue}, {window}, 최대 {count}명",
+    "hostBefore": "{time}까지 열어 주세요",
+    "leftDays": "{days}일 {hours}시간 남음",
+    "leftHours": "{hours}시간 {minutes}분 남음",
+    "leftMinutes": "{minutes}분 남음",
+    "hostHere": "여기서 {group, select, dining {테이블} other {모임}} 열기",
+    "openSlot": "내 {group, select, dining {테이블} other {모임}} 보기",
+    "cancel": "요청 취소",
+    "cancelLabel": "{place} 요청 취소",
+    "cancelTitle": "이 요청을 취소할까요?",
+    "cancelBody": "식당 확인을 멈출게요.",
+    "cancelApproved": "식당에 취소 사실을 알려 드릴게요.",
+    "cancelConfirm": "요청 취소",
+    "keep": "요청 유지",
+    "cancelled": "요청을 취소했어요.",
+    "reasons": {
+      "closed": "그 시간에는 문을 닫아요.",
+      "no_group": "그 시간에는 단체를 받기 어렵대요.",
+      "too_far": "아직 서비스 지역이 아니에요.",
+      "type_not_allowed": "아직 이런 종류의 장소는 지원하지 않아요.",
+      "no_answer": "시간 안에 점포와 연락이 닿지 않았어요.",
+      "other": "이 장소를 확인하지 못했어요."
+    },
+    "alternatives": "가까운 제휴 장소",
+    "browse": "제휴 장소 둘러보기",
+    "error": "장소 요청을 불러오지 못했어요."
   }
 }

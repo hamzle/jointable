@@ -342,7 +342,7 @@ export function RequestForm({
           </div>
         ) : null}
 
-        <Button type="submit" className="w-full" aria-disabled={!day || undefined} onClick={submit}>
+        <Button type="submit" className="w-full" aria-disabled={(clock && !day) || undefined} onClick={submit}>
           {t("send")}
         </Button>
       </form>

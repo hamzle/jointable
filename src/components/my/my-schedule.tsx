@@ -6,15 +6,19 @@ import type { ReviewTarget } from "@/components/review/review-sheet";
 import { StatusPill } from "@/components/ui/status-pill";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
+import { resolveFeedContext } from "@/lib/entry/resolve";
 import { loadMySchedule, MyScheduleError, type MySchedule as Schedule } from "@/lib/my/schedule";
 import { listMyReviewTargets } from "@/lib/rpc/user";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { createClient } from "@/lib/supabase/server";
+import { loadMyRequests, MyRequestsError, type MyRequest } from "@/lib/venue-request/mine";
 import { MyEmpty, MyError, MySignedOut } from "./my-states";
+import { PlaceRequests } from "./place-requests";
 import { UpcomingList } from "./upcoming-list";
 
 /**
- * 내 일정(04 S5, JT-401). 요청 시점에 세션으로 읽는다(RLS). 상단의 "Place requests" 영역은 JT-702에서 채운다.
+ * 내 일정(04 S5, JT-401). 요청 시점에 세션으로 읽는다(RLS). 상단에 "Place requests"(JT-702, 장소 요청 카드).
+ * 요청 조회가 실패해도 일정은 보이고, 일정이 없어도 요청이 있으면 빈 화면 대신 요청과 "Upcoming"을 보인다.
  * 지난 모임에 아직 평가하지 않은 사람이 있으면 "Rate people"(JT-604, list_my_review_targets). 이 조회가 실패해도 일정은 보인다.
  */
 export async function MySchedule({ locale }: { locale: Locale }) {
@@ -27,6 +31,13 @@ export async function MySchedule({ locale }: { locale: Locale }) {
 
   let schedule: Schedule;
   const targetsPromise = listMyReviewTargets(db);
+  const requestsPromise: Promise<MyRequest[] | null> = resolveFeedContext(db)
+    .then((context) => loadMyRequests(db, { userId, locale, now, context }))
+    .catch((error: unknown) => {
+      if (error instanceof MyRequestsError) console.error("[my] requests failed", error.step, error.code);
+      else console.error("[my] requests failed");
+      return null;
+    });
   try {
     schedule = await loadMySchedule(db, { userId, locale, now });
   } catch (error) {
@@ -34,7 +45,8 @@ export async function MySchedule({ locale }: { locale: Locale }) {
     else console.error("[my] schedule failed");
     return <MyError />;
   }
-  if (!schedule.upcoming.length && !schedule.past.length) return <MyEmpty />;
+  const requests = await requestsPromise;
+  if (!schedule.upcoming.length && !schedule.past.length && requests?.length === 0) return <MyEmpty />;
 
   const t = await getTranslations("my");
   const tReview = await getTranslations("review");
@@ -55,7 +67,7 @@ export async function MySchedule({ locale }: { locale: Locale }) {
 
   return (
     <div className="flex flex-col gap-6">
-      {/* JT-702: 장소 요청(Place requests) 영역이 여기 들어온다 */}
+      <PlaceRequests requests={requests ?? []} failed={requests === null} now={now} locale={locale} />
       <section aria-labelledby="my-upcoming-title" className="flex flex-col gap-3">
         <h2 id="my-upcoming-title" className="text-title text-ink">
           {t("upcoming")}

@@ -768,5 +768,44 @@
     "signedOutBody": "Your name, languages and settings are kept with your account.",
     "signIn": "Sign in",
     "error": "We couldn't load your profile. Try again."
+  },
+  "placeRequests": {
+    "title": "Place requests",
+    "status": {
+      "new": "Waiting for review",
+      "contacting": "Checking with the venue",
+      "approved": "Approved",
+      "used": "{group, select, dining {Table} other {Group}} created",
+      "rejected": "Not available",
+      "expired": "Expired",
+      "cancelled": "Cancelled"
+    },
+    "requested": "{when}, {count, plural, one {# person} other {# people}}",
+    "approved": "{venue}, {window}, up to {count, plural, one {# person} other {# people}}",
+    "hostBefore": "Host before {time}",
+    "leftDays": "{days} d {hours} h left",
+    "leftHours": "{hours} h {minutes} min left",
+    "leftMinutes": "{minutes} min left",
+    "hostHere": "Host a {group, select, dining {table} other {group}} here",
+    "openSlot": "See your {group, select, dining {table} other {group}}",
+    "cancel": "Cancel request",
+    "cancelLabel": "Cancel request for {place}",
+    "cancelTitle": "Cancel this request?",
+    "cancelBody": "We'll stop checking with the restaurant.",
+    "cancelApproved": "We'll let the restaurant know.",
+    "cancelConfirm": "Cancel request",
+    "keep": "Keep request",
+    "cancelled": "Your request is cancelled.",
+    "reasons": {
+      "closed": "The place is closed at that time.",
+      "no_group": "The place can't take a group then.",
+      "too_far": "That place is outside our current area.",
+      "type_not_allowed": "We can't host tables at this kind of place yet.",
+      "no_answer": "We couldn't reach the place in time.",
+      "other": "We couldn't confirm this place."
+    },
+    "alternatives": "Partner places nearby",
+    "browse": "Browse partner places",
+    "error": "We couldn't load your place requests."
   }
 }

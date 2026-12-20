@@ -45,9 +45,11 @@ test.afterEach(async () => {
   await adminClient().from("venue_requests").delete().eq("user_id", host.id);
 });
 
-async function open(page: Page, category = "dining_meal") {
+async function open(page: Page, category = "dining_meal", ready = true) {
   await page.goto(`/slots/request?category=${category}`);
   await waitForHydration(page);
+  // 시각 목록은 마운트 뒤 브라우저 시계로 만든다
+  if (ready) await expect(page.getByTestId("request-time")).toBeVisible();
 }
 
 /** 고를 수 있는 첫 시각(또는 before보다 이른 첫 시각)을 고른다 */
@@ -101,7 +103,6 @@ test("REQUEST_TOO_SOON shows next to the time input", async ({ page, context, ba
   // 브라우저 시계를 6시간 늦춰 두면 화면은 24시간 뒤라고 여기는 시각이 서버 기준으로는 24시간 안이다
   await page.clock.install({ time: new Date(Date.now() - 6 * HOUR) });
   await open(page);
-  await expect(page.getByTestId("request-time")).toBeVisible();
   // 날짜가 바뀌는 경우를 위해 다음 날짜 칩까지 살펴본다
   let picked = false;
   for (const chip of await page.getByTestId("request-days").locator("label").all()) {
@@ -151,7 +152,7 @@ test("over-long input is blocked before the server", async ({ page, context, bas
 
 test("dining_drink can't be opened directly", async ({ page, context, baseURL }) => {
   await signInContext(context, baseURL!, host);
-  await open(page, "dining_drink");
+  await open(page, "dining_drink", false);
   await expect(page.getByTestId("request-not-allowed")).toContainText("This type of table needs a partner place for now.");
   await expect(page.getByRole("button", { name: "Send request" })).toHaveCount(0);
   await expect(page.getByRole("link", { name: "Back to hosting" })).toHaveAttribute("href", "/slots/new");
@@ -159,12 +160,12 @@ test("dining_drink can't be opened directly", async ({ page, context, baseURL })
 
 test("without host verification the gate opens", async ({ page, context, baseURL }) => {
   await signInContext(context, baseURL!, unverified);
-  await open(page);
+  await open(page, "dining_meal", false);
   await expect(page.getByTestId("host-gate")).toBeVisible();
 });
 
 test("signed out: asks to sign in", async ({ page }) => {
-  await open(page);
+  await open(page, "dining_meal", false);
   await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   await expect(page.getByRole("button", { name: "Send request" })).toHaveCount(0);
 });
