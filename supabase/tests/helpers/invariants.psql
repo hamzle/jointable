@@ -1,0 +1,95 @@
+-- JT-902 불변식 검사 헬퍼(01 6절). 테스트 파일에서 `\ir ../helpers/invariants.psql`로 불러온다.
+-- 파일 확장자가 .sql이 아니라서 supabase test db가 테스트로 실행하지 않는다.
+--
+-- tests.invariant_violations(p_since): 위반이 있으면 (inv, detail) 행을 돌려준다. 없으면 0행.
+--   검사 대상 모임은 created_at >= p_since인 것(기본: 지금 트랜잭션 시작 시각)이라
+--   로컬 DB에 남아 있는 다른 데이터(E2E 등)에 흔들리지 않는다. 권한 불변식은 전역이다.
+--   상태로 확인할 수 없는 불변식(8 SNS 계정 변경, 13 host_code 방문 인증, 14 개설 후 불변)은
+--   각 동작 테스트(v2_2, host_checkin 등)가 맡고, 여기서는 클라이언트 쓰기 권한이 없는지만 본다.
+CREATE SCHEMA IF NOT EXISTS tests;
+
+CREATE OR REPLACE FUNCTION tests.invariant_violations(p_since TIMESTAMPTZ DEFAULT NOW())
+RETURNS TABLE (inv TEXT, detail TEXT)
+LANGUAGE sql STABLE AS $$
+  WITH s AS (SELECT * FROM slots WHERE created_at >= p_since),
+  active_cnt AS (
+    SELECT s.id, COUNT(p.id) FILTER (WHERE p.status IN ('joined','checked_in'))::INT AS active,
+                 COUNT(p.id) FILTER (WHERE p.status = 'checked_in')::INT AS checked_in
+      FROM s LEFT JOIN participants p ON p.slot_id = s.id GROUP BY s.id
+  )
+  -- 1. 한 사용자의 활성 참가 시간대는 겹치지 않는다
+  SELECT '1', 'overlap user=' || a.user_id || ' slots=' || a.slot_id || ',' || b.slot_id
+    FROM participants a JOIN participants b
+      ON a.user_id = b.user_id AND a.id < b.id AND a.during && b.during
+   WHERE a.status IN ('joined','checked_in') AND b.status IN ('joined','checked_in')
+     AND (a.slot_id IN (SELECT id FROM s) OR b.slot_id IN (SELECT id FROM s))
+  UNION ALL
+  -- 2. 진행 중인 모임의 joined_count = 활성 참가 수
+  SELECT '2', 'slot=' || s.id || ' joined_count=' || s.joined_count || ' active=' || c.active
+    FROM s JOIN active_cnt c USING (id)
+   WHERE s.status NOT IN ('cancelled','completed') AND s.joined_count <> c.active
+  UNION ALL
+  -- 3. 진행 중인 모임의 status = 활성 참가 수로 계산한 값
+  SELECT '3', 'slot=' || s.id || ' status=' || s.status || ' active=' || c.active
+    FROM s JOIN active_cnt c USING (id)
+   WHERE s.status NOT IN ('cancelled','completed')
+     AND s.status <> CASE WHEN c.active >= s.max_participants THEN 'full'
+                          WHEN c.active >= s.min_participants THEN 'confirmed' ELSE 'open' END
+  UNION ALL
+  -- 4. 활성 모임에는 활성 호스트가 정확히 1명이고 slots.host_id와 같다
+  SELECT '4', 'slot=' || s.id || ' hosts=' || COUNT(p.id) || ' host_id=' || s.host_id
+    FROM s LEFT JOIN participants p
+      ON p.slot_id = s.id AND p.role = 'host' AND p.status IN ('joined','checked_in')
+   WHERE s.status IN ('open','confirmed','full')
+   GROUP BY s.id, s.host_id
+  HAVING COUNT(p.id) <> 1 OR bool_or(p.user_id IS DISTINCT FROM s.host_id)
+  UNION ALL
+  -- 5. 취소·완료 모임에는 joined 참가자가 남지 않는다
+  SELECT '5', 'slot=' || s.id || ' status=' || s.status || ' joined user=' || p.user_id
+    FROM s JOIN participants p ON p.slot_id = s.id
+   WHERE s.status IN ('cancelled','completed') AND p.status = 'joined'
+  UNION ALL
+  -- 7. 혜택은 (participant_id, benefit_id)마다 한 번
+  SELECT '7', 'participant=' || br.participant_id || ' benefit=' || br.benefit_id || ' rows=' || COUNT(*)
+    FROM benefit_redemptions br JOIN participants p ON p.id = br.participant_id
+   WHERE p.slot_id IN (SELECT id FROM s)
+   GROUP BY br.participant_id, br.benefit_id HAVING COUNT(*) > 1
+  UNION ALL
+  -- 9. checked_in_count = checked_in 참가 수
+  SELECT '9', 'slot=' || s.id || ' checked_in_count=' || s.checked_in_count || ' actual=' || c.checked_in
+    FROM s JOIN active_cnt c USING (id)
+   WHERE s.checked_in_count <> c.checked_in
+  UNION ALL
+  -- 11. 승인 요청은 한 모임에만 쓰이고, 모임과 요청이 서로를 가리킨다
+  SELECT '11', 'slot=' || s.id || ' approval=' || s.approval_id || ' used_slot_id=' || COALESCE(r.used_slot_id::TEXT, 'null')
+    FROM s JOIN venue_requests r ON r.id = s.approval_id
+   WHERE r.used_slot_id IS DISTINCT FROM s.id
+  UNION ALL
+  SELECT '11', 'approval=' || approval_id || ' used by ' || COUNT(*) || ' slots'
+    FROM slots WHERE approval_id IN (SELECT approval_id FROM s)
+   GROUP BY approval_id HAVING COUNT(*) > 1
+  UNION ALL
+  -- 12. 제휴가 필요한 카테고리의 비제휴 장소 모임은 승인 요청 또는 상시 허용이 있다
+  SELECT '12', 'slot=' || s.id || ' venue=' || v.id
+    FROM s JOIN activity_categories ac ON ac.code = s.category_code
+           JOIN venues v ON v.id = s.venue_id
+   WHERE ac.requires_partner_venue AND NOT v.is_partner
+     AND s.approval_id IS NULL AND NOT v.standing_approval
+  UNION ALL
+  -- 6·9b(성별)·14: 서버만 쓰는 칸은 클라이언트가 바꿀 수 없다
+  SELECT inv, r || ' can ' || priv || ' ' || t || '.' || col
+    FROM (VALUES ('6', 'users', 'verified_visits'), ('9b', 'users', 'gender'),
+                 ('14', 'slots', 'checkin_method'), ('14', 'slots', 'confirm_deadline'),
+                 ('2', 'slots', 'joined_count'), ('9', 'slots', 'checked_in_count')) c(inv, t, col)
+   CROSS JOIN (VALUES ('anon'), ('authenticated')) rr(r)
+   CROSS JOIN (VALUES ('INSERT'), ('UPDATE')) pp(priv)
+   WHERE has_column_privilege(r, 'public.' || t, col, priv)
+  UNION ALL
+  -- 10. 클라이언트는 비밀 테이블을 읽을 수 없다(권한이 없거나, RLS가 켜져 있고 정책이 없다)
+  SELECT '10', r || ' can read ' || t
+    FROM (VALUES ('venue_secrets'), ('slot_checkin_codes')) tt(t)
+   CROSS JOIN (VALUES ('anon'), ('authenticated')) rr(r)
+   WHERE has_table_privilege(r, 'public.' || t, 'SELECT')
+     AND (NOT (SELECT relrowsecurity FROM pg_class WHERE oid = ('public.' || t)::regclass)
+          OR EXISTS (SELECT 1 FROM pg_policies WHERE schemaname = 'public' AND tablename = t));
+$$;

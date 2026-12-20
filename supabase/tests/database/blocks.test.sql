@@ -91,5 +91,10 @@ SELECT is_empty($$SELECT * FROM list_my_blocks()$$, '해제 후 목록이 비었
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-0000000000b2');
 SELECT is(join_slot('00000000-0000-4000-8000-0000000006b1', FALSE, FALSE)->>'ok', 'true', '해제 후 합류된다');
 
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
+
 SELECT * FROM finish();
 ROLLBACK;

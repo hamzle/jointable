@@ -98,5 +98,10 @@ SELECT tests.act_as('postgres');
 SELECT is((SELECT email_notifications FROM users WHERE id = '00000000-0000-4000-a000-0000000000d1'), FALSE, '해제');
 SELECT is(request_email_dispatch(), NULL, 'Vault 값이 없으면 호출하지 않는다');
 
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
+
 SELECT * FROM finish();
 ROLLBACK;

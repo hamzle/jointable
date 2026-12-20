@@ -30,6 +30,7 @@ BEGIN
   VALUES (p_id, p_host, 'dining_meal', '00000000-0000-4000-8000-000000000201', 'swap-' || p_id, v_start, v_end,
           2, p_max, v_start - INTERVAL '2 hours', 'venue_qr', v_start - INTERVAL '1 hour', 'partner');
   INSERT INTO participants (slot_id, user_id, role, during) VALUES (p_id, p_host, 'host', tstzrange(v_start, v_end));
+  PERFORM refresh_slot_status(p_id);  -- 서버가 갱신하는 인원·상태도 맞춰 둔다(불변식 2·3)
 END $$;
 
 CREATE FUNCTION tests.add(p_slot UUID, p_user UUID, p_status TEXT DEFAULT 'joined') RETURNS VOID
@@ -143,5 +144,10 @@ SELECT is(tests.status_of('00000000-0000-4000-8000-0000000005a2', '00000000-0000
   'ALREADY_CHECKED_IN_ELSEWHERE: 체크인 유지');
 
 SELECT tests.act_as('postgres');
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
+
 SELECT * FROM finish();
 ROLLBACK;

@@ -30,5 +30,10 @@ RESET role;
 SELECT is((SELECT read_at FROM notifications WHERE id = '00000000-0000-4000-8000-0000000000f2'), NULL, '다른 사용자 알림은 그대로');
 SELECT is((SELECT type FROM notifications WHERE id = '00000000-0000-4000-8000-0000000000f1'), 'slot_confirmed', '본인 알림 type 그대로');
 
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
+
 SELECT * FROM finish();
 ROLLBACK;

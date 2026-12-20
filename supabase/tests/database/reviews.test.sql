@@ -35,6 +35,7 @@ BEGIN
                  ('00000000-0000-4000-a000-0000000000c2'::UUID, 'checked_in'),
                  ('00000000-0000-4000-a000-0000000000c3'::UUID, 'checked_in'),
                  ('00000000-0000-4000-a000-0000000000c4'::UUID, 'no_show')) v(u, st);
+  PERFORM refresh_slot_status(p_id);  -- 완료 전(confirmed) 모임의 인원도 맞춰 둔다(불변식 2)
 END $$;
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA tests TO authenticated, anon;
 
@@ -134,6 +135,11 @@ SELECT is(submit_review('00000000-0000-4000-8000-0000000007a1',
 SELECT tests.act_as('postgres');
 SELECT is((SELECT manner_score FROM users WHERE id = '00000000-0000-4000-a000-0000000000c1'), 0.0::NUMERIC, '0 아래로 내려가지 않는다');
 SELECT is((SELECT manner_score FROM users WHERE id = '00000000-0000-4000-a000-0000000000c3'), 99.9::NUMERIC, '99.9를 넘지 않는다');
+
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
 
 SELECT * FROM finish();
 ROLLBACK;

@@ -299,5 +299,7 @@ SELECT ok(has_function_privilege('service_role',
 SELECT ok(NOT has_function_privilege('authenticated', 'perform_check_in(uuid, uuid)', 'EXECUTE'),
   'perform_check_in은 서버 전용');
 
+-- 불변식 검사(JT-902)는 하지 않는다: 장소 규칙만 보려고 호스트 참가 행·승인 요청 없이 직접 넣은 모임이 있다.
+
 SELECT * FROM finish();
 ROLLBACK;

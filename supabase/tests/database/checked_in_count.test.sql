@@ -45,6 +45,7 @@ SELECT is((SELECT checked_in_count FROM slots WHERE id = '00000000-0000-4000-800
 -- 3. 체크인하지 않은 참가자의 상태 변화(joined → cancelled)는 체크인 인원과 관계없다
 UPDATE participants SET status = 'cancelled'
  WHERE slot_id = '00000000-0000-4000-8000-0000000000d1' AND user_id = '00000000-0000-4000-a000-0000000000b5';
+SELECT refresh_slot_status('00000000-0000-4000-8000-0000000000d1');  -- leave_slot처럼 인원을 다시 센다
 SELECT is((SELECT checked_in_count FROM slots WHERE id = '00000000-0000-4000-8000-0000000000d1'), 3, '취소 후에도 3');
 
 -- 4. 기준 도달: 같은 트랜잭션에서 4명 모두 혜택 발급, 인원 4
@@ -61,6 +62,11 @@ SELECT throws_ok(
   '42501', NULL, '클라이언트 직접 갱신 차단');
 SELECT is((SELECT checked_in_count FROM slots WHERE id = '00000000-0000-4000-8000-0000000000d1'), 4, '참가자는 인원을 읽을 수 있다');
 RESET role;
+
+-- 불변식(01 6절, JT-902): 이 파일에서 만든 모임 기준
+RESET ROLE;
+\ir ../helpers/invariants.psql
+SELECT is_empty($$SELECT * FROM tests.invariant_violations()$$, '불변식: 이 파일의 모임');
 
 SELECT * FROM finish();
 ROLLBACK;

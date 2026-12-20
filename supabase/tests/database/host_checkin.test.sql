@@ -89,5 +89,7 @@ SELECT is((SELECT status FROM participants WHERE slot_id = '00000000-0000-4000-8
 SELECT tests.login('00000000-0000-4000-a000-0000000000a2');
 SELECT is(issue_checkin_code('00000000-0000-4000-8000-0000000000c2') ->> 'code', 'HOST_ONLY', '게스트는 발급 불가');
 
+-- 불변식 검사(JT-902)는 하지 않는다: 체크인만 보려고 인원·승인 요청을 맞추지 않고 직접 넣은 모임이 있다.
+
 SELECT * FROM finish();
 ROLLBACK;
