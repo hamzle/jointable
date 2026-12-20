@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "appName": "JoinTable",
+    "description": "Join a table with locals and fellow travelers. Pick a time, show up, eat together."
+  },
   "common": {
     "appName": "JoinTable",
     "seoulTime": "Seoul time",

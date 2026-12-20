@@ -6,6 +6,7 @@ import { ICON_PROPS } from "@/components/ui/icon";
 import { areaLabel } from "@/lib/entry/context";
 import { resolveFeedContext } from "@/lib/entry/resolve";
 import type { Locale } from "@/lib/i18n/routing";
+import { cachedAreas, cachedHotel, MasterDataError, type MasterArea } from "@/lib/master/cache";
 import { createClient } from "@/lib/supabase/server";
 import { AreaPicker } from "./area-picker";
 
@@ -21,29 +22,27 @@ export async function FeedContextHeader({ locale }: { locale: Locale }) {
   const t = await getTranslations({ locale, namespace: "feed.context" });
 
   if (context?.kind === "hotel") {
-    const { data: hotel, error } = await supabase
-      .from("hotels")
-      .select("name, areas(label_ko, label_en)")
-      .eq("id", context.hotelId)
-      .maybeSingle();
-    if (error) console.error("[feed] hotel context lookup failed", error.code);
-    if (hotel?.areas) {
+    // 숙소 이름·지역은 마스터 데이터 캐시(JT-905)
+    const hotel = await cachedHotel(context.hotelId).catch((error: unknown) => {
+      console.error("[feed] hotel context lookup failed", error instanceof MasterDataError ? error.code : undefined);
+      return null;
+    });
+    if (hotel?.area) {
       return (
         <p className="flex min-h-11 items-center gap-2 text-title" data-testid="feed-context">
           <MapPin {...ICON_PROPS} className="size-5 shrink-0 text-soju-700" />
-          {t("near", { hotel: hotel.name, area: areaLabel(hotel.areas, locale) })}
+          {t("near", { hotel: hotel.name, area: areaLabel(hotel.area, locale) })}
         </p>
       );
     }
     // 숙소가 비활성화됐거나 조회에 실패하면 지역 선택으로 대체한다
   }
 
-  const { data: areas, error } = await supabase
-    .from("areas")
-    .select("code, label_ko, label_en")
-    .order("code");
-  if (error) {
-    console.error("[feed] areas lookup failed", error.code);
+  let areas: MasterArea[];
+  try {
+    areas = await cachedAreas();
+  } catch (error) {
+    console.error("[feed] areas lookup failed", error instanceof MasterDataError ? error.code : undefined);
     return null;
   }
 

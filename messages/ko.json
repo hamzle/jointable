@@ -1,4 +1,8 @@
 {
+  "meta": {
+    "appName": "JoinTable",
+    "description": "현지인, 다른 여행자와 한 테이블에 앉아 보세요. 시간을 고르고, 와서, 함께 먹어요."
+  },
   "common": {
     "appName": "JoinTable",
     "seoulTime": "서울 시간",

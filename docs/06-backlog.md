@@ -583,9 +583,15 @@
 - **고친 것** 국가 검색 포커스 링, 200%에서 넘치던 카드 알약·알림 머리·신뢰 인증 계정 줄·장소 요청 날짜 줄(`fieldset` min-width)·개설 3단계 날짜 칩·개설 하단 버튼, My 카드 제목 링크 높이. 07 4절.
 
 ### JT-905 PWA와 성능
-- **상태** Ready · **선행** M2 이후
+- **상태** Done · **선행** M2 이후
 - **범위** manifest, 아이콘(워드마크 임시), 피드 SSR + 캐시. 웹푸시는 범위 밖.
 - **인수 조건** Given 모바일 4G 프로파일, When 피드를 처음 열면, Then 목표 수치(LCP 등, 6절 D-18에서 확정) 안에 첫 카드가 보인다.
+- **결정(D-18)** 첫 카드 2.5초 이하, LCP 2.5초 이하, CLS 0.1 이하. 모바일 4G 프로파일 = RTT 150ms, 내려받기 1.6Mbps, 올리기 750Kbps, CPU 4배 느리게(Lighthouse 모바일 기본 수준). PWA는 manifest와 아이콘만(서비스 워커 없음: 오래된 모임·로그인 화면이 캐시될 위험, 오프라인 배너는 이미 있음). 캐시는 마스터 데이터만.
+- **구현**
+  - 측정: `pnpm test:perf`(`playwright.perf.config.ts`, `perf/feed.perf.ts`). 운영 빌드(`next build` + `next start`)를 띄우고 Chrome 네트워크·CPU 제한을 건 새 브라우저 컨텍스트(빈 캐시)로 3번 재어 중앙값을 본다. 진입 두 가지: 첫 방문(`/`, 지역 선택), 숙소 QR(`/?h=`). 새 라이브러리 없음.
+  - 설치: `public/manifest.webmanifest`, `public/icons/*`(임시 워드마크), `src/app/favicon.ico`를 `scripts/generate-pwa-assets.mjs`가 만든다(색은 globals.css 토큰, 이름·설명은 `messages`의 `meta`). `tests/pwa.test.ts`가 토큰·문구와 맞는지 본다. 레이아웃이 manifest·아이콘·apple-touch-icon·설명(로케일별)을 연결한다.
+  - 캐시: 지역·숙소·도보 시간(02 7절 "피드 마스터 데이터 캐시").
+- **측정 결과(로컬, 2026-12-20)** 첫 방문: 첫 카드 0.89초, LCP 1.25초(지역 선택 제목), CLS 0.001. 숙소 QR: 첫 카드 1.06초, LCP 1.41초("Near …" 문구), CLS 0.001. 로컬 DB라 Supabase까지의 왕복 시간은 빠져 있다. 배포 후 같은 프로파일로 다시 재서 여기에 적는다.
 
 ### JT-906 오류 모니터링과 로그 위생
 - **상태** Blocked(D-15 모니터링 도구) · **선행** JT-006
@@ -637,7 +643,7 @@
 | D-15 | 오류 모니터링 도구 | JT-906 | docx 2.1 |
 | D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) — **결정: Postgres `rate_limits` + `hit_rate_limit`(service role), 새 라이브러리 없음(JT-403)** | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
 | D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
-| D-18 | 성능 목표 수치 | JT-905 | docx 8.1 |
+| D-18 | 성능 목표 수치 — **결정: 모바일 4G 프로파일에서 첫 카드 2.5초, LCP 2.5초, CLS 0.1 이하(JT-905)** | JT-905 | docx 8.1 |
 
 ---
 

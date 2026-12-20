@@ -4,6 +4,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import type { SlotCardData } from "@/components/slot/slot-card";
 import type { MeterParticipant } from "@/components/slot/table-meter";
 import { areaLabel, type FeedContext } from "@/lib/entry/context";
+import { cachedAreas, cachedHotel, cachedWalkTimes, MasterDataError } from "@/lib/master/cache";
 import type { Database, Json } from "@/types/database";
 import { ALL_AREAS, type FeedFilters } from "./filters";
 import { dateRange, sortFeed } from "./sort";
@@ -50,6 +51,16 @@ function fail(step: string, error: { code?: string } | null): never {
   throw new FeedLoadError(step, error?.code);
 }
 
+/** 마스터 데이터 조회 실패도 피드 오류(단계·코드)로 바꾼다 */
+async function master<T>(load: Promise<T>): Promise<T> {
+  try {
+    return await load;
+  } catch (error) {
+    if (error instanceof MasterDataError) throw new FeedLoadError(error.step, error.code);
+    throw error;
+  }
+}
+
 /** 다국어 JSONB({"en": ..., "ko": ...})에서 로케일 문구를 고른다. 없으면 en. */
 export function localized(text: Json, locale: string): string | null {
   if (!text || typeof text !== "object" || Array.isArray(text)) return null;
@@ -69,16 +80,13 @@ export async function loadFeed(
   db: Db,
   { filters, locale, now, context }: { filters: FeedFilters; locale: string; now: Date; context: FeedContext | null },
 ): Promise<FeedResult> {
-  const [categoriesRes, areasRes, hotelRes] = await Promise.all([
+  // 지역·숙소는 마스터 데이터 캐시(JT-905). 카테고리 enabled는 운영 스위치라 매번 읽는다
+  const [categoriesRes, areas, hotel] = await Promise.all([
     db.from("activity_categories").select("code, group_code, label_ko, label_en").eq("enabled", true).order("code"),
-    db.from("areas").select("code, label_ko, label_en").order("code"),
-    context?.kind === "hotel"
-      ? db.from("hotels").select("area_code").eq("id", context.hotelId).maybeSingle()
-      : Promise.resolve({ data: null, error: null }),
+    master(cachedAreas()),
+    context?.kind === "hotel" ? master(cachedHotel(context.hotelId)) : Promise.resolve(null),
   ]);
   if (categoriesRes.error) fail("categories", categoriesRes.error);
-  if (areasRes.error) fail("areas", areasRes.error);
-  if (hotelRes.error) fail("hotel", hotelRes.error);
 
   const allCategories = categoriesRes.data;
   const enabledGroups = sortGroups(allCategories.map((category) => category.group_code));
@@ -89,10 +97,9 @@ export async function loadFeed(
     : allCategories;
   const category = visibleCategories.find((c) => c.code === filters.cat)?.code;
 
-  const areas = areasRes.data;
   const contextArea =
     context?.kind === "hotel"
-      ? (hotelRes.data?.area_code ?? null)
+      ? (hotel?.area_code ?? null)
       : context?.kind === "area" && areas.some((a) => a.code === context.areaCode)
         ? context.areaCode
         : null;
@@ -149,21 +156,18 @@ export async function loadFeed(
 
   const slotIds = rows.map((row) => row.id);
   const venueIds = [...new Set(rows.map((row) => row.venue_id))];
-  const [rosterRes, walkRes, benefitRes] = await Promise.all([
+  const [rosterRes, walkTimes, benefitRes] = await Promise.all([
     db
       .from("slot_roster")
       .select("slot_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified")
       .in("slot_id", slotIds),
-    context?.kind === "hotel"
-      ? db.from("venue_walk_times").select("venue_id, walk_minutes").eq("hotel_id", context.hotelId).in("venue_id", venueIds)
-      : Promise.resolve({ data: [], error: null }),
+    context?.kind === "hotel" ? master(cachedWalkTimes(context.hotelId)) : Promise.resolve({} as Record<string, number>),
     db.from("venue_benefits").select("venue_id, benefit_text, valid_from, valid_to").in("venue_id", venueIds),
   ]);
   if (rosterRes.error) fail("roster", rosterRes.error);
-  if (walkRes.error) fail("walk", walkRes.error);
   if (benefitRes.error) fail("benefits", benefitRes.error);
 
-  const walk = new Map(walkRes.data.map((row) => [row.venue_id, row.walk_minutes]));
+  const walk = new Map(Object.entries(walkTimes));
 
   const slots = rows.map((row): SlotCardData => {
     const roster = rosterRes.data

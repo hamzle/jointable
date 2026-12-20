@@ -588,8 +588,9 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 모임 상세 | `slots` (`id`로 조회) + `venues`·`activity_categories` 포함, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | RLS(`slots_read`)로 취소·완료 모임은 호스트·참가자만 본다. 비로그인 가능(`src/lib/slot/detail.ts`) |
 | 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`. **`users`를 직접 조회하지 않는다** |
 | 호텔 QR 진입 | `hotels` (`active`, `qr_code`로 조회), `areas` (`enabled`) | `/?h=<code>`를 proxy가 `/api/entry`로 넘긴다. 사용자 세션 클라이언트로 조회하고, 로그인 사용자는 본인 `users.current_hotel_id`를 갱신한다. 숙소·지역 컨텍스트는 `jt_ctx` 쿠키(표시용, 권한 판단에 쓰지 않음) |
-| 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | |
+| 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | 피드는 숙소별 전체를 서버 캐시(시간 단위)로 읽는다(JT-905, 아래 캐시 행) |
 | 장소 혜택 | `venue_benefits` (활성) | 문구는 JSONB 다국어 |
+| 피드 마스터 데이터 캐시 (JT-905) | `areas`(켜진 지역), `hotels`(활성 숙소의 이름·지역), `venue_walk_times`(숙소별) | `src/lib/master/cache.ts`. 쿠키 없는 anon 클라이언트(`src/lib/supabase/public.ts`)로 읽어 `"use cache"`로 서버에 둔다: 지역·숙소 `minutes`, 도보 시간 `hours`, 태그 `master:areas` `master:hotels` `master:walk`. 비로그인과 같은 RLS라 사용자별 차이가 없는 값만 둔다. 실패는 캐시하지 않는다. **캐시하지 않는 것:** 모임 목록·좌석 수(실시간, 차단·권한), 카테고리 `enabled`(운영 스위치라 바로 반영), 장소 혜택(유효 기간) |
 | 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만. My 카드(JT-702, `src/lib/venue-request/mine.ts`): 진행 중 + 끝난 지 14일 이내, 최대 10개. 승인 장소 이름은 `venues`, 거절 대안은 제휴 `venues`에서 읽는다. 취소는 `cancel_venue_request`(Server Action) |
 | 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |

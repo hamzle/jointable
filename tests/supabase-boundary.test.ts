@@ -35,6 +35,8 @@ describe("server-only boundary", () => {
     "src/lib/supabase/admin.ts",
     "src/lib/supabase/server.ts",
     "src/lib/supabase/proxy-session.ts",
+    "src/lib/supabase/public.ts",
+    "src/lib/master/cache.ts",
     "src/lib/qr/index.ts",
     "src/lib/qr/payload.ts",
     "src/lib/qr/venue-secret.ts",

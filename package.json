@@ -10,6 +10,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:perf": "playwright test --config playwright.perf.config.ts",
     "test:db": "supabase test db",
     "check:bundle": "node scripts/check-client-bundle.mjs",
     "gen:types": "supabase gen types typescript --local --schema public > src/types/database.ts"
