@@ -78,7 +78,7 @@ export function ProfileNameForm({ initial }: { initial: string }) {
           }}
           aria-invalid={invalid ? true : undefined}
           aria-describedby={describedBy}
-          className="h-12 min-w-0 flex-1 rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive"
+          className="h-12 min-w-0 flex-1 rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive"
         />
         <Button type="submit" variant="secondary" size="sm" aria-disabled={unchanged || undefined} onClick={save}>
           {t("save")}

@@ -43,7 +43,7 @@ const emailSchema = z.email();
 const codeSchema = z.string().regex(/^\d{6,10}$/);
 
 const FIELD_CLASS =
-  "h-12 w-full rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
+  "h-12 w-full rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
 
 /** 로그인 후 다른 화면으로 옮겨 가면(주소가 바뀌면) 시트를 닫는다 */
 function LeaveWatcher({ from, onLeft }: { from: string; onLeft: () => void }) {

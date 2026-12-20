@@ -31,7 +31,7 @@ import { RequestNotAllowed } from "./request-states";
 
 const HOUR_MS = 3_600_000;
 const INPUT_CLASS =
-  "min-h-12 w-full rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
+  "min-h-12 w-full rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
 
 /** 시작 가능 날짜·시각. 요청 마감(request_lead_hours)과 최대 여유, 종료 상한을 따른다. 최종 판단은 RPC */
 function requestDays(category: RequestCategory, now: Date): StartDay[] {
@@ -245,7 +245,7 @@ export function RequestForm({
                 }}
                 aria-invalid={startError ? true : undefined}
                 aria-describedby={describe(requestBy && `${id}-request-by`, startError && `${id}-start-error`)}
-                className="min-h-11 rounded-input border border-border bg-surface px-3 text-body text-ink aria-invalid:border-destructive"
+                className="min-h-11 rounded-input border border-border-strong bg-surface px-3 text-body text-ink aria-invalid:border-destructive"
                 data-testid="request-time"
               >
                 <option value="" disabled>

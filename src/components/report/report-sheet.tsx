@@ -224,7 +224,7 @@ export function ReportSheet({
             value={detail}
             onChange={(event) => setDetail(event.target.value)}
             aria-describedby={ids.hint}
-            className="min-h-24 rounded-input border border-border bg-surface px-4 py-3 text-body text-ink"
+            className="min-h-24 rounded-input border border-border-strong bg-surface px-4 py-3 text-body text-ink"
           />
           <p id={ids.hint} className="flex justify-between gap-2 text-caption text-muted-foreground">
             <span>{t("detailHint")}</span>

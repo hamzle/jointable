@@ -73,8 +73,9 @@ export function CountryCombobox({
     <div>
       <div
         className={cn(
-          "flex h-12 items-center gap-2 rounded-input border bg-surface px-4",
-          invalid ? "border-destructive" : "border-border",
+          // 입력 자체는 outline-none이라 감싼 상자에 포커스 링을 그린다(05 8절)
+          "flex h-12 items-center gap-2 rounded-input border bg-surface px-4 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-(--jt-focus)",
+          invalid ? "border-destructive" : "border-border-strong",
         )}
       >
         {selected ? (

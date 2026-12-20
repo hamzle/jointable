@@ -69,7 +69,7 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
       data-testid="my-card"
       data-slot-id={item.slotId}
     >
-      <div className="flex items-start justify-between gap-2">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="flex flex-col">
           <span className="text-time text-ink tabular-nums">{timeLabel(start, locale)}</span>
           <span className="text-body-sm text-muted-foreground" data-testid="my-until">
@@ -86,7 +86,7 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
       </div>
 
       <div className="flex flex-col gap-1">
-        <Link href={`/slots/${item.slotId}`} className="text-title text-ink underline-offset-4 hover:underline">
+        <Link href={`/slots/${item.slotId}`} className="flex min-h-11 items-center text-title text-ink underline-offset-4 hover:underline">
           {item.title}
         </Link>
         {item.venue ? <p className="text-body-sm text-muted-foreground">{item.venue}</p> : null}

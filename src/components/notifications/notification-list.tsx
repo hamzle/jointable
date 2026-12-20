@@ -33,7 +33,7 @@ export function NotificationList({ userId, items, now }: { userId: string; items
 
   return (
     <div className="flex flex-col gap-3" data-live={live}>
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-title-lg text-ink">{t("title")}</h1>
         {anyUnread ? (
           <Button variant="quiet" size="sm" onClick={markAll}>

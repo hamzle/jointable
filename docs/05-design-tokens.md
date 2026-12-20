@@ -51,7 +51,8 @@
   --jt-bg: #EDF2EF;         /* 앱 배경 (청자 안개) */
   --jt-surface: #FFFFFF;    /* 카드·시트 */
   --jt-surface-sunken: #E1EAE5; /* 입력창 배경, 비활성 영역 */
-  --jt-border: #CBD7D0;
+  --jt-border: #CBD7D0;     /* 카드·구분선 (장식) */
+  --jt-border-strong: #76857D; /* 입력·선택 상자 테두리 (흰 배경 약 3.9:1, bg 위 약 3.4:1, WCAG 1.4.11) */
   --jt-ink: #1C2331;        /* 본문 (배경 위 약 13:1) */
   --jt-muted: #5C6670;      /* 보조 텍스트 (흰 배경 약 5.9:1, bg 위 약 5.2:1) */
   --jt-disabled: #8A949C;   /* 비활성 텍스트에만 사용 */
@@ -132,6 +133,8 @@
 | `--jt-r-sheet` | 28px (위쪽 모서리만) | 바텀시트 |
 
 **깊이:** 카드는 그림자 없이 `1px solid var(--jt-border)` + 흰색 surface. 그림자는 떠 있는 요소에만 쓴다.
+
+**입력 테두리:** 글 입력, 선택 상자, 국가 검색, 체크인 코드 칸은 `border-strong`을 쓴다. 입력의 경계는 무엇을 조작하는지 알려 주는 정보라 비텍스트 대비 3:1(WCAG 1.4.11)이 필요하다. 카드·구분선·선택 전 칩처럼 문구로 구분되는 요소는 `border` 그대로 둔다(JT-904).
 
 ```css
 --jt-shadow-sheet: 0 -8px 32px rgba(28, 35, 49, 0.16);
@@ -228,7 +231,10 @@
 
 ## 8. 접근성 체크리스트
 
+확인 방법(자동 검사, 수동 점검표, 대비 재확인 결과)은 `docs/07-accessibility.md`.
+
 - [ ] 모든 텍스트 대비 4.5:1 이상(큰 글씨 3:1). 색만으로 상태를 구분하지 않는다
+- [ ] 입력 경계와 포커스 링은 인접 색과 3:1 이상(`border-strong`, `focus`). TableMeter의 ember 점선(약 2:1)은 같은 정보를 문구가 전하므로 예외(JT-904 결정)
 - [ ] 키보드와 스크린리더로 모든 행동 가능, 포커스 링 `2px solid var(--jt-focus)` + offset 2px
 - [ ] 터치 영역 44px 이상
 - [ ] 폼 입력에 보이는 라벨, 오류는 입력 옆에 문구로 표시하고 `aria-describedby` 연결
@@ -251,7 +257,7 @@
 
 | 종류 | 클래스 | 비고 |
 |---|---|---|
-| 색 (토큰 이름) | `soju-600/700/100` `indigo-600/100` `ember-400/100` `ember-text` `plum-600/100` `bg` `surface` `surface-sunken` `border` `ink` `disabled` `danger-600/100` `success` `focus` | 예: `bg-surface`, `text-ink`, `border-border` |
+| 색 (토큰 이름) | `soju-600/700/100` `indigo-600/100` `ember-400/100` `ember-text` `plum-600/100` `bg` `surface` `surface-sunken` `border` `border-strong` `ink` `disabled` `danger-600/100` `success` `focus` | 예: `bg-surface`, `text-ink`, `border-border` |
 | 색 (shadcn 의미 이름) | `background` `foreground` `card` `popover` `primary` `secondary` `accent` `muted` `destructive` (+ `-foreground`) `input` `ring` | shadcn 컴포넌트용. 모두 위 토큰을 가리킨다 |
 | 보조 텍스트 | `text-muted-foreground` | `--jt-muted`. **`muted`는 shadcn 관례대로 가라앉은 배경**(`--jt-surface-sunken`)이다 |
 | 글자 | `text-time` `text-code` `text-title-lg` `text-title` `text-body` `text-body-sm` `text-label` `text-caption` | 크기·행간·두께가 함께 적용된다. 시각은 `tabular-nums`를 함께 쓴다 |

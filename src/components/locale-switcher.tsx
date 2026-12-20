@@ -21,7 +21,7 @@ export function LocaleSwitcher({ label }: { label?: string } = {}) {
     <label className="flex items-center gap-2">
       <span className="sr-only">{label ?? t("label")}</span>
       <select
-        className="h-11 rounded-input border border-border bg-surface px-3 text-label text-ink disabled:text-disabled"
+        className="h-11 rounded-input border border-border-strong bg-surface px-3 text-label text-ink disabled:text-disabled"
         value={locale}
         disabled={pending}
         onChange={(event) => {

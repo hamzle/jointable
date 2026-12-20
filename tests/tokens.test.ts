@@ -125,6 +125,38 @@ describe("contrast (WCAG AA 4.5:1)", () => {
   });
 });
 
+describe("non-text contrast (WCAG 1.4.11, 3:1)", () => {
+  const hex = (name: string) => cssTokens.get(name)!;
+  const lum = (h: string) => {
+    const c = h.replace("#", "").match(/../g)!.map((x) => parseInt(x, 16) / 255);
+    const [r, g, b] = c.map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a: string, b: string) => {
+    const [l1, l2] = [lum(hex(a)), lum(hex(b))].sort((x, y) => y - x);
+    return (l1 + 0.05) / (l2 + 0.05);
+  };
+
+  it.each([
+    ["--jt-border-strong", "--jt-surface"], // 입력 테두리(시트·카드 안)
+    ["--jt-border-strong", "--jt-bg"], // 입력 테두리(앱 배경 위)
+    ["--jt-border-strong", "--jt-surface-sunken"],
+    ["--jt-focus", "--jt-surface"], // 포커스 링
+    ["--jt-focus", "--jt-bg"],
+    ["--jt-soju-600", "--jt-surface"], // 채운 자리 접시
+    ["--jt-soju-700", "--jt-surface"], // 체크박스·라디오 accent
+  ])("%s against %s", (fg, bg) => {
+    expect(ratio(fg, bg)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("decorative border and the meter's ember ring are documented exceptions", () => {
+    // 카드 구분선과 성사 전 빈자리 점선은 같은 정보를 문구가 전한다(05 8절, JT-904)
+    expect(ratio("--jt-border", "--jt-surface")).toBeLessThan(3);
+    expect(ratio("--jt-ember-400", "--jt-surface")).toBeLessThan(3);
+    expect(doc).toContain("ember 점선(약 2:1)은 같은 정보를 문구가 전하므로 예외");
+  });
+});
+
 describe("CSS files", () => {
   const cssFiles = (dir: string): string[] =>
     readdirSync(dir).flatMap((f) => {

@@ -14,7 +14,7 @@ import { SOCIAL_PLATFORMS, socialLinkSchema, type SocialPlatform } from "@/lib/s
 import { createClient } from "@/lib/supabase/client";
 
 const FIELD_CLASS =
-  "h-12 min-w-0 flex-1 rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
+  "h-12 min-w-0 flex-1 rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
 
 type FieldErrors = { platform?: string; handle?: string; consent?: string };
 

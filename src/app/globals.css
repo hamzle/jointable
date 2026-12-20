@@ -24,6 +24,7 @@
   --jt-surface: #ffffff;
   --jt-surface-sunken: #e1eae5;
   --jt-border: #cbd7d0;
+  --jt-border-strong: #76857d;
   --jt-ink: #1c2331;
   --jt-muted: #5c6670;
   --jt-disabled: #8a949c;
@@ -91,6 +92,7 @@
   --color-surface: var(--jt-surface);
   --color-surface-sunken: var(--jt-surface-sunken);
   --color-border: var(--jt-border);
+  --color-border-strong: var(--jt-border-strong);
   --color-ink: var(--jt-ink);
   --color-disabled: var(--jt-disabled);
 
@@ -120,7 +122,7 @@
   --color-muted-foreground: var(--jt-muted);
   --color-destructive: var(--jt-danger-600);
   --color-destructive-foreground: var(--jt-surface);
-  --color-input: var(--jt-border);
+  --color-input: var(--jt-border-strong);
   --color-ring: var(--jt-focus);
 
   --font-*: initial;
@@ -183,6 +185,11 @@
     background: var(--jt-bg);
     color: var(--jt-ink);
     font-family: var(--jt-font);
+  }
+
+  /* fieldset의 기본 min-width(min-content) 때문에 안의 가로 스크롤 줄(날짜 칩 등)이 화면을 넓히지 않게 한다(200% 확대) */
+  fieldset {
+    min-width: 0;
   }
 
   :focus-visible {

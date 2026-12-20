@@ -316,20 +316,21 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
         />
       ) : null}
 
-      <div className="flex gap-2">
+      {/* 200% 글꼴 확대에서 버튼이 넓어지면 두 줄로 내려간다(기본 너비 8rem, 평소에는 한 줄에 같은 너비) */}
+      <div className="flex flex-wrap gap-2">
         {step > 1 ? (
-          <Button variant="secondary" offlineSafe className="flex-1" onClick={() => go((step - 1) as Step)}>
+          <Button variant="secondary" offlineSafe className="grow basis-32" onClick={() => go((step - 1) as Step)}>
             {t("back")}
           </Button>
         ) : null}
         {step === 5 ? (
-          <Button className="flex-1" onClick={submit} data-testid="create-submit">
+          <Button className="grow basis-32" onClick={submit} data-testid="create-submit">
             {t("review.submit", { group: category?.group ?? "dining" })}
           </Button>
         ) : (
           <Button
             offlineSafe
-            className="flex-1"
+            className="grow basis-32"
             aria-disabled={!canNext || undefined}
             onClick={() => {
               if (step === 4) nextFromWho();
@@ -476,7 +477,7 @@ function StepWho({
   );
 }
 
-const INPUT_CLASS = "min-h-11 w-full rounded-input border border-border bg-surface px-3 text-body text-ink aria-invalid:border-destructive";
+const INPUT_CLASS = "min-h-11 w-full rounded-input border border-border-strong bg-surface px-3 text-body text-ink aria-invalid:border-destructive";
 
 type FieldProps = { id: string; "aria-invalid"?: true; "aria-describedby"?: string };
 
@@ -816,7 +817,8 @@ function StepTime({
             <label
               key={d.key}
               className={cn(
-                "flex min-h-11 shrink-0 cursor-pointer items-center rounded-chip border px-4 text-label whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-ring",
+                // relative: sr-only 라디오가 가로 스크롤 줄 밖으로 나가 화면을 넓히지 않게 한다
+                "relative flex min-h-11 shrink-0 cursor-pointer items-center rounded-chip border px-4 text-label whitespace-nowrap has-focus-visible:ring-2 has-focus-visible:ring-ring",
                 d.key === dayKey ? "border-primary bg-secondary text-soju-700" : "border-border bg-surface text-ink",
               )}
             >
@@ -844,7 +846,7 @@ function StepTime({
           onChange={(e) => onChange(e.target.value || null)}
           aria-describedby={error ? `${id}-range ${id}-error` : `${id}-range`}
           aria-invalid={error ? true : undefined}
-          className="min-h-11 rounded-input border border-border bg-surface px-3 text-body text-ink aria-invalid:border-destructive"
+          className="min-h-11 rounded-input border border-border-strong bg-surface px-3 text-body text-ink aria-invalid:border-destructive"
           data-testid="start-time"
         >
           <option value="" disabled>

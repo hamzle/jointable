@@ -17,7 +17,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { TrustAccount } from "@/lib/trust/status";
 
 const FIELD_CLASS =
-  "h-12 min-w-0 flex-1 rounded-input border border-border bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
+  "h-12 min-w-0 flex-1 rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
 
 type Editing = { mode: "add" } | { mode: "edit"; account: TrustAccount };
 
@@ -46,7 +46,7 @@ export function SocialAccounts({ accounts }: { accounts: TrustAccount[] }) {
           {accounts.map((account) => {
             const platform = tPlatforms(account.platform);
             return (
-              <li key={account.platform} className="flex items-center gap-2 py-2" data-testid={`account-${account.platform}`}>
+              <li key={account.platform} className="flex flex-wrap items-center gap-2 py-2" data-testid={`account-${account.platform}`}>
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="text-label text-ink">{platform}</span>
                   <span className="truncate text-body-sm text-muted-foreground">@{account.handle}</span>

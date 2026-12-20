@@ -100,7 +100,7 @@ export function CodeEntry({ slotId, min }: { slotId: string; min: number }) {
               key={i}
               className={cn(
                 "flex h-14 items-center justify-center rounded-input border bg-surface text-time tabular-nums text-ink",
-                focused && i === active && !submitting ? "border-primary" : "border-border",
+                focused && i === active && !submitting ? "border-primary" : "border-border-strong",
                 error ? "border-danger-600" : null,
               )}
             >

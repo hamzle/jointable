@@ -88,7 +88,8 @@ export function SlotCard({
         className,
       )}
     >
-      <div className="flex items-start justify-between gap-3">
+      {/* 200% 글꼴 확대에서 상태 알약이 다음 줄로 내려가게 한다(가로 스크롤 방지) */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
         <p className="flex flex-col">
           <time dateTime={slot.startTime} className="text-time text-ink">
             {timeLabel(start, locale)}
