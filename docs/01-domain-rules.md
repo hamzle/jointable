@@ -275,7 +275,7 @@ stateDiagram-v2
 | G12 | 결정 필요 | `host_code` 슬롯에서 호스트가 오지 않으면 참가자 체크인이 불가능 | 자동 취소 또는 운영자 개입 정책 필요 |
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | 운영 필요 | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다. 이를 알려 주는 목록이 필요하다(취소된 `approved` 요청) | 운영자 화면에 목록 추가 |
-| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | 앱 가드는 JT-801에서 마련(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). DB에서도 `operators`를 확인할지는 JT-805에서 정한다 |
+| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | 앱 가드는 JT-801에서 마련(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). 운영자 화면용 새 RPC는 DB에서도 `operators`를 확인한다(`log_admin_action`, `admin_set_report_status`). 기존 `resolve_venue_request`·`set_venue_request_contacting`은 JT-805에서 정한다 |
 | G16 | 의도적 미구현 | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않는다 | 파일럿 데이터와 법무 확인 후 단계적으로 |
 | G17 | 운영 필요 | 새 요청이 들어왔을 때 운영자에게 알리는 채널이 없다(`notifications`는 사용자 대상). 운영자는 요청 대기열을 조회해 처리한다 | 운영자 알림(이메일 등) 후속 |
 | G18 | 운영 필요 | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | 강제 취소 기능 구현 |

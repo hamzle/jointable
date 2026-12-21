@@ -41,6 +41,7 @@ describe("server-only boundary", () => {
     "src/lib/admin/guard.ts",
     "src/lib/admin/audit.ts",
     "src/lib/admin/mfa.ts",
+    "src/lib/admin/reports.ts",
     "src/lib/qr/index.ts",
     "src/lib/qr/payload.ts",
     "src/lib/qr/venue-secret.ts",

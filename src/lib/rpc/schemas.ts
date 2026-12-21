@@ -4,6 +4,10 @@ import { z } from "zod";
 
 export const emptyOk = z.looseObject({}).transform(() => ({}));
 
+// admin_set_report_status(JT-802): 바뀐 상태
+export const REPORT_STATUSES = ["new", "reviewing", "resolved", "dismissed"] as const;
+export const reportStatusOk = z.looseObject({ status: z.enum(REPORT_STATUSES) }).transform(({ status }) => ({ status }));
+
 // log_admin_action(JT-801): 감사 로그 행 id
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 

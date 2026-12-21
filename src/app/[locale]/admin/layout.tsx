@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 
+import { AdminNav } from "@/components/admin/admin-nav";
 import { LocaleSwitcher } from "@/components/locale-switcher";
+import { ToastProvider } from "@/components/ui/toast";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 
@@ -17,11 +19,12 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
     <div data-slot="admin-shell" className="flex min-h-dvh flex-col bg-bg">
       <header className="border-b border-border bg-surface">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6">
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
             <Link href="/admin" className="inline-flex min-h-11 items-center text-title-lg font-extrabold text-ink">
               JoinTable
             </Link>
             <span className="rounded-chip bg-surface-sunken px-2 py-1 text-label text-ink">{t("badge")}</span>
+            <AdminNav />
           </div>
           <div className="flex items-center gap-3">
             <Link href="/" className="inline-flex min-h-11 items-center text-label text-primary underline-offset-4 hover:underline">
@@ -31,7 +34,9 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
           </div>
         </div>
       </header>
-      <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 md:px-6">{children}</main>
+      <ToastProvider>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 md:px-6">{children}</main>
+      </ToastProvider>
     </div>
   );
 }

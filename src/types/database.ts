@@ -31,13 +31,7 @@ export type Database = {
                     "action"?: string,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"operator_id"?: string,"result"?: string,"target_id"?: string | null,"target_type"?: string | null
                   }
                   Relationships: [
-                    {
-      foreignKeyName: "admin_audit_log_operator_id_fkey"
-      columns: ["operator_id"]
-isOneToOne: false
-      referencedRelation: "operators"
-      referencedColumns: ["user_id"]
-    }
+                    
                   ]
                 },"areas": {
                   Row: {
@@ -289,17 +283,29 @@ isOneToOne: false
                   ]
                 },"reports": {
                   Row: {
-                    "created_at": string,"detail": string | null,"id": string,"reason": string,"reporter_id": string,"slot_id": string | null,"status": string,"target_user_id": string | null
+                    "created_at": string,"detail": string | null,"handled_at": string | null,"handled_by": string | null,"id": string,"reason": string,"reporter_id": string,"resolution_note": string | null,"slot_id": string | null,"status": string,"target_user_id": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"detail"?: string | null,"id"?: string,"reason": string,"reporter_id": string,"slot_id"?: string | null,"status"?: string,"target_user_id"?: string | null
+                    "created_at"?: string,"detail"?: string | null,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"reason": string,"reporter_id": string,"resolution_note"?: string | null,"slot_id"?: string | null,"status"?: string,"target_user_id"?: string | null
                   }
                   Update: {
-                    "created_at"?: string,"detail"?: string | null,"id"?: string,"reason"?: string,"reporter_id"?: string,"slot_id"?: string | null,"status"?: string,"target_user_id"?: string | null
+                    "created_at"?: string,"detail"?: string | null,"handled_at"?: string | null,"handled_by"?: string | null,"id"?: string,"reason"?: string,"reporter_id"?: string,"resolution_note"?: string | null,"slot_id"?: string | null,"status"?: string,"target_user_id"?: string | null
                   }
                   Relationships: [
                     {
+      foreignKeyName: "reports_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "reports_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "reports_reporter_id_fkey"
       columns: ["reporter_id"]
 isOneToOne: false
@@ -647,7 +653,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "am_i_operator":
+            "admin_set_report_status":
+{ Args: { "p_expected": string,"p_note"?: string,"p_operator": string,"p_report_id": string,"p_status": string }; Returns: Json
+                           },
+"am_i_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },
 "cancel_venue_request":

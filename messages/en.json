@@ -79,7 +79,10 @@
       "REQUEST_NOT_OPEN": "This request was already handled. Refresh the list.",
       "INVALID_METHOD": "That verification method isn't supported.",
       "LINK_NOT_FOUND": "This account isn't linked anymore. Refresh and check again.",
-      "NOT_OPERATOR": "Only operators can do this."
+      "NOT_OPERATOR": "Only operators can do this.",
+      "REPORT_NOT_FOUND": "We can't find this report. Refresh the list.",
+      "REPORT_STALE": "Another operator changed this report. Refresh to see the latest status.",
+      "INVALID_TRANSITION": "This report can't move to that status from where it is now."
     }
   },
   "localeSwitcher": {
@@ -848,7 +851,8 @@
         "ok": "Done"
       },
       "actions": {
-        "session_mfa_verified": "Signed in with two-step verification"
+        "session_mfa_verified": "Signed in with two-step verification",
+        "report_set_status": "Changed a report's status"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -872,6 +876,76 @@
       "rateLimited": "Too many attempts. Wait 5 minutes and try again.",
       "loadError": "We couldn't start two-step verification. Try again in a moment.",
       "retry": "Try again"
+    },
+    "nav": {
+      "label": "Operator menu",
+      "home": "Activity",
+      "reports": "Reports"
+    },
+    "reports": {
+      "title": "Reports",
+      "description": "Open reports are listed oldest first. Every status change is recorded.",
+      "views": {
+        "label": "Filter by status",
+        "open": "Open",
+        "new": "New",
+        "reviewing": "Reviewing",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed",
+        "all": "All"
+      },
+      "viewCount": "{label} ({count})",
+      "status": {
+        "new": "New",
+        "reviewing": "Reviewing",
+        "resolved": "Resolved",
+        "dismissed": "Dismissed"
+      },
+      "userFilter": "Showing reports involving {name}",
+      "clearUser": "Show everyone",
+      "caption": "{count, plural, =0 {No reports} one {# report} other {# reports}}, Seoul time",
+      "captionLimited": "First {count} reports, Seoul time. Narrow the filter to see more.",
+      "columns": {
+        "received": "Received",
+        "reason": "Reason",
+        "target": "Reported person",
+        "reporter": "Reported by",
+        "table": "Table",
+        "status": "Status"
+      },
+      "open": "Open report",
+      "noTarget": "No person",
+      "noTable": "No table",
+      "unknownPerson": "Unknown",
+      "empty": "No reports here.",
+      "error": "We couldn't load reports.",
+      "back": "Back to reports",
+      "notFound": "We can't find this report.",
+      "detailTitle": "Report from {time}",
+      "fields": {
+        "reason": "Reason",
+        "detail": "What the reporter wrote",
+        "noDetail": "Nothing written",
+        "target": "Reported person",
+        "reporter": "Reported by",
+        "table": "Table",
+        "status": "Status",
+        "handled": "Last handled",
+        "otherReports": "Other reports about this person"
+      },
+      "handledBy": "{name}, {time}",
+      "notHandled": "Not handled yet",
+      "otherReportsCount": "{count, plural, =0 {None} one {# more report} other {# more reports}}",
+      "form": {
+        "title": "Change status",
+        "statusLabel": "New status",
+        "noteLabel": "Operator note",
+        "noteHint": "Only operators see this. Don't copy personal details from the report.",
+        "noteCount": "{count} of {max} characters",
+        "submit": "Save",
+        "saved": "Saved. The report is now {status}."
+      },
+      "personFilterHint": "Show related reports"
     }
   }
 }

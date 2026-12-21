@@ -4,11 +4,13 @@ import { getTranslations } from "next-intl/server";
 import { EmptyState } from "@/components/ui/empty-state";
 import { AUDIT_PAGE_SIZE, type AuditRow } from "@/lib/admin/audit";
 import type { Messages } from "@/lib/i18n/messages";
+import { Link } from "@/lib/i18n/navigation";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 
 // 행동 코드 → 문구 키(점 대신 밑줄). 새 운영자 행동을 만들면 여기와 messages에 함께 더한다
 const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["actions"]>> = {
   "session.mfa_verified": "session_mfa_verified",
+  "report.set_status": "report_set_status",
 };
 
 /**
@@ -52,7 +54,7 @@ export async function AuditTable({ rows, locale }: { rows: AuditRow[] | null; lo
   return (
     <section className="flex flex-col gap-3">
       {heading}
-      <div className="overflow-x-auto rounded-card border border-border bg-surface" tabIndex={0} role="region" aria-labelledby={titleId}>
+      <div className="relative overflow-x-auto rounded-card border border-border bg-surface" tabIndex={0} role="region" aria-labelledby={titleId}>
         <table className="w-full min-w-3xl border-collapse text-left text-body-sm text-ink">
           <caption className="px-4 py-2 text-left text-body-sm text-muted-foreground">
             {t("caption", { count: Math.min(rows.length, AUDIT_PAGE_SIZE) })}
@@ -75,7 +77,13 @@ export async function AuditTable({ rows, locale }: { rows: AuditRow[] | null; lo
                 <td className="px-4 py-2">{row.operatorName ?? t("unknownOperator")}</td>
                 <td className="px-4 py-2">{actionLabel(row.action)}</td>
                 <td className="px-4 py-2 break-all text-muted-foreground">
-                  {row.targetType ? `${row.targetType} ${row.targetId ?? ""}`.trim() : null}
+                  {row.targetType === "report" && row.targetId ? (
+                    <Link href={`/admin/reports/${row.targetId}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">
+                      {`${row.targetType} ${row.targetId}`}
+                    </Link>
+                  ) : row.targetType ? (
+                    `${row.targetType} ${row.targetId ?? ""}`.trim()
+                  ) : null}
                 </td>
                 <td className="px-4 py-2">{row.result === "ok" ? t("result.ok") : row.result}</td>
               </tr>

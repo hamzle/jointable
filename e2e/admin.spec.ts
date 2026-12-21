@@ -104,7 +104,8 @@ test("a new operator session asks for the code again before /admin (ko)", async 
   await page.getByLabel(ko("admin.mfa.codeLabel")).fill(totp(secret));
   await page.getByRole("button", { name: ko("admin.mfa.submitVerify") }).click();
   await expect(page).toHaveURL(/\/admin$/);
-  await expect(page.getByTestId("audit-row").first()).toContainText(ko("admin.audit.actions.session_mfa_verified"));
+  // 감사 기록은 전역이라 병렬 테스트(신고 처리)의 행이 맨 위에 올 수 있다. 이 동작의 행이 보이는지만 본다.
+  await expect(page.getByTestId("audit-row").filter({ hasText: ko("admin.audit.actions.session_mfa_verified") }).first()).toBeVisible();
   await expectAccessible(page, "admin home", "ko");
   const { count } = await adminClient()
     .from("admin_audit_log")

@@ -79,7 +79,10 @@
       "REQUEST_NOT_OPEN": "이미 처리된 요청이에요. 목록을 새로고침하세요.",
       "INVALID_METHOD": "지원하지 않는 인증 방식이에요.",
       "LINK_NOT_FOUND": "연결이 해제된 계정이에요. 새로고침한 뒤 다시 확인하세요.",
-      "NOT_OPERATOR": "운영자만 할 수 있어요."
+      "NOT_OPERATOR": "운영자만 할 수 있어요.",
+      "REPORT_NOT_FOUND": "신고를 찾을 수 없어요. 목록을 새로고침하세요.",
+      "REPORT_STALE": "다른 운영자가 이 신고를 바꿨어요. 새로고침해서 최신 상태를 확인하세요.",
+      "INVALID_TRANSITION": "지금 상태에서는 그 상태로 바꿀 수 없어요."
     }
   },
   "localeSwitcher": {
@@ -848,7 +851,8 @@
         "ok": "완료"
       },
       "actions": {
-        "session_mfa_verified": "2단계 인증으로 로그인"
+        "session_mfa_verified": "2단계 인증으로 로그인",
+        "report_set_status": "신고 상태 변경"
       },
       "empty": "아직 운영 기록이 없어요.",
       "error": "운영 기록을 불러오지 못했어요.",
@@ -872,6 +876,76 @@
       "rateLimited": "시도가 너무 많아요. 5분 뒤에 다시 시도하세요.",
       "loadError": "2단계 인증을 시작하지 못했어요. 잠시 후 다시 시도하세요.",
       "retry": "다시 시도"
+    },
+    "nav": {
+      "label": "운영자 메뉴",
+      "home": "운영 기록",
+      "reports": "신고"
+    },
+    "reports": {
+      "title": "신고",
+      "description": "처리할 신고는 오래된 순서로 보여요. 상태를 바꾸면 모두 기록돼요.",
+      "views": {
+        "label": "상태별 보기",
+        "open": "처리할 신고",
+        "new": "새 신고",
+        "reviewing": "검토 중",
+        "resolved": "처리 완료",
+        "dismissed": "기각",
+        "all": "전체"
+      },
+      "viewCount": "{label} ({count})",
+      "status": {
+        "new": "새 신고",
+        "reviewing": "검토 중",
+        "resolved": "처리 완료",
+        "dismissed": "기각"
+      },
+      "userFilter": "{name} 관련 신고만 보는 중",
+      "clearUser": "모두 보기",
+      "caption": "{count, plural, =0 {신고 없음} other {신고 #건}}, 서울 시간",
+      "captionLimited": "앞의 {count}건, 서울 시간. 더 보려면 필터를 좁히세요.",
+      "columns": {
+        "received": "접수",
+        "reason": "사유",
+        "target": "신고 대상",
+        "reporter": "신고자",
+        "table": "모임",
+        "status": "상태"
+      },
+      "open": "신고 열기",
+      "noTarget": "대상 없음",
+      "noTable": "모임 없음",
+      "unknownPerson": "알 수 없음",
+      "empty": "해당하는 신고가 없어요.",
+      "error": "신고를 불러오지 못했어요.",
+      "back": "신고 목록으로",
+      "notFound": "신고를 찾을 수 없어요.",
+      "detailTitle": "{time}에 접수된 신고",
+      "fields": {
+        "reason": "사유",
+        "detail": "신고자가 쓴 내용",
+        "noDetail": "작성한 내용 없음",
+        "target": "신고 대상",
+        "reporter": "신고자",
+        "table": "모임",
+        "status": "상태",
+        "handled": "마지막 처리",
+        "otherReports": "같은 사람에 대한 다른 신고"
+      },
+      "handledBy": "{name}, {time}",
+      "notHandled": "아직 처리하지 않음",
+      "otherReportsCount": "{count, plural, =0 {없음} other {#건 더}}",
+      "form": {
+        "title": "상태 바꾸기",
+        "statusLabel": "바꿀 상태",
+        "noteLabel": "운영자 메모",
+        "noteHint": "운영자만 볼 수 있어요. 신고 내용의 개인정보를 옮겨 적지 마세요.",
+        "noteCount": "{count}/{max}자",
+        "submit": "저장",
+        "saved": "저장했어요. 이제 {status} 상태예요."
+      },
+      "personFilterHint": "관련 신고 보기"
     }
   }
 }

@@ -54,3 +54,11 @@ UPDATE operators SET revoked_at = NOW() WHERE user_id = '<사용자 id>';
 
 - 화면의 코드 검증은 서버가 사용자별 5분 5회로 제한한다(`RATE_LIMITS.adminMfa`). 넘으면 "5분 뒤에 다시 시도" 문구가 나온다.
 - 한계: 운영자 비밀번호(또는 이메일 OTP)로 이미 로그인한 공격자는 자기 토큰으로 Supabase Auth API를 직접 불러 이 제한을 건너뛸 수 있다. 로컬 Supabase Auth는 MFA 검증 횟수를 따로 제한하지 않았다. 배포 전에 원격 프로젝트의 Auth rate limit 설정을 확인하고, 요금제가 허용하면 Supabase Auth Hook(MFA verification attempt)으로 실패 횟수를 막는 것을 검토한다.
+
+## 8. 신고 처리 (JT-802)
+
+- 화면: `/admin/reports`. 기본 보기는 "처리할 신고"(new + reviewing, 오래된 순, 최대 100건). 사람 이름을 누르면 그 사용자가 신고했거나 신고당한 건만 본다.
+- 상태: `new → reviewing → resolved | dismissed`. 단계를 건너뛸 수 있고, 종결한 건도 `reviewing`으로 되돌릴 수 있다. 같은 상태로는 바꿀 수 없다.
+- 다른 운영자가 먼저 바꿨으면 "이미 다른 상태" 안내가 나온다. 새로 고침한 뒤 다시 판단한다.
+- 처리 메모(500자 이내)는 운영자만 본다. 신고자에게는 처리 결과가 통지되지 않는다(정지·모임 취소 등 후속 조치는 JT-803·JT-804).
+- 모든 변경은 감사 기록에 `report.set_status`(이전·이후 상태, 메모 유무)로 남는다. 메모 본문은 감사 기록에 남지 않는다.

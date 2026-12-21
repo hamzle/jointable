@@ -161,7 +161,8 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT slot_maintenance()$$, 'slot_maintenance()'),
   ($$SELECT is_trust_verified(auth.uid())$$, 'is_trust_verified(uuid)'),
   ($$SELECT * FROM cron_health()$$, 'cron_health()'),
-  ($$SELECT log_admin_action(auth.uid(), 'session.mfa_verified', 'ok')$$, 'log_admin_action(uuid, text, text, text, text, jsonb)');
+  ($$SELECT log_admin_action(auth.uid(), 'session.mfa_verified', 'ok')$$, 'log_admin_action(uuid, text, text, text, text, jsonb)'),
+  ($$SELECT admin_set_report_status(gen_random_uuid(), auth.uid(), 'new', 'reviewing')$$, 'admin_set_report_status(uuid, uuid, text, text, text)');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;

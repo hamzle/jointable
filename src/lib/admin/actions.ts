@@ -1,9 +1,21 @@
 "use server";
 // 운영자 Server Action(JT-801). 운영자 화면의 행동은 runOperatorAction(guard.ts)을 거쳐 권한 확인과 감사 기록을 한다.
 // 2단계 인증은 aal2 전이라 runOperatorAction을 쓸 수 없어 mfa.ts가 같은 확인(운영자, 시도 제한, 감사 기록)을 직접 한다.
+import type { OperatorActionResult } from "./guard";
 import { verifyMfa, type MfaVerifyResult } from "./mfa";
+import { setReportStatus, type ReportStatus } from "./reports";
 
 /** 인증 앱 코드를 검증한다. 성공하면 세션 쿠키가 aal2로 바뀌고 감사 로그(session.mfa_verified)가 남는다 */
 export async function verifyMfaAction(input: { factorId: string; code: string }): Promise<MfaVerifyResult> {
   return verifyMfa(input);
+}
+
+/** 신고 상태 변경(JT-802). 권한 확인·감사 기록은 runOperatorAction이 한다 */
+export async function setReportStatusAction(input: {
+  reportId: string;
+  expected: ReportStatus;
+  status: Exclude<ReportStatus, "new">;
+  note: string;
+}): Promise<OperatorActionResult<{ status: ReportStatus }>> {
+  return setReportStatus(input);
 }

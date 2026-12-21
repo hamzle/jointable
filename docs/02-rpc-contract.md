@@ -465,6 +465,25 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 - 페이지와 Server Action은 `src/lib/admin/guard.ts`로 다시 확인한다. Server Action은 어느 주소로도 호출할 수 있어(Next-Action 헤더) proxy만 믿지 않는다. 운영자 Action은 모두 `runOperatorAction(entry, run)`을 거친다: 권한이 없으면 실행하지 않고 `{ ok: false, code: 'FORBIDDEN' }`(서버 로그 `admin/action forbidden`), 실행하면 결과(`ok` 또는 오류 코드, 예외는 `SYSTEM`)와 함께 `log_admin_action`으로 기록한다. 기록이 실패하면 결과는 그대로 돌려주고 서버 로그 `admin/audit write failed`(error)를 남긴다.
 - 2단계 인증 화면(`/admin/mfa`): 인증 앱 등록(QR·설정 키)은 브라우저가 Supabase Auth MFA API로 하고, 코드 검증은 Server Action `verifyMfaAction`(`src/lib/admin/mfa.ts`)이 한다: 운영자 확인 → `hit_rate_limit`(`admin:mfa:<user_id>`, 5분 5회, `RATE_LIMITS.adminMfa`) → `challengeAndVerify`(세션 쿠키가 aal2로 바뀜) → `session.mfa_verified` 기록. 결과 코드 `INVALID_CODE` `RATE_LIMITED` `FORBIDDEN` `SYSTEM`. 로컬 Supabase Auth는 MFA 검증 횟수를 제한하지 않았다(오답 40회 모두 422). 로그인한 운영자 본인의 토큰으로 Auth API를 직접 부르는 경로는 이 제한 밖이다(`docs/09-operators.md` 7절).
 
+### 3.11 신고 처리 (JT-802)
+
+마이그레이션 `20261223000000_report_handling.sql`.
+
+- `reports`에 처리 칸 `handled_by`(마지막으로 바꾼 운영자) `handled_at` `resolution_note`(1~500자, 운영자 메모)를 더했다. 신고자는 본인 신고를 읽을 수 있으므로 `authenticated`의 SELECT를 칸 단위(`id` `reporter_id` `target_user_id` `slot_id` `reason` `detail` `status` `created_at`)로 좁혀 처리 칸을 뺐다. 신고자에게 처리 결과를 알리지 않는다.
+- `admin_set_report_status(p_report_id, p_operator, p_expected, p_status, p_note?)` (service role만):
+
+| 순서 | 검사 | 실패 코드 |
+|---|---|---|
+| 1 | `p_operator`가 활성 운영자(`operators`, 회수 안 됨) | `NOT_OPERATOR` |
+| 2 | `p_expected`는 네 상태 중 하나, `p_status`는 `reviewing` `resolved` `dismissed`, 메모(앞뒤 공백 제거) 500자 이하 | `INVALID_INPUT` |
+| 3 | 신고가 있다(행 잠금) | `REPORT_NOT_FOUND` |
+| 4 | 현재 상태 = `p_expected`(다른 운영자가 먼저 바꿨으면 덮어쓰지 않는다. 현재 상태를 `status`로 돌려준다) | `REPORT_STALE` |
+| 5 | 전이 허용: `new` → `reviewing`·`resolved`·`dismissed`, `reviewing` → `resolved`·`dismissed`, `resolved`·`dismissed` → `reviewing`(다시 열기) | `INVALID_TRANSITION` |
+
+성공하면 상태·`handled_by`·`handled_at`을 바꾸고 `{ ok: true, status }`. 메모는 `p_note`가 NULL이면 그대로, 공백뿐이면 지우고, 아니면 바꾼다.
+
+**앱 계층:** `/admin/reports`(큐: `?status=open|new|reviewing|resolved|dismissed|all&user=<uuid>`, 처리할 것은 오래된 순, 최대 100건, 상태별 건수) → `/admin/reports/[id]`(상세와 상태 바꾸기). 사람을 누르면 그 사람이 신고자나 대상인 신고만 거른다. Server Action `setReportStatusAction` → `runOperatorAction`(감사 `report.set_status`, 대상 `report`, detail `{ from, to, has_note }`, 메모 내용은 넣지 않는다). `src/lib/admin/reports.ts`.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -516,7 +535,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
-| `NOT_OPERATOR` | `log_admin_action` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -537,10 +557,11 @@ export type RpcErrorCode =
   | 'NON_PARTNER_NOT_ALLOWED' | 'REQUEST_TOO_SOON' | 'TOO_MANY_REQUESTS' | 'INVALID_INPUT'
   | 'REQUEST_NOT_FOUND' | 'REQUEST_NOT_CANCELLABLE' | 'REQUEST_NOT_OPEN'
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
-  | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR';
+  | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
+  | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION';
 ```
 
-운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
+운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
 
 ## 5. 응답 형태 요약 (TypeScript)
 
@@ -619,7 +640,8 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
-| 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
+| 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다. 신고자는 본인 신고의 처리 칸(`handled_by` `handled_at` `resolution_note`)을 읽을 수 없다(칸 단위 SELECT, JT-802) |
+| 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
 | 운영 기록 (JT-801) | `admin_audit_log` 최근 50건 + 운영자 `users.display_name` | 운영자 화면(`/admin`)에서만, 가드를 통과한 뒤 service role로 읽는다(`src/lib/admin/audit.ts`). 클라이언트는 읽을 수 없다 |
