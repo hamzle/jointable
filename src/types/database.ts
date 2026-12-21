@@ -714,11 +714,17 @@ isOneToOne: false
             "admin_cancel_slot":
 { Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
                            },
+"admin_rotate_hotel_code":
+{ Args: { "p_hotel_id": string,"p_operator": string }; Returns: Json
+                           },
 "admin_rotate_venue_qr":
 { Args: { "p_operator": string,"p_venue_id": string }; Returns: Json
                            },
 "admin_save_benefit":
 { Args: { "p_active": boolean,"p_benefit_id"?: string,"p_min_checked_in": number,"p_operator": string,"p_text": Json,"p_valid_from"?: string,"p_valid_to"?: string,"p_venue_id": string }; Returns: Json
+                           },
+"admin_save_hotel":
+{ Args: { "p_active": boolean,"p_address": string,"p_area_code": string,"p_hotel_id"?: string,"p_latitude": number,"p_longitude": number,"p_name": string,"p_operator": string }; Returns: Json
                            },
 "admin_save_venue":
 { Args: { "p_active": boolean,"p_address": string,"p_area_code": string,"p_latitude": number,"p_longitude": number,"p_max_concurrent_slots": number,"p_name_en": string,"p_name_ko": string,"p_official_url": string,"p_operator": string,"p_venue_id"?: string,"p_venue_type": string }; Returns: Json
@@ -804,6 +810,9 @@ isOneToOne: false
                            },
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json
+                           },
+"new_hotel_code":
+{ Args: Record<PropertyKey, never>; Returns: string
                            },
 "normalize_display_name":
 { Args: { "p_name": string }; Returns: string

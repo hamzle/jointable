@@ -2,6 +2,8 @@
 // 운영자 Server Action(JT-801). 운영자 화면의 행동은 runOperatorAction(guard.ts)을 거쳐 권한 확인과 감사 기록을 한다.
 // 2단계 인증은 aal2 전이라 runOperatorAction을 쓸 수 없어 mfa.ts가 같은 확인(운영자, 시도 제한, 감사 기록)을 직접 한다.
 import type { OperatorActionResult } from "./guard";
+import type { HotelInput } from "./hotel-fields";
+import { rotateHotelCode, saveHotel, type SaveHotelResult } from "./hotels";
 import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
@@ -69,4 +71,14 @@ export async function setStaffPinAction(input: { venueId: string; pin: string })
 /** 혜택 만들기·고치기(JT-807) */
 export async function saveBenefitAction(input: BenefitInput): Promise<OperatorActionResult<SaveBenefitResult>> {
   return saveBenefit(input);
+}
+
+/** 숙소 만들기·고치기(JT-809). 만들 때 로비 코드가 함께 생긴다 */
+export async function saveHotelAction(input: HotelInput): Promise<OperatorActionResult<SaveHotelResult>> {
+  return saveHotel(input);
+}
+
+/** 로비 코드 재발급(JT-809). 이전에 인쇄한 로비 QR은 더 이상 숙소로 연결되지 않는다 */
+export async function rotateHotelCodeAction(input: { hotelId: string }): Promise<OperatorActionResult<Record<string, never>>> {
+  return rotateHotelCode(input);
 }

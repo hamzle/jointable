@@ -88,7 +88,8 @@
       "ALREADY_SUSPENDED": "이미 정지된 사람이에요. 새로고침해서 최신 상태를 확인하세요.",
       "NOT_SUSPENDED": "정지되지 않은 사람이에요. 새로고침해서 최신 상태를 확인하세요.",
       "VENUE_NOT_FOUND": "이 제휴 장소를 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요.",
-      "BENEFIT_NOT_FOUND": "이 혜택을 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요."
+      "BENEFIT_NOT_FOUND": "이 혜택을 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요.",
+      "HOTEL_NOT_FOUND": "이 숙소를 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요."
     },
     "accountRestricted": {
       "title": "지금은 모임을 열 수 없어요",
@@ -872,7 +873,10 @@
         "venue_rotate_qr": "장소 QR 코드 재발급",
         "venue_set_pin": "직원 PIN 설정",
         "benefit_create": "혜택 추가",
-        "benefit_update": "혜택 수정"
+        "benefit_update": "혜택 수정",
+        "hotel_create": "숙소 추가",
+        "hotel_update": "숙소 수정",
+        "hotel_rotate_code": "숙소 로비 코드 재발급"
       },
       "empty": "아직 운영 기록이 없어요.",
       "error": "운영 기록을 불러오지 못했어요.",
@@ -903,7 +907,8 @@
       "reports": "신고",
       "users": "사용자",
       "tables": "모임",
-      "venues": "장소"
+      "venues": "장소",
+      "hotels": "숙소"
     },
     "reports": {
       "title": "신고",
@@ -1258,6 +1263,68 @@
         "back": "장소로 돌아가기",
         "heading": "모임 체크인",
         "body": "일행이 모이면 JoinTable 앱에서 이 코드를 스캔하세요."
+      }
+    },
+    "hotels": {
+      "title": "숙소",
+      "description": "로비 QR이 있는 숙소예요. QR을 찍은 손님은 숙소 근처 모임을 봐요.",
+      "add": "숙소 추가",
+      "listTitle": "전체 숙소",
+      "caption": "{count, plural, =0 {숙소 없음} other {숙소 #곳}}, 표시 중인 숙소 먼저",
+      "captionLimited": "처음 {count}곳, 표시 중인 숙소 먼저",
+      "columns": {
+        "name": "숙소",
+        "area": "지역",
+        "walkTimes": "도보 시간이 있는 장소",
+        "status": "상태"
+      },
+      "empty": "아직 숙소가 없어요.",
+      "listError": "숙소를 불러오지 못했어요.",
+      "error": "이 숙소를 불러오지 못했어요.",
+      "back": "숙소 목록으로",
+      "notFound": "이 숙소를 찾을 수 없어요.",
+      "newTitle": "숙소 추가",
+      "guests": "{count, plural, =0 {이 숙소를 현재 숙소로 둔 사람이 없어요} other {#명이 이 숙소를 현재 숙소로 두고 있어요}}",
+      "walkTimes": "{count, plural, =0 {도보 시간이 아직 없어 카드에는 지역만 보여요} other {장소 #곳까지 도보 시간이 있어요}}",
+      "form": {
+        "title": "숙소 정보",
+        "name": "이름",
+        "nameHint": "손님에게 그대로 보여요. 예: Near Hotel Mono, Hongdae",
+        "area": "지역",
+        "address": "주소",
+        "latitude": "위도",
+        "longitude": "경도",
+        "coordsHint": "십진수 도 단위예요. 예: 37.5563, 126.9236",
+        "active": "이 숙소 표시",
+        "activeHint": "숨기면 로비 QR을 찍어도 숙소 없이 피드가 열리고, 피드에도 숙소가 보이지 않아요.",
+        "invalid": "입력값을 확인하세요. 이름, 지역, 주소, 좌표는 꼭 필요해요.",
+        "submitCreate": "숙소 추가",
+        "submitUpdate": "변경 저장",
+        "created": "숙소를 추가했어요. 이어서 로비 QR을 인쇄하세요.",
+        "saved": "변경 사항을 저장했어요.",
+        "hiddenWithGuests": "{count, plural, other {#명이 이 숙소를 저장해 두었고, 이제 숙소 없이 모임을 봐요.}}"
+      },
+      "qr": {
+        "title": "로비 QR 코드",
+        "description": "손님이 로비에서 찍으면 숙소 근처 모임이 있는 JoinTable이 열려요. 열쇠가 아니라 공개 링크예요.",
+        "previewLabel": "{name} 로비 QR 코드",
+        "url": "코드에 담긴 링크",
+        "download": "이미지 내려받기(SVG)",
+        "print": "인쇄 화면 열기",
+        "inactive": "이 숙소는 숨겨져 있어요. 다시 표시할 때까지 코드를 찍으면 숙소 없이 피드가 열려요.",
+        "unconfigured": "서버에 APP_URL이 없어 로비 링크를 만들 수 없어요. 공개 앱 주소로 설정한 뒤 새로고침하세요.",
+        "rotateTitle": "로비 코드 재발급",
+        "rotateWarning": "코드가 엉뚱한 곳에 쓰일 때만 재발급하세요. 이전에 인쇄한 로비 QR은 바로 이 숙소로 연결되지 않으니 새 QR을 먼저 인쇄해 붙이세요. 이미 찍은 손님의 숙소는 그대로예요.",
+        "rotateConfirm": "이전에 인쇄한 코드가 더 이상 쓰이지 않는다는 것을 확인했어요.",
+        "rotateSubmit": "코드 재발급",
+        "rotated": "로비 코드를 재발급했어요. 새 코드를 인쇄하세요."
+      },
+      "print": {
+        "title": "로비 QR 코드 인쇄",
+        "hint": "브라우저의 인쇄 창을 쓰세요. PDF가 필요하면 'PDF로 저장'을 고르세요.",
+        "back": "숙소로 돌아가기",
+        "heading": "숙소 근처 모임에 합류해 보세요",
+        "body": "QR을 찍으면 근처 장소에서 열리는 소그룹 모임을 보고 합류할 수 있어요."
       }
     }
   }

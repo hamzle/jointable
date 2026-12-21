@@ -171,7 +171,11 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT admin_set_staff_pin(gen_random_uuid(), auth.uid(), 'x')$$, 'admin_set_staff_pin(uuid, uuid, text)'),
   ($$SELECT admin_save_benefit(gen_random_uuid(), auth.uid(), '{}', 4, true)$$,
      'admin_save_benefit(uuid, uuid, jsonb, integer, boolean, timestamptz, timestamptz, uuid)'),
-  ($$SELECT benefit_text_valid('{}')$$, 'benefit_text_valid(jsonb)');
+  ($$SELECT benefit_text_valid('{}')$$, 'benefit_text_valid(jsonb)'),
+  ($$SELECT admin_save_hotel(auth.uid(), 'x', 'hongdae', 'x', 37.5, 126.9, true)$$,
+     'admin_save_hotel(uuid, text, text, text, double precision, double precision, boolean, uuid)'),
+  ($$SELECT admin_rotate_hotel_code(gen_random_uuid(), auth.uid())$$, 'admin_rotate_hotel_code(uuid, uuid)'),
+  ($$SELECT new_hotel_code()$$, 'new_hotel_code()');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
@@ -179,7 +183,7 @@ SELECT tests.act_as('anon');
 SELECT throws_ok(stmt, '42501', NULL, 'anon: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
 SELECT tests.act_as('postgres');
 SELECT ok(has_function_privilege('service_role', sig, 'EXECUTE'), 'service_role: ' || split_part(sig, '(', 1) || ' 실행 권한')
-  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)', 'benefit_text_valid(jsonb)');
+  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)', 'benefit_text_valid(jsonb)', 'new_hotel_code()');
 
 -- ---------------------------------------------------------------------
 -- 5. 다른 사용자의 데이터는 보이지 않는다 (A가 B의 행을 조회)

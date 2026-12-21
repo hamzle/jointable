@@ -7,6 +7,7 @@ import {
   benefitSaveOk,
   checkedInOk,
   emptyOk,
+  hotelSaveOk,
   rateLimitOk,
   reportStatusOk,
   slotCancelOk,
@@ -55,3 +56,9 @@ export const adminSetStaffPin = (admin: Db, args: RpcArgs<"admin_set_staff_pin">
 
 export const adminSaveBenefit = (admin: Db, args: RpcArgs<"admin_save_benefit">) =>
   callRpc(admin, "admin_save_benefit", args, benefitSaveOk);
+
+export const adminSaveHotel = (admin: Db, args: RpcArgs<"admin_save_hotel">) =>
+  callRpc(admin, "admin_save_hotel", args, hotelSaveOk);
+
+export const adminRotateHotelCode = (admin: Db, args: RpcArgs<"admin_rotate_hotel_code">) =>
+  callRpc(admin, "admin_rotate_hotel_code", args, emptyOk);

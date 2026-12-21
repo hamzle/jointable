@@ -45,5 +45,7 @@ export default defineConfig({
     url: `http://localhost:${PORT}/dev/ui`,
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
+    // 로비 QR 주소의 기준(JT-809). 따로 주지 않으면 이 개발 서버 주소
+    env: { APP_URL: process.env.APP_URL ?? `http://localhost:${PORT}` },
   },
 });

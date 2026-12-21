@@ -88,7 +88,8 @@
       "ALREADY_SUSPENDED": "This person is already suspended. Refresh to see the latest.",
       "NOT_SUSPENDED": "This person isn't suspended. Refresh to see the latest.",
       "VENUE_NOT_FOUND": "We can't find this partner place. Refresh to see the latest.",
-      "BENEFIT_NOT_FOUND": "We can't find this perk. Refresh to see the latest."
+      "BENEFIT_NOT_FOUND": "We can't find this perk. Refresh to see the latest.",
+      "HOTEL_NOT_FOUND": "We can't find this hotel. Refresh to see the latest."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -872,7 +873,10 @@
         "venue_rotate_qr": "Reissued a place's QR code",
         "venue_set_pin": "Set a staff PIN",
         "benefit_create": "Added a perk",
-        "benefit_update": "Edited a perk"
+        "benefit_update": "Edited a perk",
+        "hotel_create": "Added a hotel",
+        "hotel_update": "Edited a hotel",
+        "hotel_rotate_code": "Reissued a hotel's lobby code"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -903,7 +907,8 @@
       "reports": "Reports",
       "users": "Users",
       "tables": "Tables",
-      "venues": "Places"
+      "venues": "Places",
+      "hotels": "Hotels"
     },
     "reports": {
       "title": "Reports",
@@ -1258,6 +1263,68 @@
         "back": "Back to the place",
         "heading": "Check in to your table",
         "body": "Scan this code in the JoinTable app when your group arrives."
+      }
+    },
+    "hotels": {
+      "title": "Hotels",
+      "description": "Hotels with a lobby QR code. Guests who scan it see tables near their hotel.",
+      "add": "Add a hotel",
+      "listTitle": "All hotels",
+      "caption": "{count, plural, =0 {No hotels} one {# hotel} other {# hotels}}, active first",
+      "captionLimited": "First {count} hotels, active first.",
+      "columns": {
+        "name": "Hotel",
+        "area": "Area",
+        "walkTimes": "Places with walk times",
+        "status": "Status"
+      },
+      "empty": "No hotels yet.",
+      "listError": "We couldn't load hotels.",
+      "error": "We couldn't load this hotel.",
+      "back": "Back to hotels",
+      "notFound": "We can't find this hotel.",
+      "newTitle": "Add a hotel",
+      "guests": "{count, plural, =0 {No one has this as their hotel} one {# person has this as their hotel} other {# people have this as their hotel}}",
+      "walkTimes": "{count, plural, =0 {No walk times yet, so cards show the area only} one {Walk times to # place} other {Walk times to # places}}",
+      "form": {
+        "title": "Hotel details",
+        "name": "Name",
+        "nameHint": "Shown to guests as it is, for example in Near Hotel Mono, Hongdae.",
+        "area": "Area",
+        "address": "Address",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "coordsHint": "Decimal degrees, for example 37.5563 and 126.9236.",
+        "active": "Show this hotel",
+        "activeHint": "When hidden, its lobby QR code opens the feed without the hotel, and the feed stops showing it.",
+        "invalid": "Check the fields. The name, area, address and coordinates are required.",
+        "submitCreate": "Add hotel",
+        "submitUpdate": "Save changes",
+        "created": "Hotel added. Print its lobby QR code next.",
+        "saved": "Changes saved.",
+        "hiddenWithGuests": "{count, plural, one {# person still has it saved and now sees tables without it.} other {# people still have it saved and now see tables without it.}}"
+      },
+      "qr": {
+        "title": "Lobby QR code",
+        "description": "Guests scan this in the lobby to open JoinTable with tables near the hotel. It's a public link, not a key.",
+        "previewLabel": "Lobby QR code for {name}",
+        "url": "Link in the code",
+        "download": "Download image (SVG)",
+        "print": "Open print page",
+        "inactive": "This hotel is hidden. The code opens the feed without the hotel until you show it again.",
+        "unconfigured": "The lobby link can't be made because APP_URL isn't set on the server. Set it to the public app address and reload.",
+        "rotateTitle": "Reissue the lobby code",
+        "rotateWarning": "Reissue only if the code is used somewhere it shouldn't be. Every lobby QR printed before stops opening this hotel right away, so print and place the new one first. Guests who already scanned keep the hotel.",
+        "rotateConfirm": "I understand the old printed codes will stop working.",
+        "rotateSubmit": "Reissue code",
+        "rotated": "Lobby code reissued. Print the new one."
+      },
+      "print": {
+        "title": "Print the lobby QR code",
+        "hint": "Use your browser's print dialog. To get a PDF, choose Save as PDF.",
+        "back": "Back to the hotel",
+        "heading": "Join a table near your hotel",
+        "body": "Scan to see small groups meeting at places nearby and join one."
       }
     }
   }

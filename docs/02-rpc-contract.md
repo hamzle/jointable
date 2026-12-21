@@ -542,6 +542,23 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **앱 계층:** `/admin/venues`(제휴 장소 목록: 이름, 지역, 종류, 동시 모임, 제공 중인 혜택 수, PIN 설정 여부, 표시 상태. 최대 200곳) → `/admin/venues/new` → `/admin/venues/[id]`(정보 수정, 혜택 목록·추가(발급·사용 수), QR 미리 보기·내려받기·인쇄·재발급(확인 칸 필수), 직원 PIN). Server Action `saveVenueAction` `rotateVenueQrAction` `setStaffPinAction` `saveBenefitAction` → `runOperatorAction`. 감사: `venue.create`·`venue.update`(대상 `venue`, detail `{ active }`), `venue.rotate_qr`, `venue.set_pin`(PIN·해시 없음), `benefit.create`·`benefit.update`(대상 `venue`, detail `{ active, benefit_id }`). 이름·주소·문구는 감사 로그에 넣지 않는다. `src/lib/admin/venues.ts`, 입력 규칙은 `src/lib/admin/venue-fields.ts`. `venue_secrets`를 읽는 코드는 `src/lib/qr/venue-secret.ts` 하나뿐이다(PIN은 설정 여부만 읽는다).
 
+### 3.15 숙소 등록·로비 QR 관리 (JT-809)
+
+마이그레이션 `20261227000000_hotel_admin.sql`. 삭제는 없고 숙소는 `active = false`로 숨긴다. 두 함수 모두 service role만 실행하며, 1번 검사는 `p_operator`가 활성 운영자인지(`NOT_OPERATOR`)다. 기록은 감사 로그(`admin_audit_log`)에 남긴다.
+
+| RPC | 검사(2번부터) | 성공 |
+|---|---|---|
+| `admin_save_hotel(p_operator, p_name, p_area_code, p_address, p_latitude, p_longitude, p_active, p_hotel_id?)` | `INVALID_INPUT`(이름 1~100자, 주소 1~200자, 있는 지역, 위도·경도 범위, 표시 여부 필수. 앞뒤 공백 제거) → `HOTEL_NOT_FOUND`(고칠 때 없는 숙소) | `{ ok, hotel_id, created, guests }`. 만들 때 로비 코드(`qr_code`)를 DB가 만든다. 운영자는 코드를 입력하거나 고칠 수 없다. `guests`는 이 숙소를 `users.current_hotel_id`로 둔 사용자 수(숨겨도 값은 그대로 둔다) |
+| `admin_rotate_hotel_code(p_hotel_id, p_operator)` | `INVALID_INPUT` → `HOTEL_NOT_FOUND` | `{ ok }`. 새 코드로 바꾼다. 이전에 인쇄한 로비 QR은 바로 "잘못된 코드"(숙소 없는 피드, 04 S0)가 된다. 이미 들어온 사용자의 `current_hotel_id`와 컨텍스트 쿠키(숙소 id)는 그대로다 |
+
+**로비 코드:** `'h-' || base64url(12바이트 무작위)`(18자, 내부 함수 `new_hotel_code()`, 클라이언트 실행 불가). 앱의 `hotelCodeSchema`(`^[A-Za-z0-9_-]{1,64}$`)에 맞는다. 공개 값이라 비밀이 아니지만 추측해서 다른 숙소 컨텍스트를 만들 수 없도록 무작위로 둔다. 시드의 읽기 쉬운 코드(`h-mono-hongdae` 등)는 로컬 개발용이다.
+
+**숨김:** `hotels`의 RLS `read_all`이 `active`만 보여 주므로 숨긴 숙소의 로비 코드는 진입에서 찾을 수 없고, 피드 머리(`cachedHotel`)도 숙소를 보이지 않는다. 저장에 성공하면 앱이 피드 숙소 캐시 태그 `master:hotels`를 바로 비운다(`updateTag`, 이름·지역·숨김이 몇 분 기다리지 않고 반영).
+
+**로비 QR:** 내용은 `<APP_URL>/?h=<qr_code>`. 인쇄물은 배포 주소를 가리켜야 하므로 요청 주소가 아니라 서버 환경변수 `APP_URL`(이메일 링크와 같은 값)을 쓴다. 없거나 http(s)가 아니면 화면에 설정 안내를 보이고 내려받기는 503. 모듈 행렬은 서버가 만든다(`qrMatrix`, 테이블 QR과 같은 `src/lib/qr/print.ts`). 내려받기 `GET /api/admin/hotels/<id>/qr`(운영자·2단계 인증을 다시 확인, 아니면 401/403, `private, no-store`, SVG 첨부 파일). PDF는 인쇄 화면(`/admin/hotels/<id>/qr`)에서 브라우저의 'PDF로 저장'. 인쇄 카드 문구는 영어와 한국어를 함께 싣는다.
+
+**앱 계층:** `/admin/hotels`(숙소 목록: 이름, 지역, 도보 시간이 있는 장소 수, 표시 상태. 최대 200곳) → `/admin/hotels/new` → `/admin/hotels/[id]`(정보 수정, 현재 숙소로 둔 사용자 수, 도보 시간 수, 로비 QR 미리 보기·링크·내려받기·인쇄·재발급(확인 칸 필수)). Server Action `saveHotelAction` `rotateHotelCodeAction` → `runOperatorAction`. 감사: `hotel.create`·`hotel.update`(대상 `hotel`, detail `{ active }`), `hotel.rotate_code`. 이름·주소는 감사 로그에 넣지 않는다. `src/lib/admin/hotels.ts`, 입력 규칙은 `src/lib/admin/hotel-fields.ts`. 도보 시간 입력은 JT-808(D-7)이다.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -588,7 +605,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.11~3.14) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.11~3.15) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
@@ -596,7 +613,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
 | `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` | 제휴 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -620,10 +638,10 @@ export type RpcErrorCode =
   | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
   | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED'
-  | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND';
+  | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND';
 ```
 
-운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
+운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
 
 ## 5. 응답 형태 요약 (TypeScript)
 
@@ -706,6 +724,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
 | 모임 관리 (JT-804) | `slots` + `activity_categories`(이름) + `venues`(이름) + `participants`(모든 상태) + 참가자·호스트 `users.display_name` + `slot_cancellations` + 그 모임의 `reports` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.13). 참가자는 표시 이름·역할·상태만 |
 | 제휴 장소 관리 (JT-807) | `venues`(제휴만) + `areas` + `venue_benefits`(전부) + `benefit_redemptions`(혜택별 발급·사용 수) + 끝나지 않은 `slots` 수 + `venue_secrets`(PIN 설정 여부만, QR 키는 서명에만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.14). 비밀 값은 화면으로 보내지 않는다 |
+| 숙소 관리 (JT-809) | `hotels`(숨긴 숙소 포함) + `areas` + `venue_walk_times`(숙소별 개수) + `users`(`current_hotel_id`별 개수만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.15). 로비 코드는 공개 값이라 화면에 보인다 |
 | 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
 | 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
