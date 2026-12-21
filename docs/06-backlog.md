@@ -11,7 +11,7 @@
 | 필드 | 뜻 |
 |---|---|
 | ID | `JT-<에픽><번호>`. 커밋·PR 제목에 붙인다(예: `feat: JT-203 SlotCard`) |
-| 상태 | **Ready**(바로 착수 가능) / **Blocked**(6절의 결정이 먼저 필요) / **Later**(MVP 이후) |
+| 상태 | **Ready**(바로 착수 가능) / **Blocked**(13절의 결정이 먼저 필요) / **Done**(구현 완료, 커밋 제목에 ID) / **Later**(MVP 이후, 12절) |
 | 선행 | 먼저 끝나야 하는 항목 |
 | 참조 | 구현 전에 읽을 문서의 절 |
 | 범위 | 이 항목에서 만드는 것 |
@@ -31,16 +31,29 @@
 
 ## 1. 마일스톤
 
-| 마일스톤 | 목표 | 에픽 | 완료 신호 |
-|---|---|---|---|
-| M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 |
-| M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E |
-| M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 |
-| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E |
-| M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E |
-| M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E |
-| M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) |
-| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 |
+| 마일스톤 | 목표 | 에픽 | 완료 신호 | 상태 (2026-12-21) |
+|---|---|---|---|---|
+| M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장만 03 수령 대기 |
+| M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
+| M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
+| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처(JT-502~504 Blocked) |
+| M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 체크인·혜택 발급 완료(`m4-meet`). **혜택 사용은 JT-407(D-14)** |
+| M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
+| M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트) |
+| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). **운영자 화면 JT-801~808(D-3)**, 9.4 체크리스트 남음 |
+
+**남은 작업 (2026-12-21):** Ready 항목은 없다. 남은 항목은 모두 13절 결정을 기다린다.
+
+| 결정 | 풀리는 항목 |
+|---|---|
+| D-3 운영자 역할 방식 | JT-801~804, 807 (805는 D-13, 806은 D-12, 808은 D-7도 필요) |
+| D-14 직원 확인 방식 | JT-407 → M4 시나리오에 혜택 사용 단계 추가 |
+| D-12 수동 인증 요청 저장 방식 | JT-502, JT-806 |
+| D-6 SNS OAuth 지원 플랫폼 | JT-503 |
+| D-5 본인 인증 사업자 | JT-504 |
+| `03-permissions.md` 수령(I-1) | JT-007 확장 |
+
+정책만 정하면 되는 것(구현은 현재 동작 그대로): D-1 정원, D-2 비로그인 노출 범위, D-8 Women Only 정책, D-9 나가기·교체·호스트 이탈 한계(G7·G8·G12·G21), D-11 법무 문구.
 
 권장 순서: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7. 같은 마일스톤 안에서는 ID 순서를 따른다.
 
@@ -49,16 +62,16 @@
 ## 2. E0 기반
 
 ### JT-001 프로젝트 스캐폴딩
-- **상태** Ready · **선행** 없음 · **참조** CLAUDE.md 2~4절
+- **상태** Done · **선행** 없음 · **참조** CLAUDE.md 2~4절
 - **범위** Next.js(App Router, 착수 시점 최신 안정 메이저), TypeScript `strict`, pnpm, Tailwind, shadcn/ui 초기화, ESLint, Vitest. `package.json` 스크립트: `dev` `build` `lint` `typecheck` `test` `test:e2e` `gen:types`. 폴더 구조는 CLAUDE.md 4절.
 - **인수 조건**
   - Given 새 클론, When `pnpm install && pnpm build`를 실행하면, Then 오류 없이 빌드된다.
   - Given 코드에 `any`를 쓰면, When `pnpm lint`를 실행하면, Then 실패한다.
   - Given 샘플 단위 테스트 1개, When `pnpm test`를 실행하면, Then 통과한다.
-- **확정 전 항목** pnpm, Vitest, Playwright는 CLAUDE.md에서 "기본 제안"이다. 착수 전에 확인받는다(6절 D-17).
+- **확정 전 항목** pnpm, Vitest, Playwright는 CLAUDE.md에서 "기본 제안"이다. 착수 전에 확인받는다(13절 D-17).
 
 ### JT-002 디자인 토큰 연결
-- **상태** Ready · **선행** JT-001 · **참조** 05 2~5절
+- **상태** Done · **선행** JT-001 · **참조** 05 2~5절
 - **범위** `:root` CSS 변수(색, 서체, radius, 그림자, 모션)를 전역 CSS에 정의하고 Tailwind 테마에 연결한다. Pretendard Variable 자체 호스팅(`next/font/local`, 서브셋, `swap`), ja·zh 로케일 폰트 스택. shadcn/ui 기본 색을 토큰으로 덮어쓴다. `prefers-reduced-motion` 전역 처리.
 - **인수 조건**
   - Given `src/` 아래 컴포넌트에 hex 색이나 임의 `rounded-[..]`, `shadow-[..]` 값이 있으면, When lint(또는 전용 검사 스크립트)를 실행하면, Then 실패한다. 토큰 정의 파일은 예외다.
@@ -67,7 +80,7 @@
 - **범위 밖** 개별 컴포넌트(JT-008).
 
 ### JT-003 다국어(next-intl)
-- **상태** Ready · **선행** JT-001 · **참조** CLAUDE.md 10절, 04 2절
+- **상태** Done · **선행** JT-001 · **참조** CLAUDE.md 10절, 04 2절
 - **범위** 기본 `en`, 지원 `ko` `ja` `zh`. 첫 방문은 브라우저 언어를 따르고 수동 변경을 쿠키에 저장한다. `<html lang>`을 현재 로케일로 설정. `messages/*.json` 키 구조(`common.*`, `errors.rpc.*`, `screens.<S>.*`, `slot.noun.<group>`).
 - **인수 조건**
   - Given `Accept-Language: ko`, When 첫 방문하면, Then UI가 한국어이고 `<html lang="ko">`다.
@@ -75,7 +88,7 @@
   - Given 언어를 수동으로 바꾸면, When 새로고침하면, Then 선택이 유지된다.
 
 ### JT-004 로컬 Supabase, 마이그레이션, 시드, 타입 생성
-- **상태** Ready · **선행** JT-001 · **참조** 01 1절, 02 6절, docx 부록 A
+- **상태** Done · **선행** JT-001 · **참조** 01 1절, 02 6절, docx 부록 A
 - **범위** `supabase/migrations/`에 v2.2 스키마를 첫 마이그레이션으로 넣는다. `seed.sql`: 지역 2곳(홍대·연남, 종로·을지로), 카테고리 전체(Phase 1은 `dining_meal`, `dining_drink`만 `enabled`), 호텔 2곳 이상(`qr_code`), 제휴 장소(지역당 3곳 이상, 혜택 포함), `curated` 장소 1곳, `venue_walk_times`. 테스트 사용자는 seed가 아니라 테스트 헬퍼로 만든다. `pnpm gen:types` → `types/database.ts`.
 - **인수 조건**
   - Given 빈 로컬 DB, When `supabase db reset`을 실행하면, Then 마이그레이션과 시드가 오류 없이 적용된다.
@@ -84,7 +97,7 @@
 - **범위 밖** pg_cron 등록(JT-901).
 
 ### JT-005 Supabase 클라이언트 3종과 비밀값 경계
-- **상태** Ready · **선행** JT-004 · **참조** CLAUDE.md 9절
+- **상태** Done · **선행** JT-004 · **참조** CLAUDE.md 9절
 - **범위** `lib/supabase/client.ts`(브라우저), `server.ts`(서버, 쿠키 세션), `admin.ts`(service role, `import 'server-only'`). 미들웨어에서 세션 갱신. `.env.example`.
 - **인수 조건**
   - Given 클라이언트 컴포넌트가 `lib/supabase/admin.ts`를 import하면, When 빌드하면, Then 빌드가 실패한다.
@@ -92,7 +105,7 @@
   - Given 프로덕션 빌드 산출물(`.next/static`), When service role 키 값을 검색하면, Then 나오지 않는다.
 
 ### JT-006 RPC 타입 래퍼와 오류 코드 매핑
-- **상태** Ready · **선행** JT-003, JT-005 · **참조** 02 1·4·5절, 04 4절
+- **상태** Done · **선행** JT-003, JT-005 · **참조** 02 1·4·5절, 04 4절
 - **범위** `lib/rpc/`: RPC별 래퍼 함수, `RpcResult` Zod 스키마, `RpcErrorCode` 유니온, 업무 오류와 시스템 오류 구분(`error`가 있으면 기본 문구 + 서버 로그). `messages/en.json`·`ko.json`에 `errors.rpc.<CODE>` 전체(04 4절) 추가.
 - **인수 조건**
   - Given `RpcErrorCode`의 모든 값, When 테스트를 실행하면, Then 각 코드에 en·ko 문구가 있다. 대화상자·화면 이동으로 처리하는 코드(`TIME_CONFLICT`, `HOST_VERIFICATION_REQUIRED`, `VENUE_APPROVAL_REQUIRED`)는 예외 목록에 명시된다.
@@ -102,7 +115,7 @@
 - **범위 밖** 운영자 전용 코드(`INVALID_DECISION` 등)의 문구는 JT-801에서 추가한다(7절 I-12).
 
 ### JT-007 권한 회귀 테스트
-- **상태** 최소 집합 완료(`supabase/tests/database/permissions.test.sql`), `03-permissions.md` 수령 후 확장(7절 I-1) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
+- **상태** Done(최소 집합) / 확장은 Blocked(14절 I-1: `03-permissions.md` 미수령). 최소 집합은 `supabase/tests/database/permissions.test.sql`이고, 이후 항목들이 새 테이블·RPC마다 행을 더했다(JT-901 등) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
 - **범위** anon·authenticated·service role 각각으로 테이블·뷰·RPC 접근을 검사하는 통합 테스트.
 - **인수 조건 (최소 집합, 03 수령 후 보강)**
   - Given 로그인 사용자, When `venue_secrets`나 `slot_checkin_codes`를 select하면, Then 0행 또는 권한 오류다(불변식 10).
@@ -112,7 +125,7 @@
   - Given 사용자 A, When 사용자 B의 `social_links`, `notifications`, `participants`를 조회하면, Then 0행이다.
 
 ### JT-008 공통 UI 컴포넌트
-- **상태** Ready · **선행** JT-002, JT-003 · **참조** 05 6절, 8절
+- **상태** Done · **선행** JT-002, JT-003 · **참조** 05 6절, 8절
 - **범위** Button(Primary/Secondary/Quiet/Destructive, 처리 중 스피너·중복 탭 차단), BottomSheet(그랩바, 92dvh, 포커스 트랩, ESC·뒤로가기 닫힘, safe-area), Toast(`aria-live="polite"`, 4초), EmptyState, Skeleton(정적), StatusPill, FilterChips. 화면 다섯 상태를 감싸는 패턴(예: `<ScreenState>`).
 - **인수 조건**
   - Given 처리 중인 Button, When 다시 탭하면, Then 핸들러가 다시 호출되지 않는다.
@@ -121,7 +134,7 @@
   - Given 모든 컴포넌트, When axe 검사를 하면, Then 위반이 없고 터치 영역이 44px 이상이다.
 
 ### JT-009 앱 셸과 전역 배너
-- **상태** Ready · **선행** JT-008 · **참조** 04 1~2절, 05 4절·6.7
+- **상태** Done · **선행** JT-008 · **참조** 04 1~2절, 05 4절·6.7
 - **범위** `max-w-md` 중앙 컬럼, 하단 TabBar 4개(Tables, My, Alerts, Me), 워드마크. 오프라인 배너("You're offline", 쓰기 버튼 비활성). 인앱 브라우저 배너(WeChat, LINE, Instagram, KakaoTalk 감지).
 - **인수 조건**
   - Given 비로그인, When My·Alerts·Me 탭을 누르면, Then 로그인 시트가 열리고 의도(이동할 탭)가 보존된다(시트 자체는 JT-102).
@@ -134,7 +147,7 @@
 ## 3. E1 진입 · 로그인 · 온보딩
 
 ### JT-101 호텔 QR 진입 (S0)
-- **상태** Ready · **선행** JT-009 · **참조** 04 S0
+- **상태** Done · **선행** JT-009 · **참조** 04 S0
 - **범위** `/?h=<hotel_code>` 서버 처리: 호텔 조회 → 지역·숙소 컨텍스트 쿠키. 로그인 사용자는 `users.current_hotel_id` 갱신. 잘못된 코드는 컨텍스트 없이 피드 + 지역 선택. 첫 방문 소개 시트(한 번만).
 - **인수 조건**
   - Given 시드 호텔 코드, When `/?h=<code>`로 들어오면, Then 피드 머리에 "Near {hotel}, {area}"가 보이고 쿼리 없는 `/`로 정리된다.
@@ -143,7 +156,7 @@
   - Given 소개 시트를 한 번 닫은 사용자, When 다시 방문하면, Then 시트가 뜨지 않는다.
 
 ### JT-102 로그인 시트와 의도 보존
-- **상태** Ready · **선행** JT-101 · **참조** 04 1절·S1, docx Step 1
+- **상태** Done · **선행** JT-101 · **참조** 04 1절·S1, docx Step 1
 - **범위** Google, Apple, 이메일 OTP. 의도(`join` + slot_id, `create`, 탭 이동)를 쿠키로 보존하고 로그인·온보딩 후 **서버에서 재검증한 뒤 실행**한다. 실패하면 사유 문구.
 - **인수 조건**
   - Given 비로그인 사용자가 "Join this table"을 누르면, When 로그인과 온보딩을 마치면, Then `join_slot`이 서버에서 한 번 호출되고 결과(성공 토스트 또는 사유)가 보인다.
@@ -153,7 +166,7 @@
 - **범위 밖** OAuth 제공자 콘솔 설정(운영 작업).
 
 ### JT-103 온보딩 1단계 (필수)
-- **상태** Ready · **선행** JT-102 · **참조** 04 S1, 02 2.1
+- **상태** Done · **선행** JT-102 · **참조** 04 S1, 02 2.1
 - **범위** 국가 검색 드롭다운(ISO alpha-2, 국기 + 코드), 연령대, 성별 4종, 사용 언어, 필수 체크 3개, Women Only·성별 변경 안내, first name만 노출 안내. `complete_onboarding`.
 - **인수 조건**
   - Given 체크 3개 중 하나라도 꺼져 있으면, When 화면을 보면, Then `Continue`가 비활성이고 사유가 보인다.
@@ -162,7 +175,7 @@
   - Given 이미 온보딩한 사용자, When `ALREADY_ONBOARDED`를 받으면, Then 오류 없이 다음 단계로 진행한다.
 
 ### JT-104 온보딩 2단계 SNS 연결 (선택)
-- **상태** Ready · **선행** JT-103 · **참조** 04 S1, 02 2.5
+- **상태** Done · **선행** JT-103 · **참조** 04 S1, 02 2.5
 - **범위** 플랫폼 칩 8종, 계정 ID 입력(앞 `@` 제거), 동의 체크, `upsert_social_link`. "Add account" / "Skip for now". 건너뛰어도 게스트 참여 가능 안내.
 - **인수 조건**
   - Given 동의 체크가 꺼져 있으면, When "Add account"를 누르면, Then 버튼이 비활성이거나 `CONSENT_REQUIRED` 문구가 입력 옆에 보인다.
@@ -175,7 +188,7 @@
 ## 4. E2 피드 · 상세 · 참여
 
 ### JT-201 TableMeter
-- **상태** Ready · **선행** JT-008 · **참조** 05 6.1, 5절
+- **상태** Done · **선행** JT-008 · **참조** 05 6.1, 5절
 - **범위** 입력 `joined`, `min`, `max`, `participants[]`. 찬 자리(soju 채움 + 이니셜, 호스트는 indigo 링), 성사 필요 빈자리(ember 점선), 선택 빈자리(border 점선). 카드 28px·상세 36px. 두 줄 문구. 새 접시 0.85→1 전환.
 - **인수 조건**
   - Given `joined=3, min=4, max=6`, When 렌더링하면, Then 찬 3 + ember 1 + 회색 2 원이고 문구는 "3 of 6 seats taken" / "1 more person confirms this table"(ko: "6자리 중 3자리가 찼어요" / "1명이 더 오면 확정돼요")다.
@@ -185,7 +198,7 @@
   - Given reduced motion, When `joined`가 늘면, Then 전환 없이 바뀐다.
 
 ### JT-202 ProfileChip, TrustBadge, VenueBadge, WomenOnlyTag
-- **상태** Ready · **선행** JT-008 · **참조** 05 6.4·6.7, 04 S2 장소 배지
+- **상태** Done · **선행** JT-008 · **참조** 05 6.4·6.7, 04 S2 장소 배지
 - **범위** ProfileChip(국기 + 국가 코드, first name, 연령대, 성별 아이콘, 방문 인증 횟수). TrustBadge(계정 인증·본인 인증, 탭하면 설명 시트). VenueBadge(`partner` / `curated` / 공공 장소 없음). WomenOnlyTag.
 - **인수 조건**
   - Given 국기 이모지가 렌더링되지 않는 환경, When ProfileChip을 보면, Then 국가 코드(`US`)가 함께 보인다.
@@ -193,7 +206,7 @@
   - Given `venue_source='curated'`, When VenueBadge를 렌더링하면, Then "Checked with the venue"(indigo, `BadgeCheck`)이고 "안전" 같은 표현이 없다.
 
 ### JT-203 SlotCard
-- **상태** Ready · **선행** JT-201, JT-202 · **참조** 05 6.2, 04 S2
+- **상태** Done · **선행** JT-201, JT-202 · **참조** 05 6.2, 04 S2
 - **범위** 순서: 시작 시각(`time` 토큰) + 날짜 라벨 / StatusPill → 제목(2줄) → 장소 + 도보 시간 또는 집결지 → TableMeter → 호스트 ProfileChip → 태그 칩 → 행동 버튼(Secondary). 카드 전체가 상세 링크이고 버튼은 별도 포커스 대상. 장소를 읽을 수 없을 때 대체 표시(G19).
 - **인수 조건**
   - Given 숙소 컨텍스트가 있고 `venue_walk_times`에 값이 있으면, When 카드를 보면, Then "7 min walk from your hotel"이 보인다. 컨텍스트가 없으면 지역명만 보인다.
@@ -203,17 +216,17 @@
 - **범위 밖** 버튼 상태 규칙(JT-206).
 
 ### JT-204 피드 조회, 필터, 정렬
-- **상태** Ready · **선행** JT-203 · **참조** 04 S2, 02 7절
+- **상태** Done · **선행** JT-203 · **참조** 04 S2, 02 7절
 - **범위** 서버 컴포넌트 조회(`status in open/confirmed/full`, `start_time > now()`, `enabled` 카테고리). 날짜 칩, 카테고리 칩, Women only 토글, "Partner places only" 필터, 지역 스위치(`?area=`). 그룹 탭은 `enabled` 그룹이 2개 이상일 때만. 정렬: 시작 빠른 순 → 채움 비율 높은 순 → full은 뒤로. 빈 상태·오류 상태. "Host a table" 버튼.
 - **인수 조건**
   - Given Phase 1 시드, When 피드를 열면, Then 그룹 탭이 보이지 않는다.
   - Given 테스트에서 `tour_palace`를 `enabled`로 바꾸면, When 피드를 열면, Then Dine / Explore 탭이 나타난다(코드 변경 없음).
   - Given 같은 18:30 모임 A(3/6, min 4)와 B(1/6), When 정렬하면, Then A가 먼저다. full 모임은 같은 시각의 다른 모임 뒤에 온다.
   - Given 결과 0건, When 피드를 보면, Then "No tables here yet." / "Be the first to host one for tonight." / "Host a table"이 보인다.
-  - Given 비로그인, When 피드를 보면, Then 카드와 참가자 요약이 보인다(노출 범위는 6절 D-2 결정 전 기본안).
+  - Given 비로그인, When 피드를 보면, Then 카드와 참가자 요약이 보인다(노출 범위는 13절 D-2 결정 전 기본안).
 
 ### JT-205 피드 실시간 갱신
-- **상태** Ready · **선행** JT-204 · **참조** 04 S2 실시간, CLAUDE.md 10절
+- **상태** Done · **선행** JT-204 · **참조** 04 S2 실시간, CLAUDE.md 10절
 - **범위** `slots`의 `joined_count`, `status` Realtime 구독(`participants`는 구독하지 않음). TableMeter 갱신, `aria-live` 알림. 스크롤 중에는 재정렬하지 않고 "New updates" 칩.
 - **인수 조건**
   - Given 두 브라우저, When B가 참여하면, Then A의 카드 미터와 문구가 새로고침 없이 바뀐다.
@@ -221,7 +234,7 @@
   - Given 구독 연결이 끊겼다 다시 붙으면, When 재연결하면, Then 피드를 다시 조회해 상태를 맞춘다.
 
 ### JT-206 카드 행동 버튼 규칙
-- **상태** Ready · **선행** JT-204 · **참조** 04 S2 표
+- **상태** Done · **선행** JT-204 · **참조** 04 S2 표
 - **범위** 상태 행렬: 참여 가능 / 시간 겹침 사전 감지 → "Swap and join" / 마감 / Women only 비대상 / 이미 참여 / 비로그인. 로그인 사용자의 내 활성 일정(본인 `participants`)으로 겹침을 미리 감지한다. 비활성 버튼에는 사유 한 줄.
 - **인수 조건**
   - Given 6개 조건 각각, When 카드를 렌더링하면, Then 04 S2 표의 문구·활성 여부·동작과 일치한다(단위 테스트로 6가지 모두).
@@ -229,7 +242,7 @@
   - Given 비활성 버튼, When 화면을 보면, Then 사유 문구가 있다.
 
 ### JT-207 모임 상세 (S3)
-- **상태** Ready · **선행** JT-203 · **참조** 04 S3, 02 7절
+- **상태** Done · **선행** JT-203 · **참조** 04 S3, 02 7절
 - **범위** 시간 범위, 상태·태그, 큰 미터, 장소(공식 링크, 지도 링크, 도보 시간), 언어, 비용 안내, 무료 취소 마감(`cancel_deadline`), 비제휴 장소 안내, 참가자 목록(`slot_roster`만), `⋯` 메뉴(Report). 하단 고정 Primary 버튼. 상세도 Realtime 구독.
 - **인수 조건**
   - Given 상세 화면 코드, When 정적 검사(grep)하면, Then `from('users')`로 타인을 조회하지 않고 `slot_roster`만 쓴다.
@@ -238,7 +251,7 @@
   - Given 취소된 모임, When 열면, Then 상태가 "취소됨"이고 참여 버튼이 없다.
 
 ### JT-208 참여 흐름과 첫 참여 안전 안내
-- **상태** Ready · **선행** JT-206, JT-207 · **참조** 04 S2 첫 참여 안내, 02 2.3
+- **상태** Done · **선행** JT-206, JT-207 · **참조** 04 S2 첫 참여 안내, 02 2.3
 - **범위** Server Action으로 `join_slot` 호출. 첫 참여 직전 한 번만 "Before your first table" 시트(마감 시각 변수 포함). 성공 토스트 "Joined this table". 낙관적 UI 금지.
 - **인수 조건**
   - Given 첫 참여, When 버튼을 누르면, Then 안전 안내 시트가 뜨고 "Got it, join this table"을 눌러야 RPC가 호출된다. 두 번째 참여부터는 뜨지 않는다.
@@ -247,7 +260,7 @@
   - Given 차단 관계로 `NOT_AVAILABLE`, When 문구를 보면, Then 차단 사실이 드러나지 않는다.
 
 ### JT-209 교체(스왑) 대화상자
-- **상태** Ready · **선행** JT-208 · **참조** 04 S3 교체 대화상자, 01 BR-04
+- **상태** Done · **선행** JT-208 · **참조** 04 S3 교체 대화상자, 01 BR-04
 - **범위** `TIME_CONFLICT`의 `conflict_slot_id`로 기존 모임 제목·시간을 조회해 표시. "Swap and join" → `p_swap=true` 재호출, "Keep my table". 성공 토스트 "Swapped to this table".
 - **인수 조건**
   - Given 겹치는 일정 1개, When 교체하면, Then 기존 참가는 `cancelled`, 새 참가는 `joined`이고 두 모임의 미터가 모두 갱신된다.
@@ -255,17 +268,17 @@
   - Given 교체 중 대상 모임이 마감(`SLOT_FULL`), When 결과를 받으면, Then 기존 일정이 유지된 상태로 문구가 보인다(롤백 확인 통합 테스트).
 
 ### JT-210 나가기 흐름
-- **상태** Ready · **선행** JT-207 · **참조** 04 S3 취소 버튼, 02 2.4
+- **상태** Done · **선행** JT-207 · **참조** 04 S3 취소 버튼, 02 2.4
 - **범위** "Leave this table"(Destructive) → 확인 시트. `cancel_deadline` 이후면 늦은 취소 경고 추가. 호스트면 "Another guest will become host" 안내. 응답 두 형태(`late_cancel`, `slot_cancelled`) 처리. 토스트 "You left this table".
 - **인수 조건**
   - Given 마감 전, When 나가면, Then 경고 없이 처리되고 `late_cancel=false`다.
   - Given 마감 후, When 확인 시트를 열면, Then "Leaving now counts as a late cancellation and lowers your reliability score."가 보인다.
   - Given 혼자 남은 호스트, When 나가면, Then `slot_cancelled=true`를 받고 모임이 취소됐다는 안내 후 피드로 이동한다.
   - Given 체크인한 참가자, When 화면을 보면, Then 나가기 버튼이 없다(서버도 `NOT_JOINED`).
-- **결정 필요** 시작 후 나가기를 막을지(G8, 6절 D-9). 결정 전에는 서버 동작대로 허용하고 늦은 취소로 안내한다.
+- **결정 필요** 시작 후 나가기를 막을지(G8, 13절 D-9). 결정 전에는 서버 동작대로 허용하고 늦은 취소로 안내한다.
 
 ### JT-211 상세의 SNS 영역과 공개 토글
-- **상태** Ready · **선행** JT-207, JT-104 · **참조** 04 S3 SNS 영역, 02 2.7~2.8, 01 BR-16
+- **상태** Done · **선행** JT-207, JT-104 · **참조** 04 S3 SNS 영역, 02 2.7~2.8, 01 BR-16
 - **범위** `get_slot_social_links` 결과만 표시. 플랫폼별 URL 생성기(`lib/social/url.ts`, DB에 URL 저장 안 함). 외부 이동 안내("You're leaving JoinTable") 후 새 창. 참여 전 토글은 `join_slot(p_share_social)`, 참여 후 토글은 `set_social_sharing`. SNS 미연결이면 토글 비활성 + "Add an account in Me".
 - **인수 조건**
   - Given 8개 플랫폼과 ID, When URL을 생성하면, Then 플랫폼별 기대 URL과 같다(단위 테스트). LINE·KakaoTalk·WeChat처럼 공개 프로필 URL이 없으면 ID 복사로 대체한다(7절 I-9).
@@ -278,7 +291,7 @@
 ## 5. E3 모임 개설
 
 ### JT-301 호스트 인증 게이트
-- **상태** Ready · **선행** JT-102 · **참조** 04 S4 게이트, 01 BR-15
+- **상태** Done · **선행** JT-102 · **참조** 04 S4 게이트, 01 BR-15
 - **범위** "Host a table" 진입 시 본인 인증 상태(`social_links` 중 `verified_*`, `identity_verifications` 본인 행)를 확인해 없으면 게이트 화면. `HOST_VERIFICATION_REQUIRED`를 받아도 같은 화면. "Go to verification" → `/me/trust`.
 - **인수 조건**
   - Given `unverified` SNS만 있는 사용자, When "Host a table"을 누르면, Then 게이트가 보이고 1단계로 넘어가지 않는다.
@@ -286,7 +299,7 @@
   - Given 게이트에서 인증을 마치고 돌아오면, When 다시 시도하면, Then 의도(`create`)가 보존되어 1단계가 열린다.
 
 ### JT-302 개설 1~2단계: 카테고리와 장소
-- **상태** Ready · **선행** JT-301 · **참조** 04 S4, 01 5절
+- **상태** Done · **선행** JT-301 · **참조** 04 S4, 01 5절
 - **범위** 풀스크린 시트, "Step N of 5". 1단계: `enabled` 카테고리. 2단계 탭: Partner places / Confirmed places(상시 허용 `curated` 장소 + 내 미사용 승인 요청의 장소) / Request a place(`allow_non_partner_venue`인 카테고리만). 장소 목록은 `allowed_venue_types`로 필터, 배지·도보 시간 표시.
 - **인수 조건**
   - Given `dining_drink`, When 2단계를 보면, Then "Request a place" 탭이 없다(카테고리 값으로 판단, 이름 분기 없음).
@@ -294,7 +307,7 @@
   - Given 장소 목록, When 렌더링하면, Then 카테고리의 `allowed_venue_types` 밖 장소는 나오지 않는다.
 
 ### JT-303 개설 3단계: 시간
-- **상태** Ready · **선행** JT-302 · **참조** 01 3절·3.1, 04 S4
+- **상태** Done · **선행** JT-302 · **참조** 01 3절·3.1, 04 S4
 - **범위** 날짜 + 30분 단위 시간. 선택 범위는 카테고리 `rules.min_lead_hours` ~ `max_lead_hours`(비제휴 흐름은 `non_partner_rules`). 승인 요청 장소면 승인 시간대 안으로 제한. `latest_end_local` 반영. 값은 코드에 박지 않는다.
 - **인수 조건**
   - Given 제휴 다이닝(3h~72h), When 선택기를 열면, Then 지금부터 3시간 미만과 72시간 초과 시간은 고를 수 없다.
@@ -303,7 +316,7 @@
   - Given 모든 시간, When 표시하면, Then Asia/Seoul 기준이고 첫 노출에 "Seoul time" 보조 문구가 한 번 보인다.
 
 ### JT-304 개설 4단계: 인원, 옵션, 확장 필드
-- **상태** Ready · **선행** JT-303 · **참조** 04 S4, 02 1.5, CLAUDE.md 10절
+- **상태** Done · **선행** JT-303 · **참조** 04 S4, 02 1.5, CLAUDE.md 10절
 - **범위** min/max 스테퍼(카테고리 기본값, `2 ≤ min ≤ max ≤ 12`, 승인 요청이면 최대 인원 제한). Women only(여성 호스트만 활성), Prefer similar ages, SNS 공개 토글(미연결이면 비활성), 언어, 제목, 메모. `details` Zod 스키마 맵(카테고리 코드 키). Phase 1 카테고리는 빈 스키마.
 - **인수 조건**
   - Given 남성 호스트, When 화면을 보면, Then Women only 토글이 비활성이고 사유가 보인다.
@@ -311,7 +324,7 @@
   - Given `details` 스키마 맵, When 키 목록을 검사하면, Then 모든 카테고리 코드에 스키마가 있다(없으면 테스트 실패).
 
 ### JT-305 개설 5단계: 확인과 생성
-- **상태** Ready · **선행** JT-304 · **참조** 04 S4, 02 2.2
+- **상태** Done · **선행** JT-304 · **참조** 04 S4, 02 2.2
 - **범위** 요약, "Free cancel until {start − 2h}", 자동 취소 안내(`confirm_hours_before` 사용, 비제휴는 3시간 전 안내). `create_slot` 호출. 오류 코드별로 해당 단계로 돌아가 입력 옆 문구. `VENUE_APPROVAL_REQUIRED`는 S4b로. 성공 시 "Table created" → 상세.
 - **인수 조건**
   - Given 정상 입력, When "Host this table"을 누르면, Then 모임이 생기고 상세로 이동하며 상태는 `open`, 미터는 1자리 찬 상태다.
@@ -323,7 +336,7 @@
 ## 6. E4 내 일정 · 체크인 · 혜택
 
 ### JT-401 내 일정 (`/my`)
-- **상태** Ready · **선행** JT-210 · **참조** 04 S5
+- **상태** Done · **선행** JT-210 · **참조** 04 S5
 - **범위** Upcoming / Past. 카드: 시작 시각, 남은 시간, 상태, 체크인 버튼(활성 조건: `confirmed`/`full` + 시작 30분 전~종료, 비활성이면 "Check-in opens at 18:00"), SNS 공개 토글, Leave. Past: 완료·취소·no-show. 상단에 "Place requests" 영역 자리(JT-702).
 - **인수 조건**
   - Given `open` 상태 모임, When 시작 20분 전에 보면, Then 체크인 버튼이 비활성이고 "Check-in opens once the table is confirmed." 문구가 보인다.
@@ -331,7 +344,7 @@
   - Given 노쇼 처리된 모임, When Past를 보면, Then "No-show" 상태로 보인다.
 
 ### JT-402 QR 서명 모듈
-- **상태** Ready · **선행** JT-005 · **참조** CLAUDE.md 9절, docx 5장 Step 5
+- **상태** Done · **선행** JT-005 · **참조** CLAUDE.md 9절, docx 5장 Step 5
 - **범위** `lib/qr/`(server-only): 페이로드 `venue_id + HMAC 서명` 생성·검증, `venue_secrets.qr_secret` 사용(service role). 상수 시간 비교. 키 교체를 고려한 버전 필드(선택).
 - **인수 조건**
   - Given 올바른 페이로드, When 검증하면, Then `venue_id`를 반환한다.
@@ -340,7 +353,7 @@
 - **범위 밖** 매장용 QR 인쇄물 생성 화면(JT-807).
 
 ### JT-403 QR 체크인 (`venue_qr`)
-- **상태** Ready · **선행** JT-401, JT-402 · **참조** 04 S5, 02 3.1
+- **상태** Done · **선행** JT-401, JT-402 · **참조** 04 S5, 02 3.1
 - **범위** 카메라 스캔 화면(권한 거부 안내 포함). Route Handler: 세션 사용자 확인 → 서명 검증 → 장소가 슬롯 장소와 같은지 → `slots.checkin_method='venue_qr'` 확인 → `perform_check_in`(service role). 성공 화면(JT-406). 사용자·슬롯별 rate limit.
 - **인수 조건**
   - Given 다른 장소의 QR, When 스캔하면, Then 체크인되지 않고 장소 불일치 문구가 보인다.
@@ -351,7 +364,7 @@
 - **결정** rate limit 저장소는 Postgres(D-16, 02 3.7). QR 인식은 BarcodeDetector + jsQR. QR 내용은 페이로드만(URL 아님).
 
 ### JT-404 체크인 코드 발급 (호스트)
-- **상태** Ready · **선행** JT-401 · **참조** 04 S5 host_code, 02 2.9
+- **상태** Done · **선행** JT-401 · **참조** 04 S5 host_code, 02 2.9
 - **범위** 확정된 `host_code` 슬롯의 호스트에게만 "Show check-in code" 노출(G9). 6자리 큰 글씨, 10분 카운트다운, "New code".
 - **인수 조건**
   - Given 확정 전 슬롯, When 호스트가 보면, Then 버튼이 없다.
@@ -368,7 +381,7 @@
   - Given `min=2`, When 호스트 다음 게스트 1명이 코드로 체크인하면, Then 둘 다 `verified_visits`가 1 늘어난다(BR-22).
 
 ### JT-405 체크인 코드 입력 (참가자)
-- **상태** Ready(D-16 결정됨: 02 3.7) · **선행** JT-404 · **참조** 02 2.10, 01 G10
+- **상태** Done · **선행** JT-404 · **참조** 02 2.10, 01 G10
 - **범위** 숫자 키패드 6칸 입력 → 서버 Action에서 rate limit 확인 후 `check_in_with_code`. `RATE_LIMITED` 문구. `host_code` 방문 인증 안내("Your visit counts once {n} people have checked in.").
 - **인수 조건**
   - Given 같은 사용자·슬롯에서 정해진 횟수(예: 1분 5회) 초과, When 다시 시도하면, Then RPC를 호출하지 않고 "Too many attempts. Wait a minute and try again."이 보인다.
@@ -585,7 +598,7 @@
 ### JT-905 PWA와 성능
 - **상태** Done · **선행** M2 이후
 - **범위** manifest, 아이콘(워드마크 임시), 피드 SSR + 캐시. 웹푸시는 범위 밖.
-- **인수 조건** Given 모바일 4G 프로파일, When 피드를 처음 열면, Then 목표 수치(LCP 등, 6절 D-18에서 확정) 안에 첫 카드가 보인다.
+- **인수 조건** Given 모바일 4G 프로파일, When 피드를 처음 열면, Then 목표 수치(LCP 등, 13절 D-18에서 확정) 안에 첫 카드가 보인다.
 - **결정(D-18)** 첫 카드 2.5초 이하, LCP 2.5초 이하, CLS 0.1 이하. 모바일 4G 프로파일 = RTT 150ms, 내려받기 1.6Mbps, 올리기 750Kbps, CPU 4배 느리게(Lighthouse 모바일 기본 수준). PWA는 manifest와 아이콘만(서비스 워커 없음: 오래된 모임·로그인 화면이 캐시될 위험, 오프라인 배너는 이미 있음). 캐시는 마스터 데이터만.
 - **구현**
   - 측정: `pnpm test:perf`(`playwright.perf.config.ts`, `perf/feed.perf.ts`). 운영 빌드(`next build` + `next start`)를 띄우고 Chrome 네트워크·CPU 제한을 건 새 브라우저 컨텍스트(빈 캐시)로 3번 재어 중앙값을 본다. 진입 두 가지: 첫 방문(`/`, 지역 선택), 숙소 QR(`/?h=`). 새 라이브러리 없음.
@@ -601,7 +614,7 @@
 
 ### 9.4 파일럿 출시 체크리스트 (M7 완료 조건)
 - [ ] 제휴 매장 지역당 5곳 이상 시드, 혜택·PIN·테이블 QR 배치
-- [ ] 6절의 Phase 1 필수 결정(D-1, D-2, D-8, D-11, 법무 항목) 확정
+- [ ] 13절의 Phase 1 필수 결정(D-1, D-2, D-8, D-11, 법무 항목) 확정
 - [ ] 약관·개인정보 처리방침·안전 고지 문구 en·ko 확정
 - [ ] 크론 감시, 오류 모니터링, DB 백업 확인
 - [ ] 스테이징에서 RPC·RLS 회귀 테스트 통과(docx 사용법 지침)
@@ -636,12 +649,12 @@
 | D-6 | SNS OAuth 지원 플랫폼 | JT-503 | docx 10장 #13 |
 | D-7 | 지도 공급자, 도보 시간 산출 방식 | JT-808, 상세의 지도 링크 | docx 10장 #4 |
 | D-8 | nonbinary·undisclosed 사용자의 Women Only 정책 | 문구(JT-103, JT-206) | docx 10장 #3 |
-| D-9 | 시작 후 나가기 허용 여부(G8), 교체로 늦은 취소 회피(G7), 호스트 불참 시 `host_code` 슬롯 처리(G12) | JT-210, JT-405 | 01 7절 |
+| D-9 | 시작 후 나가기 허용 여부(G8), 교체로 늦은 취소 회피(G7), 호스트 불참 시 `host_code` 슬롯 처리(G12), 체크인한 게스트만 남았을 때 호스트 이탈(G21, JT-902에서 발견) | 정책 결정. 구현된 동작은 01 7절 그대로(JT-210, JT-405, JT-902) | 01 7절 |
 | D-10 | **결정됨(JT-604)** 리뷰 RPC와 매너 점수 반영 규칙(G4). 패널티·가감 수치(G11)는 예시값으로 운영에서 확정 | JT-604 | 01 7절 |
 | D-11 | 법무 확인: 주류 혜택 표현, 호스트 역할, 개인정보 제3자 제공 문구 | 파일럿 | CLAUDE.md 14 |
-| D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) | JT-502, JT-806 | 7절 I-6 |
+| D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) | JT-502, JT-806 | 14절 I-6 |
 | D-13 | 장소 요청 운영 절차(담당, 점포 연락 채널, 처리 목표 시간) | JT-805 | CLAUDE.md 14 |
-| D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) | JT-407 | 7절 I-8 |
+| D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) | JT-407 | 14절 I-8 |
 | D-15 | 오류 모니터링 도구 — **결정: 외부 도구 없이 구조화 로그(Vercel 로그), 서버만 수집(JT-906)** | JT-906 | docx 2.1 |
 | D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) — **결정: Postgres `rate_limits` + `hit_rate_limit`(service role), 새 라이브러리 없음(JT-403)** | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
 | D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
