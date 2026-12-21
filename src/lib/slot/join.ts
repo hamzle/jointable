@@ -15,7 +15,8 @@ import { log } from "@/lib/log";
  * - swap=true는 교체 대화상자의 "Swap and join"(01 BR-04). 기존 일정 취소와 합류는 join_slot이 한 블록에서 처리하고,
  *   실패(MULTIPLE_CONFLICTS·HOST_CANNOT_SWAP·ALREADY_CHECKED_IN_ELSEWHERE·SLOT_FULL 등)면 기존 일정은 그대로다
  * - shareSocial은 상세의 공개 토글(참여 전, JT-211). 기본은 비공개
- * - PROFILE_INCOMPLETE는 온보딩, AUTH_REQUIRED는 로그인으로 보낸다
+ * - PROFILE_INCOMPLETE는 온보딩, AUTH_REQUIRED는 로그인으로 보낸다. 온보딩을 이미 마친 사용자의 PROFILE_INCOMPLETE는
+ *   정지(JT-803)라서 온보딩 시트 대신 restricted(일반 안내, 사유 비노출)
  * 첫 참여 판단은 안내 표시용일 뿐 권한과 무관하다. 규칙 검사는 join_slot이 한다.
  */
 export type JoinFlowResult =
@@ -23,6 +24,7 @@ export type JoinFlowResult =
   | { kind: "joined"; group: string; swapped: boolean }
   | { kind: "conflict"; group: string; booking: Booking | null }
   | { kind: "profileIncomplete" }
+  | { kind: "restricted" }
   | { kind: "signedOut" }
   | { kind: "failed"; message: RpcErrorMessage };
 
@@ -83,12 +85,19 @@ export async function runJoinFlow(
           booking: await conflictBooking(db, outcome.details),
         };
       case "PROFILE_INCOMPLETE":
-        return { kind: "profileIncomplete" };
+        return (await isOnboarded(db, userId)) ? { kind: "restricted" } : { kind: "profileIncomplete" };
       case "AUTH_REQUIRED":
         return { kind: "signedOut" };
     }
   }
   return { kind: "failed", message: rpcErrorMessage(outcome, locale) };
+}
+
+/** 본인 행의 온보딩 여부. 조회에 실패하면 온보딩 쪽으로(기존 동작) */
+async function isOnboarded(db: Db, userId: string): Promise<boolean> {
+  const { data, error } = await db.from("users").select("is_onboarded").eq("id", userId).maybeSingle();
+  if (error) log.error("join", "profile lookup failed", { code: error.code });
+  return data?.is_onboarded === true;
 }
 
 async function conflictBooking(

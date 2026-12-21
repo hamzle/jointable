@@ -23,6 +23,7 @@ type Result = { data?: unknown; count?: number | null; error: { code: string } |
 function fakeDb({
   userId = USER_ID as string | null,
   onboarded = true,
+  suspended = false,
   verifiedLinks = 0,
   identities = 0,
   openCategories = 0,
@@ -30,6 +31,7 @@ function fakeDb({
 }: {
   userId?: string | null;
   onboarded?: boolean;
+  suspended?: boolean;
   verifiedLinks?: number;
   identities?: number;
   openCategories?: number;
@@ -43,7 +45,7 @@ function fakeDb({
       if (failing === table) return { error: { code: "42501" } };
       switch (table) {
         case "users":
-          return { data: { is_onboarded: onboarded }, error: null };
+          return { data: { is_onboarded: onboarded, is_suspended: suspended }, error: null };
         case "social_links":
           return { count: verifiedLinks, error: null };
         case "identity_verifications":
@@ -80,6 +82,10 @@ describe("loadHostAccess", () => {
 
   it("sends a user without a profile to onboarding first", async () => {
     expect(await loadHostAccess(fakeDb({ onboarded: false }).db)).toEqual({ kind: "onboarding" });
+  });
+
+  it("shows the restricted state to a suspended user, even if verified (JT-803)", async () => {
+    expect(await loadHostAccess(fakeDb({ suspended: true, verifiedLinks: 1 }).db)).toEqual({ kind: "restricted" });
   });
 
   it("gates a user with only unverified social accounts", async () => {

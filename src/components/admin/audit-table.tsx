@@ -11,6 +11,8 @@ import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["actions"]>> = {
   "session.mfa_verified": "session_mfa_verified",
   "report.set_status": "report_set_status",
+  "user.suspend": "user_suspend",
+  "user.unsuspend": "user_unsuspend",
 };
 
 /**
@@ -77,8 +79,11 @@ export async function AuditTable({ rows, locale }: { rows: AuditRow[] | null; lo
                 <td className="px-4 py-2">{row.operatorName ?? t("unknownOperator")}</td>
                 <td className="px-4 py-2">{actionLabel(row.action)}</td>
                 <td className="px-4 py-2 break-all text-muted-foreground">
-                  {row.targetType === "report" && row.targetId ? (
-                    <Link href={`/admin/reports/${row.targetId}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">
+                  {(row.targetType === "report" || row.targetType === "user") && row.targetId ? (
+                    <Link
+                      href={`/admin/${row.targetType}s/${row.targetId}`}
+                      className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
+                    >
                       {`${row.targetType} ${row.targetId}`}
                     </Link>
                   ) : row.targetType ? (

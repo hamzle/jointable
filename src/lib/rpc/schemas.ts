@@ -8,6 +8,11 @@ export const emptyOk = z.looseObject({}).transform(() => ({}));
 export const REPORT_STATUSES = ["new", "reviewing", "resolved", "dismissed"] as const;
 export const reportStatusOk = z.looseObject({ status: z.enum(REPORT_STATUSES) }).transform(({ status }) => ({ status }));
 
+// admin_set_user_suspension(JT-803): 정지 여부와 정리한 모임 수
+export const userSuspensionOk = z
+  .looseObject({ suspended: z.boolean(), left_tables: z.number().int().min(0), cancelled_tables: z.number().int().min(0) })
+  .transform(({ suspended, left_tables, cancelled_tables }) => ({ suspended, leftTables: left_tables, cancelledTables: cancelled_tables }));
+
 // log_admin_action(JT-801): 감사 로그 행 id
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 

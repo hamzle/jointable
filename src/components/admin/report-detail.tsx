@@ -15,17 +15,28 @@ export async function ReportDetailView({ report, locale }: { report: ReportDetai
   const time = new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short", timeZone: TIME_ZONE });
   const received = time.format(new Date(report.createdAt));
 
-  const person = (ref: PersonRef) => {
+  // 사람: 이름(누르면 관련 신고만) + 사용자 관리(JT-803). 신고 대상이면 이 신고를 정지 이력에 연결할 수 있게 넘긴다
+  const person = (ref: PersonRef, linkReport: boolean) => {
     const name = ref.name ?? t("unknownPerson");
     return (
-      <Link
-        href={{ pathname: "/admin/reports", query: { status: "all", user: ref.id } }}
-        className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
-      >
-        <span>{name}</span>
-        <span className="text-caption break-all text-muted-foreground tabular-nums">{ref.id}</span>
-        <span className="sr-only">{t("personFilterHint")}</span>
-      </Link>
+      <div className="flex flex-col items-start">
+        <Link
+          href={{ pathname: "/admin/reports", query: { status: "all", user: ref.id } }}
+          className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
+        >
+          <span>{name}</span>
+          <span className="text-caption break-all text-muted-foreground tabular-nums">{ref.id}</span>
+          <span className="sr-only">{t("personFilterHint")}</span>
+        </Link>
+        <Link
+          href={linkReport ? { pathname: `/admin/users/${ref.id}`, query: { report: report.id } } : `/admin/users/${ref.id}`}
+          className="inline-flex min-h-11 items-center text-label text-primary underline-offset-4 hover:underline"
+          data-testid="report-manage-user"
+        >
+          {t("viewUser")}
+          <span className="sr-only"> {name}</span>
+        </Link>
+      </div>
     );
   };
 
@@ -46,13 +57,13 @@ export async function ReportDetailView({ report, locale }: { report: ReportDetai
           </dd>
 
           <dt className="text-label text-muted-foreground">{t("fields.target")}</dt>
-          <dd>{report.target ? person(report.target) : <span className="text-body text-muted-foreground">{t("noTarget")}</span>}</dd>
+          <dd>{report.target ? person(report.target, true) : <span className="text-body text-muted-foreground">{t("noTarget")}</span>}</dd>
 
           <dt className="text-label text-muted-foreground">{t("fields.otherReports")}</dt>
           <dd className="text-body text-ink">{report.target ? t("otherReportsCount", { count: report.otherReportsAboutTarget }) : "-"}</dd>
 
           <dt className="text-label text-muted-foreground">{t("fields.reporter")}</dt>
-          <dd>{person(report.reporter)}</dd>
+          <dd>{person(report.reporter, false)}</dd>
 
           <dt className="text-label text-muted-foreground">{t("fields.table")}</dt>
           <dd>

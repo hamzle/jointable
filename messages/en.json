@@ -82,7 +82,15 @@
       "NOT_OPERATOR": "Only operators can do this.",
       "REPORT_NOT_FOUND": "We can't find this report. Refresh the list.",
       "REPORT_STALE": "Another operator changed this report. Refresh to see the latest status.",
-      "INVALID_TRANSITION": "This report can't move to that status from where it is now."
+      "INVALID_TRANSITION": "This report can't move to that status from where it is now.",
+      "CANNOT_SUSPEND_SELF": "You can't suspend yourself.",
+      "USER_NOT_FOUND": "We can't find this person.",
+      "ALREADY_SUSPENDED": "This person is already suspended. Refresh to see the latest.",
+      "NOT_SUSPENDED": "This person isn't suspended. Refresh to see the latest."
+    },
+    "accountRestricted": {
+      "title": "You can't host tables right now",
+      "body": "Your account can't join or host tables right now. If you think this is a mistake, contact the JoinTable team."
     }
   },
   "localeSwitcher": {
@@ -852,7 +860,9 @@
       },
       "actions": {
         "session_mfa_verified": "Signed in with two-step verification",
-        "report_set_status": "Changed a report's status"
+        "report_set_status": "Changed a report's status",
+        "user_suspend": "Suspended a user",
+        "user_unsuspend": "Lifted a suspension"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -880,7 +890,8 @@
     "nav": {
       "label": "Operator menu",
       "home": "Activity",
-      "reports": "Reports"
+      "reports": "Reports",
+      "users": "Users"
     },
     "reports": {
       "title": "Reports",
@@ -945,7 +956,83 @@
         "submit": "Save",
         "saved": "Saved. The report is now {status}."
       },
-      "personFilterHint": "Show related reports"
+      "personFilterHint": "Show related reports",
+      "viewUser": "Manage user"
+    },
+    "users": {
+      "title": "Users",
+      "description": "Suspended people can't host or join tables. Open someone from a report, or enter their user id.",
+      "lookup": {
+        "label": "User id",
+        "hint": "Paste the full id shown on a report.",
+        "submit": "Open",
+        "invalid": "Enter a full user id."
+      },
+      "suspended": {
+        "title": "Suspended now",
+        "caption": "{count, plural, =0 {No one} one {# person} other {# people}}, Seoul time",
+        "captionLimited": "First {count} people, Seoul time.",
+        "columns": {
+          "person": "Person",
+          "since": "Suspended since"
+        },
+        "unknownTime": "Unknown",
+        "empty": "No one is suspended."
+      },
+      "error": "We couldn't load this person.",
+      "listError": "We couldn't load suspended users.",
+      "back": "Back to users",
+      "notFound": "We can't find this person.",
+      "unknownPerson": "Unknown",
+      "fields": {
+        "status": "Status",
+        "joined": "Signed up",
+        "profile": "Profile",
+        "reportsAbout": "Reports about them",
+        "reportsBy": "Reports they made"
+      },
+      "status": {
+        "suspended": "Suspended",
+        "active": "Active"
+      },
+      "profile": {
+        "complete": "Onboarded",
+        "incomplete": "Hasn't finished onboarding"
+      },
+      "reportCount": "{count, plural, =0 {None} one {# report} other {# reports}}",
+      "seeReports": "See reports involving this person",
+      "upcoming": {
+        "title": "Upcoming tables",
+        "hint": "Tables that haven't started. Suspending removes this person from them.",
+        "empty": "No upcoming tables.",
+        "host": "Host",
+        "guest": "Guest",
+        "limited": "Showing the first {count}."
+      },
+      "history": {
+        "title": "Suspension history",
+        "empty": "No suspensions yet.",
+        "suspend": "Suspended",
+        "unsuspend": "Suspension lifted",
+        "by": "{name}, {time}",
+        "cleanup": "Removed from {left, plural, =0 {no tables} one {# table} other {# tables}}, {cancelled, plural, =0 {none cancelled} one {# cancelled} other {# cancelled}}",
+        "report": "Linked report"
+      },
+      "form": {
+        "suspendTitle": "Suspend this person",
+        "unsuspendTitle": "Lift the suspension",
+        "noteLabel": "Reason",
+        "noteHint": "Required. Only operators see this, and the person isn't told why.",
+        "noteCount": "{count} of {max} characters",
+        "linkedReport": "Linked report",
+        "suspendWarning": "{count, plural, =0 {They have no upcoming tables.} one {They'll be removed from # upcoming table. If they host it, the guest who joined first takes over, or the table is cancelled.} other {They'll be removed from # upcoming tables. Where they host, the guest who joined first takes over, or the table is cancelled.}}",
+        "unsuspendHint": "Tables they were removed from aren't restored.",
+        "selfHint": "You can't suspend yourself.",
+        "submitSuspend": "Suspend",
+        "submitUnsuspend": "Lift suspension",
+        "doneSuspend": "Suspended. Removed from {left, plural, =0 {no tables} one {# table} other {# tables}}.",
+        "doneUnsuspend": "Suspension lifted."
+      }
     }
   }
 }

@@ -9,7 +9,7 @@ import { HostAccessError, loadHostAccess, type HostAccess } from "@/lib/slot/hos
 import { createClient } from "@/lib/supabase/server";
 import { HostGate } from "./host-gate";
 import { CreateWizard } from "./create-wizard";
-import { NewSlotError, NewSlotOnboarding, NewSlotSignedOut } from "./new-slot-states";
+import { NewSlotError, NewSlotOnboarding, NewSlotRestricted, NewSlotSignedOut } from "./new-slot-states";
 import { log } from "@/lib/log";
 
 /**
@@ -43,6 +43,8 @@ export async function NewSlot({ locale, requestId = null }: { locale: Locale; re
         <NewSlotSignedOut />
       ) : access.kind === "onboarding" ? (
         <NewSlotOnboarding />
+      ) : access.kind === "restricted" ? (
+        <NewSlotRestricted />
       ) : access.kind === "gate" ? (
         <HostGate />
       ) : options ? (

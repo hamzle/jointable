@@ -12,6 +12,7 @@ function fakeDb({
   history = 0,
   historyError = false,
   rpcResult = { ok: true, slot_id: SLOT_ID, swapped: false } as unknown,
+  onboarded = false,
 } = {}) {
   const rpc = vi.fn(async () => ({ data: rpcResult, error: null }));
   const participants = vi.fn();
@@ -26,6 +27,9 @@ function fakeDb({
             return Promise.resolve(
               historyError ? { count: null, error: { code: "XX000" } } : { count: history, error: null },
             );
+          }
+          if (table === "users") {
+            return { maybeSingle: async () => ({ data: { is_onboarded: onboarded }, error: null }) };
           }
           return {
             maybeSingle: async () =>
@@ -79,6 +83,13 @@ describe("runJoinFlow", () => {
     const { db, rpc } = fakeDb({ userId: null });
     expect(await runJoinFlow(db, input)).toEqual({ kind: "signedOut" });
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("treats PROFILE_INCOMPLETE for an onboarded user as restricted, without the onboarding sheet (JT-803)", async () => {
+    const confirmed = { ...input, safetyConfirmed: true };
+    expect(
+      await runJoinFlow(fakeDb({ rpcResult: { ok: false, code: "PROFILE_INCOMPLETE" }, onboarded: true }).db, confirmed),
+    ).toEqual({ kind: "restricted" });
   });
 
   it("maps PROFILE_INCOMPLETE, TIME_CONFLICT and business errors", async () => {

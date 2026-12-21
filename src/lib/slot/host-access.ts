@@ -7,9 +7,16 @@ import type { Db } from "@/lib/rpc/call";
  * - 호스트 신뢰 인증: social_links 중 verified_* 또는 identity_verifications 본인 행(둘 다 본인 행만 보이는 RLS)
  * - 게이트는 카테고리 값으로 정한다: 활성 카테고리 중 host_trust_required=false가 하나라도 있으면 막지 않는다
  *   (그 카테고리는 인증 없이 개설할 수 있으므로). 카테고리 이름으로 분기하지 않는다
+ * - 정지된 사용자(users.is_suspended, JT-803)는 restricted: 온보딩 시트 대신 일반 안내를 보인다(정지라는 말은 쓰지 않는다).
+ *   서버는 같은 경우를 PROFILE_INCOMPLETE로 막는다(01 2.5)
  * 조회에 실패하면 HostAccessError를 던지고 화면은 오류 상태(다시 시도)를 보인다.
  */
-export type HostAccess = { kind: "signedOut" } | { kind: "onboarding" } | { kind: "gate" } | { kind: "ready"; userId: string };
+export type HostAccess =
+  | { kind: "signedOut" }
+  | { kind: "onboarding" }
+  | { kind: "restricted" }
+  | { kind: "gate" }
+  | { kind: "ready"; userId: string };
 
 export class HostAccessError extends Error {
   constructor(readonly step: string, readonly code: string | undefined) {
@@ -23,7 +30,7 @@ export async function loadHostAccess(db: Db): Promise<HostAccess> {
   if (!userId) return { kind: "signedOut" };
 
   const [profile, links, identities, openCategories] = await Promise.all([
-    db.from("users").select("is_onboarded").eq("id", userId).maybeSingle(),
+    db.from("users").select("is_onboarded, is_suspended").eq("id", userId).maybeSingle(),
     db
       .from("social_links")
       .select("id", { count: "exact", head: true })
@@ -42,6 +49,7 @@ export async function loadHostAccess(db: Db): Promise<HostAccess> {
   if (openCategories.error) throw new HostAccessError("categories", openCategories.error.code);
 
   if (!profile.data?.is_onboarded) return { kind: "onboarding" };
+  if (profile.data.is_suspended) return { kind: "restricted" };
   const trusted = (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
   return trusted || (openCategories.count ?? 0) > 0 ? { kind: "ready", userId } : { kind: "gate" };
 }

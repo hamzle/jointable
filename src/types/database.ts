@@ -471,6 +471,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"user_suspensions": {
+                  Row: {
+                    "action": string,"cancelled_tables": number,"created_at": string,"id": number,"left_tables": number,"note": string,"operator_id": string,"report_id": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"cancelled_tables"?: number,"created_at"?: string,"id"?: never,"left_tables"?: number,"note": string,"operator_id": string,"report_id"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "action"?: string,"cancelled_tables"?: number,"created_at"?: string,"id"?: never,"left_tables"?: number,"note"?: string,"operator_id"?: string,"report_id"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_suspensions_report_id_fkey"
+      columns: ["report_id"]
+isOneToOne: false
+      referencedRelation: "reports"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "user_suspensions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "user_suspensions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"users": {
                   Row: {
                     "adult_confirmed_at": string | null,"age_group": string | null,"avatar_url": string | null,"created_at": string,"current_hotel_id": string | null,"display_name": string,"email": string | null,"email_notifications": boolean,"gender": string | null,"id": string,"is_onboarded": boolean,"is_suspended": boolean,"languages": (string)[],"locale": string | null,"manner_score": number,"nationality": string | null,"privacy_accepted_at": string | null,"terms_accepted_at": string | null,"verified_visits": number
@@ -655,6 +687,9 @@ isOneToOne: false
           Functions: {
             "admin_set_report_status":
 { Args: { "p_expected": string,"p_note"?: string,"p_operator": string,"p_report_id": string,"p_status": string }; Returns: Json
+                           },
+"admin_set_user_suspension":
+{ Args: { "p_note": string,"p_operator": string,"p_report_id"?: string,"p_suspend": boolean,"p_user_id": string }; Returns: Json
                            },
 "am_i_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean

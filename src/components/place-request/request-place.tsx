@@ -2,7 +2,7 @@ import type * as React from "react";
 
 import { BackButton } from "@/components/slot-detail/detail-menu";
 import { HostGate } from "@/components/slot-new/host-gate";
-import { NewSlotOnboarding, NewSlotSignedOut } from "@/components/slot-new/new-slot-states";
+import { NewSlotOnboarding, NewSlotRestricted, NewSlotSignedOut } from "@/components/slot-new/new-slot-states";
 import { resolveFeedContext } from "@/lib/entry/resolve";
 import { createClient } from "@/lib/supabase/server";
 import { loadRequestEntry, RequestOptionsError, type RequestEntry } from "@/lib/venue-request/options";
@@ -35,6 +35,8 @@ export async function RequestPlace({ categoryParam, locale }: { categoryParam: s
         <NewSlotSignedOut />
       ) : entry.kind === "onboarding" ? (
         <NewSlotOnboarding />
+      ) : entry.kind === "restricted" ? (
+        <NewSlotRestricted />
       ) : entry.kind === "gate" ? (
         <HostGate />
       ) : entry.kind === "notAllowed" ? (

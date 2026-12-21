@@ -1,6 +1,6 @@
 "use client";
 
-import { LogIn, UserRound } from "lucide-react";
+import { CircleSlash, LogIn, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -51,6 +51,12 @@ export function NewSlotOnboarding() {
       }
     />
   );
+}
+
+/** 지금은 개설·장소 요청을 할 수 없는 계정(정지, JT-803). 사유는 말하지 않는다(01 2.5) */
+export function NewSlotRestricted() {
+  const t = useTranslations("errors.accountRestricted");
+  return <EmptyState icon={CircleSlash} title={t("title")} description={t("body")} />;
 }
 
 /** 진입 판단 조회 실패: 문구 + "Try again"(다시 조회) */

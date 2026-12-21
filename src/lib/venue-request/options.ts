@@ -35,6 +35,7 @@ export type PartnerAlternative = {
 export type RequestEntry =
   | { kind: "signedOut" }
   | { kind: "onboarding" }
+  | { kind: "restricted" }
   | { kind: "notAllowed" }
   | { kind: "gate" }
   | { kind: "ready"; category: RequestCategory; alternatives: PartnerAlternative[] };
@@ -55,7 +56,7 @@ export async function loadRequestEntry(
     const code = error instanceof Error && "code" in error ? String(error.code) : undefined;
     throw new RequestOptionsError("access", code);
   });
-  if (access.kind === "signedOut" || access.kind === "onboarding") return access;
+  if (access.kind === "signedOut" || access.kind === "onboarding" || access.kind === "restricted") return access;
 
   const categoriesRes = await db
     .from("activity_categories")

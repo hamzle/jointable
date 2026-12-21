@@ -4,6 +4,7 @@
 import type { OperatorActionResult } from "./guard";
 import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
+import { setUserSuspension, type SuspensionResult } from "./users";
 
 /** 인증 앱 코드를 검증한다. 성공하면 세션 쿠키가 aal2로 바뀌고 감사 로그(session.mfa_verified)가 남는다 */
 export async function verifyMfaAction(input: { factorId: string; code: string }): Promise<MfaVerifyResult> {
@@ -18,4 +19,14 @@ export async function setReportStatusAction(input: {
   note: string;
 }): Promise<OperatorActionResult<{ status: ReportStatus }>> {
   return setReportStatus(input);
+}
+
+/** 사용자 정지·해제(JT-803). 정지하면 시작 전 모임에서 빠진다. 권한 확인·감사 기록은 runOperatorAction이 한다 */
+export async function setUserSuspensionAction(input: {
+  userId: string;
+  suspend: boolean;
+  note: string;
+  reportId?: string;
+}): Promise<OperatorActionResult<SuspensionResult>> {
+  return setUserSuspension(input);
 }

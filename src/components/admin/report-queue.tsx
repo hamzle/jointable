@@ -17,20 +17,29 @@ function queueHref(view: ReportView, user: string | undefined) {
   return { pathname: "/admin/reports", query };
 }
 
-/** 사람 칸: 표시 이름 + 짧은 id. 누르면 그 사람이 관련된 신고만 거른다 */
+/** 사람 칸: 표시 이름 + 짧은 id(누르면 그 사람이 관련된 신고만 거른다), 사용자 관리 링크(JT-803) */
 async function PersonCell({ person, view }: { person: PersonRef; view: ReportView }) {
   const t = await getTranslations("admin.reports");
   const name = person.name ?? t("unknownPerson");
   return (
-    <Link
-      href={queueHref(view, person.id)}
-      className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
-      data-testid="report-person"
-    >
-      <span>{name}</span>
-      <span className="text-caption text-muted-foreground tabular-nums">{person.id.slice(0, ID_PREFIX)}</span>
-      <span className="sr-only">{t("personFilterHint")}</span>
-    </Link>
+    <div className="flex flex-col items-start">
+      <Link
+        href={queueHref(view, person.id)}
+        className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
+        data-testid="report-person"
+      >
+        <span>{name}</span>
+        <span className="text-caption text-muted-foreground tabular-nums">{person.id.slice(0, ID_PREFIX)}</span>
+        <span className="sr-only">{t("personFilterHint")}</span>
+      </Link>
+      <Link
+        href={`/admin/users/${person.id}`}
+        className="inline-flex min-h-11 items-center text-caption text-primary underline-offset-4 hover:underline"
+      >
+        {t("viewUser")}
+        <span className="sr-only"> {name}</span>
+      </Link>
+    </div>
   );
 }
 

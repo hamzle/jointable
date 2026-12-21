@@ -82,7 +82,15 @@
       "NOT_OPERATOR": "운영자만 할 수 있어요.",
       "REPORT_NOT_FOUND": "신고를 찾을 수 없어요. 목록을 새로고침하세요.",
       "REPORT_STALE": "다른 운영자가 이 신고를 바꿨어요. 새로고침해서 최신 상태를 확인하세요.",
-      "INVALID_TRANSITION": "지금 상태에서는 그 상태로 바꿀 수 없어요."
+      "INVALID_TRANSITION": "지금 상태에서는 그 상태로 바꿀 수 없어요.",
+      "CANNOT_SUSPEND_SELF": "자기 자신은 정지할 수 없어요.",
+      "USER_NOT_FOUND": "이 사람을 찾을 수 없어요.",
+      "ALREADY_SUSPENDED": "이미 정지된 사람이에요. 새로고침해서 최신 상태를 확인하세요.",
+      "NOT_SUSPENDED": "정지되지 않은 사람이에요. 새로고침해서 최신 상태를 확인하세요."
+    },
+    "accountRestricted": {
+      "title": "지금은 모임을 열 수 없어요",
+      "body": "지금은 이 계정으로 모임에 참여하거나 모임을 열 수 없어요. 잘못된 것 같다면 JoinTable 팀에 문의해 주세요."
     }
   },
   "localeSwitcher": {
@@ -852,7 +860,9 @@
       },
       "actions": {
         "session_mfa_verified": "2단계 인증으로 로그인",
-        "report_set_status": "신고 상태 변경"
+        "report_set_status": "신고 상태 변경",
+        "user_suspend": "사용자 정지",
+        "user_unsuspend": "정지 해제"
       },
       "empty": "아직 운영 기록이 없어요.",
       "error": "운영 기록을 불러오지 못했어요.",
@@ -880,7 +890,8 @@
     "nav": {
       "label": "운영자 메뉴",
       "home": "운영 기록",
-      "reports": "신고"
+      "reports": "신고",
+      "users": "사용자"
     },
     "reports": {
       "title": "신고",
@@ -945,7 +956,83 @@
         "submit": "저장",
         "saved": "저장했어요. 이제 {status} 상태예요."
       },
-      "personFilterHint": "관련 신고 보기"
+      "personFilterHint": "관련 신고 보기",
+      "viewUser": "사용자 관리"
+    },
+    "users": {
+      "title": "사용자",
+      "description": "정지된 사람은 모임을 열거나 참여할 수 없어요. 신고에서 사람을 열거나 사용자 id를 입력하세요.",
+      "lookup": {
+        "label": "사용자 id",
+        "hint": "신고 화면에 보이는 전체 id를 붙여 넣으세요.",
+        "submit": "열기",
+        "invalid": "전체 사용자 id를 입력하세요."
+      },
+      "suspended": {
+        "title": "정지 중",
+        "caption": "{count, plural, =0 {없음} other {#명}}, 서울 시간",
+        "captionLimited": "앞의 {count}명, 서울 시간.",
+        "columns": {
+          "person": "사람",
+          "since": "정지한 때"
+        },
+        "unknownTime": "알 수 없음",
+        "empty": "정지된 사람이 없어요."
+      },
+      "error": "이 사람의 정보를 불러오지 못했어요.",
+      "listError": "정지된 사용자를 불러오지 못했어요.",
+      "back": "사용자 목록으로",
+      "notFound": "이 사람을 찾을 수 없어요.",
+      "unknownPerson": "알 수 없음",
+      "fields": {
+        "status": "상태",
+        "joined": "가입",
+        "profile": "프로필",
+        "reportsAbout": "이 사람에 대한 신고",
+        "reportsBy": "이 사람이 한 신고"
+      },
+      "status": {
+        "suspended": "정지",
+        "active": "정상"
+      },
+      "profile": {
+        "complete": "온보딩 완료",
+        "incomplete": "온보딩 전"
+      },
+      "reportCount": "{count, plural, =0 {없음} other {#건}}",
+      "seeReports": "이 사람 관련 신고 보기",
+      "upcoming": {
+        "title": "예정된 모임",
+        "hint": "아직 시작하지 않은 모임이에요. 정지하면 이 모임들에서 빠져요.",
+        "empty": "예정된 모임이 없어요.",
+        "host": "호스트",
+        "guest": "게스트",
+        "limited": "앞의 {count}개만 보여요."
+      },
+      "history": {
+        "title": "정지 이력",
+        "empty": "정지한 적이 없어요.",
+        "suspend": "정지",
+        "unsuspend": "정지 해제",
+        "by": "{name}, {time}",
+        "cleanup": "모임 {left}개에서 빠짐, {cancelled}개 취소",
+        "report": "관련 신고"
+      },
+      "form": {
+        "suspendTitle": "이 사람 정지하기",
+        "unsuspendTitle": "정지 해제하기",
+        "noteLabel": "사유",
+        "noteHint": "꼭 적어 주세요. 운영자만 볼 수 있고, 당사자에게는 사유를 알리지 않아요.",
+        "noteCount": "{count}/{max}자",
+        "linkedReport": "관련 신고",
+        "suspendWarning": "{count, plural, =0 {예정된 모임이 없어요.} other {예정된 모임 #개에서 빠져요. 호스트인 모임은 먼저 합류한 게스트가 이어받고, 게스트가 없으면 취소돼요.}}",
+        "unsuspendHint": "빠졌던 모임은 되돌리지 않아요.",
+        "selfHint": "자기 자신은 정지할 수 없어요.",
+        "submitSuspend": "정지",
+        "submitUnsuspend": "정지 해제",
+        "doneSuspend": "정지했어요. 모임 {left}개에서 뺐어요.",
+        "doneUnsuspend": "정지를 해제했어요."
+      }
     }
   }
 }

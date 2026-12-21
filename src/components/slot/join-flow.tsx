@@ -25,7 +25,7 @@ import { SwapDialog } from "./swap-dialog";
  * 1. 첫 참여면 "Before your first table" 시트 → "Got it, join this table"을 눌러야 join_slot을 부른다.
  *    확인하면 이 기기에 표시해 두어(참여가 실패해도) 다시 띄우지 않는다. 기록이 생기면 다른 기기에서도 안 뜬다.
  * 2. 결과로만 화면을 바꾼다(낙관적 UI 없음): 성공 토스트 + 다시 조회, TIME_CONFLICT는 교체 대화상자,
- *    PROFILE_INCOMPLETE는 문구 + 온보딩 시트, 그 밖은 04 4절 문구(NOT_AVAILABLE은 사유를 드러내지 않는다).
+ *    PROFILE_INCOMPLETE는 문구 + 온보딩 시트(이미 온보딩한 사용자면 정지라서 일반 안내만, JT-803), 그 밖은 04 4절 문구(NOT_AVAILABLE은 사유를 드러내지 않는다).
  * 3. 교체(JT-209): 대화상자의 "Swap and join"이 같은 모임으로 join_slot(p_swap=true)을 다시 부른다.
  *    응답이 올 때까지 대화상자는 열린 채 버튼만 처리 중이고, 성공하면 "Swapped to this table" + 다시 조회(두 모임의 미터),
  *    실패하면 4절 문구만 보인다(기존 일정은 서버가 그대로 둔다).
@@ -133,6 +133,9 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
           // 온보딩을 마치면 보존한 의도로 다시 참여 흐름에 들어온다
           saveIntent({ kind: "join", slotId });
           signIn.openOnboarding();
+          return;
+        case "restricted":
+          toast.show({ tone: "error", message: tErrors("accountRestricted.body") });
           return;
         case "signedOut":
           signIn.open({ kind: "join", slotId });

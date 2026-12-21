@@ -117,7 +117,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 **검사 순서 (위에서부터 처음 걸리는 코드가 반환됨)**
 
 1. `AUTH_REQUIRED`
-2. `PROFILE_INCOMPLETE` — 사용자 행 없음, 온보딩 미완료, 정지
+2. `PROFILE_INCOMPLETE` — 사용자 행 없음, 온보딩 미완료, 정지(JT-803 운영자 정지)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
 5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음
@@ -484,12 +484,34 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **앱 계층:** `/admin/reports`(큐: `?status=open|new|reviewing|resolved|dismissed|all&user=<uuid>`, 처리할 것은 오래된 순, 최대 100건, 상태별 건수) → `/admin/reports/[id]`(상세와 상태 바꾸기). 사람을 누르면 그 사람이 신고자나 대상인 신고만 거른다. Server Action `setReportStatusAction` → `runOperatorAction`(감사 `report.set_status`, 대상 `report`, detail `{ from, to, has_note }`, 메모 내용은 넣지 않는다). `src/lib/admin/reports.ts`.
 
+### 3.12 사용자 정지·해제 (JT-803)
+
+마이그레이션 `20261224000000_user_suspension.sql`.
+
+- 정지 플래그는 기존 `users.is_suspended`다(사용자가 직접 바꿀 수 없다). 사유·이력은 새 표 `user_suspensions`(`user_id` `action`(`suspend`|`unsuspend`) `operator_id`(FK 없음) `note`(1~500자, 필수) `report_id`(선택) `left_tables` `cancelled_tables` `created_at`)에 둔다. RLS를 켜고 `anon`·`authenticated`는 전면 차단, `service_role`은 읽기만 한다(쓰기는 아래 RPC만).
+- 정지된 사용자의 개설·합류·장소 요청은 기존 `create_slot`·`join_slot`·`request_venue_slot`이 `PROFILE_INCOMPLETE`로 막는다(01 2.5, 사유 비노출).
+- `admin_set_user_suspension(p_user_id, p_operator, p_suspend, p_note, p_report_id?)` (service role만):
+
+| 순서 | 검사 | 실패 코드 |
+|---|---|---|
+| 1 | `p_operator`가 활성 운영자 | `NOT_OPERATOR` |
+| 2 | `p_user_id`·`p_suspend`가 있고, 사유(앞뒤 공백 제거)가 1~500자. `p_report_id`를 주면 그 신고의 대상이 `p_user_id` | `INVALID_INPUT` |
+| 3 | 자기 자신이 아님 | `CANNOT_SUSPEND_SELF` |
+| 4 | 사용자가 있다(행 잠금) | `USER_NOT_FOUND` |
+| 5 | 상태가 바뀐다(정지 중인 사람을 다시 정지하거나 정지되지 않은 사람을 해제하지 않는다. 다른 운영자가 먼저 처리한 경우도 여기서 막힌다) | `ALREADY_SUSPENDED` / `NOT_SUSPENDED` |
+
+정지하면 그 사용자의 `joined` 참가 중 모임이 `open`·`confirmed`·`full`이고 아직 시작하지 않은 것을 모두 정리한다(모임 id 순으로 잠금). 참가는 `cancelled`(늦은 취소 아님, 매너 점수 차감 없음). 호스트였으면 `leave_slot`과 같이 가장 먼저 합류한 `joined` 게스트에게 승계(`host_promoted` 알림)하고, 없으면 모임을 취소한다. 그 밖에는 `refresh_slot_status`로 좌석·상태를 다시 계산한다(확정 해제 알림 포함). 정지 대상에게는 알림을 보내지 않는다. 이미 시작한 모임은 건드리지 않는다. 해제는 플래그만 되돌린다(빠진 모임은 복구하지 않는다). 성공하면 이력 한 행을 남기고 `{ ok: true, suspended, left_tables, cancelled_tables }`.
+
+**앱 계층:** `/admin/users`(사용자 id로 열기: GET `?id=<uuid>`면 상세로, 아니면 입력 오류. 정지 중인 사용자 최근 순 최대 100명) → `/admin/users/[id]`(상태, 가입일, 신고 수, 예정 모임 최대 20개, 정지 이력 최근 20건, 정지·해제 폼). 신고 큐·상세의 사람 옆 "Manage user"로 들어오며, 신고 상세의 신고 대상에서 들어오면 `?report=<신고 id>`로 그 신고를 이력에 연결한다. Server Action `setUserSuspensionAction` → `runOperatorAction`(감사 `user.suspend`|`user.unsuspend`, 대상 `user`, detail `{ has_report }`, 사유 내용은 넣지 않는다). `src/lib/admin/users.ts`.
+
+**사용자 화면:** 정지된 사용자에게 `PROFILE_INCOMPLETE`가 오면 온보딩 시트(이미 온보딩해서 `ALREADY_ONBOARDED`로 실패한다) 대신 일반 안내(`errors.accountRestricted`, "정지"라는 말 없음)를 보인다. 개설·장소 요청 화면은 진입할 때 `users.is_suspended`(본인 행)를 보고 안내 상태를 보이고, 합류는 `join_slot`이 `PROFILE_INCOMPLETE`를 돌려주면 본인 `is_onboarded`를 확인해 안내 문구를 띄운다. 진입 뒤 정지되어 개설·요청을 보낼 때 `PROFILE_INCOMPLETE`가 오면 기존 문구를 쓴다.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
 |---|---|---|---|---|
 | `AUTH_REQUIRED` | 사용자 RPC 대부분 | 로그인 필요 | | 로그인 시트 (의도 보존) |
-| `PROFILE_INCOMPLETE` | `create_slot` `join_slot` | 온보딩 미완료 또는 정지 | | 온보딩 시트 |
+| `PROFILE_INCOMPLETE` | `create_slot` `join_slot` `request_venue_slot` | 온보딩 미완료 또는 정지 | | 온보딩 시트. 이미 온보딩한 사용자(정지)면 일반 안내 `errors.accountRestricted`(3.12) |
 | `CONSENT_REQUIRED` | `complete_onboarding` `upsert_social_link` | 필수 동의 누락 | | 체크 요청 |
 | `ALREADY_ONBOARDED` | `complete_onboarding` | 이미 완료 | | 무시하고 진행 |
 | `ADULT_REQUIRED` | `create_slot` `join_slot` | 성인 확인 필요 | | 확인 안내 |
@@ -536,7 +558,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -558,10 +581,11 @@ export type RpcErrorCode =
   | 'REQUEST_NOT_FOUND' | 'REQUEST_NOT_CANCELLABLE' | 'REQUEST_NOT_OPEN'
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
   | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
-  | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION';
+  | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
+  | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED';
 ```
 
-운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
+운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
 
 ## 5. 응답 형태 요약 (TypeScript)
 
@@ -642,6 +666,8 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다. 신고자는 본인 신고의 처리 칸(`handled_by` `handled_at` `resolution_note`)을 읽을 수 없다(칸 단위 SELECT, JT-802) |
 | 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
+| 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
+| 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
 | 운영 기록 (JT-801) | `admin_audit_log` 최근 50건 + 운영자 `users.display_name` | 운영자 화면(`/admin`)에서만, 가드를 통과한 뒤 service role로 읽는다(`src/lib/admin/audit.ts`). 클라이언트는 읽을 수 없다 |
