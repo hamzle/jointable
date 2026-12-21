@@ -17,7 +17,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
 
   return (
     <div data-slot="admin-shell" className="flex min-h-dvh flex-col bg-bg">
-      <header className="border-b border-border bg-surface">
+      <header className="border-b border-border bg-surface print:hidden">
         <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2 md:px-6">
           <div className="flex flex-wrap items-center gap-3">
             <Link href="/admin" className="inline-flex min-h-11 items-center text-title-lg font-extrabold text-ink">
@@ -35,7 +35,7 @@ export default async function AdminLayout({ children, params }: LayoutProps<"/[l
         </div>
       </header>
       <ToastProvider>
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 md:px-6">{children}</main>
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col gap-6 px-4 py-8 md:px-6 print:p-0">{children}</main>
       </ToastProvider>
     </div>
   );

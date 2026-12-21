@@ -26,3 +26,18 @@ export async function loadVenueQrSecret(venueId: string): Promise<string | null>
 export function verifyVenueQr(payload: string): Promise<VenueQrResult> {
   return verifyVenuePayload(payload, loadVenueQrSecret);
 }
+
+/**
+ * 직원 PIN을 설정한 장소 id(운영자 화면, JT-807). 해시 값은 읽지 않고 있는지만 본다.
+ * venue_secrets를 읽는 곳을 이 파일 하나로 모은다(tests/supabase-boundary).
+ */
+export async function loadStaffPinVenueIds(venueIds: string[]): Promise<Set<string>> {
+  if (venueIds.length === 0) return new Set();
+  const { data, error } = await createAdminClient()
+    .from("venue_secrets")
+    .select("venue_id")
+    .in("venue_id", venueIds)
+    .not("staff_pin_hash", "is", null);
+  if (error) throw new VenueSecretError();
+  return new Set(data.map((row) => row.venue_id));
+}

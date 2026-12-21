@@ -86,7 +86,9 @@
       "CANNOT_SUSPEND_SELF": "You can't suspend yourself.",
       "USER_NOT_FOUND": "We can't find this person.",
       "ALREADY_SUSPENDED": "This person is already suspended. Refresh to see the latest.",
-      "NOT_SUSPENDED": "This person isn't suspended. Refresh to see the latest."
+      "NOT_SUSPENDED": "This person isn't suspended. Refresh to see the latest.",
+      "VENUE_NOT_FOUND": "We can't find this partner place. Refresh to see the latest.",
+      "BENEFIT_NOT_FOUND": "We can't find this perk. Refresh to see the latest."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -864,7 +866,13 @@
         "report_set_status": "Changed a report's status",
         "user_suspend": "Suspended a user",
         "user_unsuspend": "Lifted a suspension",
-        "slot_cancel": "Cancelled a table"
+        "slot_cancel": "Cancelled a table",
+        "venue_create": "Added a partner place",
+        "venue_update": "Edited a partner place",
+        "venue_rotate_qr": "Reissued a place's QR code",
+        "venue_set_pin": "Set a staff PIN",
+        "benefit_create": "Added a perk",
+        "benefit_update": "Edited a perk"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -894,7 +902,8 @@
       "home": "Activity",
       "reports": "Reports",
       "users": "Users",
-      "tables": "Tables"
+      "tables": "Tables",
+      "venues": "Places"
     },
     "reports": {
       "title": "Reports",
@@ -1130,6 +1139,125 @@
         "closed": "This table has ended or was already cancelled.",
         "submit": "Cancel table",
         "done": "Cancelled. {count, plural, =0 {No one was notified.} one {# person was notified.} other {# people were notified.}}"
+      }
+    },
+    "venues": {
+      "title": "Partner places",
+      "description": "Places that host tables, their perks, staff PIN and table QR code.",
+      "add": "Add a partner place",
+      "listTitle": "All partner places",
+      "caption": "{count, plural, =0 {No places} one {# place} other {# places}}, active first",
+      "captionLimited": "First {count} places, active first.",
+      "columns": {
+        "name": "Place",
+        "area": "Area",
+        "type": "Type",
+        "concurrent": "Tables at once",
+        "benefits": "Active perks",
+        "pin": "Staff PIN",
+        "status": "Status"
+      },
+      "status": {
+        "active": "Active",
+        "inactive": "Hidden"
+      },
+      "pin": {
+        "title": "Staff PIN",
+        "set": "A PIN is set. It can't be shown again, only replaced.",
+        "notSet": "No PIN yet. Staff need one to confirm perks.",
+        "label": "New 6-digit PIN",
+        "hint": "Share it with the place in person or by phone. Avoid repeated or sequential digits like 111111 or 123456.",
+        "invalid": "Enter 6 digits that aren't repeated or in sequence.",
+        "submit": "Save PIN",
+        "done": "PIN saved."
+      },
+      "empty": "No partner places yet.",
+      "listError": "We couldn't load places.",
+      "error": "We couldn't load this place.",
+      "back": "Back to places",
+      "notFound": "We can't find this partner place.",
+      "newTitle": "Add a partner place",
+      "types": {
+        "restaurant": "Restaurant",
+        "bar": "Bar",
+        "palace": "Palace",
+        "museum": "Museum",
+        "trail_start": "Trail start",
+        "concert_hall": "Concert hall",
+        "other": "Other"
+      },
+      "form": {
+        "title": "Place details",
+        "nameKo": "Name in Korean",
+        "nameEn": "Name in English",
+        "optional": "Optional.",
+        "type": "Type",
+        "area": "Area",
+        "address": "Address",
+        "latitude": "Latitude",
+        "longitude": "Longitude",
+        "coordsHint": "Decimal degrees, for example 37.5610 and 126.9240.",
+        "officialUrl": "Official website",
+        "officialUrlHint": "Optional. Starts with https://.",
+        "maxConcurrent": "Tables at the same time",
+        "maxConcurrentHint": "How many tables this place can host in the same time slot, {min} to {max}.",
+        "active": "Show this place",
+        "activeHint": "Hidden places can't get new tables. Tables already planned still go ahead.",
+        "invalid": "Check the fields. Names and the address are required, and the website must start with https://.",
+        "submitCreate": "Add place",
+        "submitUpdate": "Save changes",
+        "created": "Place added.",
+        "saved": "Changes saved.",
+        "hiddenWithTables": "{count, plural, one {# table at this place hasn't ended yet. It still goes ahead.} other {# tables at this place haven't ended yet. They still go ahead.}}"
+      },
+      "upcoming": "{count, plural, =0 {No upcoming tables} one {# table hasn't ended yet} other {# tables haven't ended yet}}",
+      "qr": {
+        "title": "Table QR code",
+        "description": "Guests scan this code at the table to check in. It only works at this place.",
+        "previewLabel": "QR code for {name}",
+        "download": "Download image (SVG)",
+        "print": "Open print page",
+        "missing": "This place has no QR key yet. Reissue the code to create one.",
+        "rotateTitle": "Reissue the QR code",
+        "rotateWarning": "Reissue only if the code was copied or misused. Every QR code printed before stops working right away, so print and place the new one first.",
+        "rotateConfirm": "I understand the old printed codes will stop working.",
+        "rotateSubmit": "Reissue QR code",
+        "rotated": "QR code reissued. Print the new one."
+      },
+      "benefits": {
+        "title": "Perks",
+        "description": "Everyone who checks in gets each active perk once, when at least the set number of people have checked in.",
+        "empty": "No perks yet.",
+        "newTitle": "Add a perk",
+        "editTitle": "Perk {number}",
+        "text": {
+          "en": "Text in English",
+          "ko": "Text in Korean",
+          "ja": "Text in Japanese",
+          "zh": "Text in Chinese"
+        },
+        "textHint": "Up to {max} characters. Japanese and Chinese are optional; English is shown when they're empty.",
+        "minCheckedIn": "Check-ins needed",
+        "minCheckedInHint": "{min} to {max} people.",
+        "validFrom": "Starts on",
+        "validTo": "Ends on",
+        "validHint": "Optional. Seoul dates, the end date included.",
+        "active": "Offer this perk",
+        "usage": "Given {issued, plural, =0 {to no one} one {to # person} other {to # people}}, used {redeemed}",
+        "inactive": "Not offered",
+        "invalid": "Check the fields. English and Korean text are required, and the end date can't be before the start date.",
+        "submitCreate": "Add perk",
+        "submitUpdate": "Save perk",
+        "created": "Perk added.",
+        "saved": "Perk saved."
+      },
+      "print": {
+        "title": "Print the table QR code",
+        "hint": "Use your browser's print dialog. To get a PDF, choose Save as PDF.",
+        "printButton": "Print",
+        "back": "Back to the place",
+        "heading": "Check in to your table",
+        "body": "Scan this code in the JoinTable app when your group arrives."
       }
     }
   }

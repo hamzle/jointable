@@ -714,14 +714,29 @@ isOneToOne: false
             "admin_cancel_slot":
 { Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
                            },
+"admin_rotate_venue_qr":
+{ Args: { "p_operator": string,"p_venue_id": string }; Returns: Json
+                           },
+"admin_save_benefit":
+{ Args: { "p_active": boolean,"p_benefit_id"?: string,"p_min_checked_in": number,"p_operator": string,"p_text": Json,"p_valid_from"?: string,"p_valid_to"?: string,"p_venue_id": string }; Returns: Json
+                           },
+"admin_save_venue":
+{ Args: { "p_active": boolean,"p_address": string,"p_area_code": string,"p_latitude": number,"p_longitude": number,"p_max_concurrent_slots": number,"p_name_en": string,"p_name_ko": string,"p_official_url": string,"p_operator": string,"p_venue_id"?: string,"p_venue_type": string }; Returns: Json
+                           },
 "admin_set_report_status":
 { Args: { "p_expected": string,"p_note"?: string,"p_operator": string,"p_report_id": string,"p_status": string }; Returns: Json
+                           },
+"admin_set_staff_pin":
+{ Args: { "p_operator": string,"p_pin_hash": string,"p_venue_id": string }; Returns: Json
                            },
 "admin_set_user_suspension":
 { Args: { "p_note": string,"p_operator": string,"p_report_id"?: string,"p_suspend": boolean,"p_user_id": string }; Returns: Json
                            },
 "am_i_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"benefit_text_valid":
+{ Args: { "p_text": Json }; Returns: boolean
                            },
 "cancel_venue_request":
 { Args: { "p_request_id": string }; Returns: Json

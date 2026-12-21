@@ -164,7 +164,14 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT log_admin_action(auth.uid(), 'session.mfa_verified', 'ok')$$, 'log_admin_action(uuid, text, text, text, text, jsonb)'),
   ($$SELECT admin_set_report_status(gen_random_uuid(), auth.uid(), 'new', 'reviewing')$$, 'admin_set_report_status(uuid, uuid, text, text, text)'),
   ($$SELECT admin_set_user_suspension(gen_random_uuid(), auth.uid(), true, 'x')$$, 'admin_set_user_suspension(uuid, uuid, boolean, text, uuid)'),
-  ($$SELECT admin_cancel_slot(gen_random_uuid(), auth.uid(), 'other', 'x')$$, 'admin_cancel_slot(uuid, uuid, text, text, uuid)');
+  ($$SELECT admin_cancel_slot(gen_random_uuid(), auth.uid(), 'other', 'x')$$, 'admin_cancel_slot(uuid, uuid, text, text, uuid)'),
+  ($$SELECT admin_save_venue(auth.uid(), 'x', NULL, 'restaurant', 'hongdae', 'x', 37.5, 126.9, NULL, 2, true)$$,
+     'admin_save_venue(uuid, text, text, text, text, text, double precision, double precision, text, integer, boolean, uuid)'),
+  ($$SELECT admin_rotate_venue_qr(gen_random_uuid(), auth.uid())$$, 'admin_rotate_venue_qr(uuid, uuid)'),
+  ($$SELECT admin_set_staff_pin(gen_random_uuid(), auth.uid(), 'x')$$, 'admin_set_staff_pin(uuid, uuid, text)'),
+  ($$SELECT admin_save_benefit(gen_random_uuid(), auth.uid(), '{}', 4, true)$$,
+     'admin_save_benefit(uuid, uuid, jsonb, integer, boolean, timestamptz, timestamptz, uuid)'),
+  ($$SELECT benefit_text_valid('{}')$$, 'benefit_text_valid(jsonb)');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
@@ -172,7 +179,7 @@ SELECT tests.act_as('anon');
 SELECT throws_ok(stmt, '42501', NULL, 'anon: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
 SELECT tests.act_as('postgres');
 SELECT ok(has_function_privilege('service_role', sig, 'EXECUTE'), 'service_role: ' || split_part(sig, '(', 1) || ' 실행 권한')
-  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)');
+  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)', 'benefit_text_valid(jsonb)');
 
 -- ---------------------------------------------------------------------
 -- 5. 다른 사용자의 데이터는 보이지 않는다 (A가 B의 행을 조회)

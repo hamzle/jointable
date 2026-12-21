@@ -26,6 +26,16 @@ export const slotCancelOk = z
     notified,
   }));
 
+// admin_save_venue(JT-807): 저장한 장소와 끝나지 않은 모임 수(비활성화 안내용)
+export const venueSaveOk = z
+  .looseObject({ venue_id: z.guid(), created: z.boolean(), upcoming_tables: z.number().int().min(0) })
+  .transform(({ venue_id, created, upcoming_tables }) => ({ venueId: venue_id, created, upcomingTables: upcoming_tables }));
+
+// admin_save_benefit(JT-807): 저장한 혜택
+export const benefitSaveOk = z
+  .looseObject({ benefit_id: z.guid(), created: z.boolean() })
+  .transform(({ benefit_id, created }) => ({ benefitId: benefit_id, created }));
+
 // log_admin_action(JT-801): 감사 로그 행 id
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 

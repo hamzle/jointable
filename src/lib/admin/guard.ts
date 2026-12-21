@@ -46,6 +46,8 @@ type OperatorContext = { operatorId: string; admin: ReturnType<typeof createAdmi
 export async function runOperatorAction<T>(
   entry: AuditEntry,
   run: (ctx: OperatorContext) => Promise<OperatorActionResult<T>>,
+  /** 성공했을 때만 아는 값(새로 만든 대상의 id 등)으로 감사 항목을 보탠다 */
+  auditOnSuccess?: (data: T) => Pick<AuditEntry, "targetId" | "detail">,
 ): Promise<OperatorActionResult<T>> {
   const session = await operatorSession();
   if (session.access !== "ok") {
@@ -62,13 +64,14 @@ export async function runOperatorAction<T>(
     result = { ok: false, code: "SYSTEM" };
   }
 
+  const extra = result.ok && auditOnSuccess ? auditOnSuccess(result.data) : {};
   const audit = await logAdminAction(admin, {
     p_operator: session.operatorId,
     p_action: entry.action,
     p_result: result.ok ? "ok" : result.code,
     p_target_type: entry.targetType,
-    p_target_id: entry.targetId,
-    p_detail: entry.detail ?? {},
+    p_target_id: extra.targetId ?? entry.targetId,
+    p_detail: { ...entry.detail, ...extra.detail },
   });
   if (!audit.ok) {
     // 행동은 이미 끝났다. 감사 기록 실패는 서버 로그로 남겨 운영 경보로 잡는다(docs/08-logging.md)

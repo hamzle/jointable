@@ -21,7 +21,7 @@
   - 탭과 상세: 피드, 상세(참여 중, 미참여), My(요청 카드 포함), 알림, Me, 신뢰 인증, 차단 목록.
   - 개설·요청·체크인: 개설 1~5단계, 장소 요청, 체크인.
   - 시트: 첫 합류 안전 안내, 신고.
-- 운영자 화면(`e2e/admin.spec.ts`, `e2e/admin-reports.spec.ts`, `e2e/admin-users.spec.ts`, `e2e/admin-tables.spec.ts`): 2단계 인증(등록 en, 검증 ko), 운영 기록(en, ko), 신고 큐(en, ko), 신고 상세(en, ko), 사용자 목록·id 입력 오류(ko), 사용자 상세(en, ko), 모임 목록(en), 모임 상세(en, 취소 후 ko). 정지된 사용자의 개설 안내 화면(en), 취소 알림이 있는 알림 화면(ko). 데스크톱 우선 화면이지만 같은 기준(44px, 200% 확대)을 적용한다. 넓은 표는 스크롤 영역(`role="region"`, `tabIndex=0`, `relative`) 안에서만 가로로 넘친다.
+- 운영자 화면(`e2e/admin.spec.ts`, `e2e/admin-reports.spec.ts`, `e2e/admin-users.spec.ts`, `e2e/admin-tables.spec.ts`, `e2e/admin-venues.spec.ts`): 2단계 인증(등록 en, 검증 ko), 운영 기록(en, ko), 신고 큐(en, ko), 신고 상세(en, ko), 사용자 목록·id 입력 오류(ko), 사용자 상세(en, ko), 모임 목록(en), 모임 상세(en, 취소 후 ko), 제휴 장소 목록·추가·상세·QR 인쇄(en). 정지된 사용자의 개설 안내 화면(en), 취소 알림이 있는 알림 화면(ko). 데스크톱 우선 화면이지만 같은 기준(44px, 200% 확대)을 적용한다. 넓은 표는 스크롤 영역(`role="region"`, `tabIndex=0`, `relative`) 안에서만 가로로 넘친다.
 
 검사 도구는 `e2e/support/a11y.ts`의 `expectAccessible(page, 화면 이름, 로케일)`. 새 화면이나 시트를 만들면 이 스펙에 한 줄을 추가한다. 한 화면에서 나온 문제를 모두 모아 한 번에 보여 준다(`expect.soft`).
 

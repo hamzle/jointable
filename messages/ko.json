@@ -86,7 +86,9 @@
       "CANNOT_SUSPEND_SELF": "자기 자신은 정지할 수 없어요.",
       "USER_NOT_FOUND": "이 사람을 찾을 수 없어요.",
       "ALREADY_SUSPENDED": "이미 정지된 사람이에요. 새로고침해서 최신 상태를 확인하세요.",
-      "NOT_SUSPENDED": "정지되지 않은 사람이에요. 새로고침해서 최신 상태를 확인하세요."
+      "NOT_SUSPENDED": "정지되지 않은 사람이에요. 새로고침해서 최신 상태를 확인하세요.",
+      "VENUE_NOT_FOUND": "이 제휴 장소를 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요.",
+      "BENEFIT_NOT_FOUND": "이 혜택을 찾을 수 없어요. 새로고침해서 최신 상태를 확인하세요."
     },
     "accountRestricted": {
       "title": "지금은 모임을 열 수 없어요",
@@ -864,7 +866,13 @@
         "report_set_status": "신고 상태 변경",
         "user_suspend": "사용자 정지",
         "user_unsuspend": "정지 해제",
-        "slot_cancel": "모임 강제 취소"
+        "slot_cancel": "모임 강제 취소",
+        "venue_create": "제휴 장소 추가",
+        "venue_update": "제휴 장소 수정",
+        "venue_rotate_qr": "장소 QR 코드 재발급",
+        "venue_set_pin": "직원 PIN 설정",
+        "benefit_create": "혜택 추가",
+        "benefit_update": "혜택 수정"
       },
       "empty": "아직 운영 기록이 없어요.",
       "error": "운영 기록을 불러오지 못했어요.",
@@ -894,7 +902,8 @@
       "home": "운영 기록",
       "reports": "신고",
       "users": "사용자",
-      "tables": "모임"
+      "tables": "모임",
+      "venues": "장소"
     },
     "reports": {
       "title": "신고",
@@ -1130,6 +1139,125 @@
         "closed": "이미 끝났거나 취소된 모임이에요.",
         "submit": "모임 취소",
         "done": "취소했어요. {count, plural, =0 {알림을 받은 사람이 없어요.} other {#명에게 알렸어요.}}"
+      }
+    },
+    "venues": {
+      "title": "제휴 장소",
+      "description": "모임을 여는 장소와 혜택, 직원 PIN, 테이블 QR 코드를 관리해요.",
+      "add": "제휴 장소 추가",
+      "listTitle": "전체 제휴 장소",
+      "caption": "{count, plural, =0 {장소 없음} other {장소 #곳}}, 표시 중인 장소 먼저",
+      "captionLimited": "앞의 {count}곳, 표시 중인 장소 먼저.",
+      "columns": {
+        "name": "장소",
+        "area": "지역",
+        "type": "종류",
+        "concurrent": "동시 모임",
+        "benefits": "제공 중인 혜택",
+        "pin": "직원 PIN",
+        "status": "상태"
+      },
+      "status": {
+        "active": "표시 중",
+        "inactive": "숨김"
+      },
+      "pin": {
+        "title": "직원 PIN",
+        "set": "PIN이 설정돼 있어요. 다시 볼 수는 없고 새로 설정만 할 수 있어요.",
+        "notSet": "아직 PIN이 없어요. 직원이 혜택을 확인하려면 필요해요.",
+        "label": "새 PIN 6자리",
+        "hint": "장소에 직접 또는 전화로 알려 주세요. 111111이나 123456처럼 반복되거나 이어지는 숫자는 피해 주세요.",
+        "invalid": "반복되거나 이어지지 않는 숫자 6자리를 입력하세요.",
+        "submit": "PIN 저장",
+        "done": "PIN을 저장했어요."
+      },
+      "empty": "아직 제휴 장소가 없어요.",
+      "listError": "장소를 불러오지 못했어요.",
+      "error": "이 장소를 불러오지 못했어요.",
+      "back": "장소 목록으로",
+      "notFound": "이 제휴 장소를 찾을 수 없어요.",
+      "newTitle": "제휴 장소 추가",
+      "types": {
+        "restaurant": "식당",
+        "bar": "주점",
+        "palace": "고궁",
+        "museum": "박물관",
+        "trail_start": "둘레길 출발점",
+        "concert_hall": "공연장",
+        "other": "기타"
+      },
+      "form": {
+        "title": "장소 정보",
+        "nameKo": "한국어 이름",
+        "nameEn": "영어 이름",
+        "optional": "선택이에요.",
+        "type": "종류",
+        "area": "지역",
+        "address": "주소",
+        "latitude": "위도",
+        "longitude": "경도",
+        "coordsHint": "십진수 좌표예요. 예: 37.5610, 126.9240",
+        "officialUrl": "공식 웹사이트",
+        "officialUrlHint": "선택이에요. https://로 시작해야 해요.",
+        "maxConcurrent": "같은 시간 모임 수",
+        "maxConcurrentHint": "같은 시간대에 이 장소에서 열 수 있는 모임 수예요. {min}~{max}",
+        "active": "이 장소 표시",
+        "activeHint": "숨긴 장소에는 새 모임을 열 수 없어요. 이미 잡힌 모임은 그대로 진행돼요.",
+        "invalid": "입력값을 확인해 주세요. 이름과 주소는 꼭 적어야 하고, 웹사이트는 https://로 시작해야 해요.",
+        "submitCreate": "장소 추가",
+        "submitUpdate": "변경 저장",
+        "created": "장소를 추가했어요.",
+        "saved": "변경을 저장했어요.",
+        "hiddenWithTables": "이 장소에 아직 끝나지 않은 모임이 {count}개 있어요. 그 모임은 그대로 진행돼요."
+      },
+      "upcoming": "{count, plural, =0 {예정된 모임 없음} other {끝나지 않은 모임 #개}}",
+      "qr": {
+        "title": "테이블 QR 코드",
+        "description": "참가자가 테이블에서 이 코드를 스캔해 체크인해요. 이 장소에서만 통해요.",
+        "previewLabel": "{name} QR 코드",
+        "download": "이미지 내려받기(SVG)",
+        "print": "인쇄 화면 열기",
+        "missing": "이 장소에는 아직 QR 키가 없어요. 코드를 재발급하면 만들어져요.",
+        "rotateTitle": "QR 코드 재발급",
+        "rotateWarning": "코드가 복제되거나 악용됐을 때만 재발급하세요. 이전에 인쇄한 QR은 바로 쓸 수 없게 되니 새 코드를 먼저 인쇄해 붙여 주세요.",
+        "rotateConfirm": "이전에 인쇄한 코드를 더 이상 쓸 수 없다는 것을 확인했어요.",
+        "rotateSubmit": "QR 코드 재발급",
+        "rotated": "QR 코드를 재발급했어요. 새 코드를 인쇄하세요."
+      },
+      "benefits": {
+        "title": "혜택",
+        "description": "체크인 인원이 기준 이상이 되면 체크인한 모든 사람에게 제공 중인 혜택이 한 번씩 발급돼요.",
+        "empty": "아직 혜택이 없어요.",
+        "newTitle": "혜택 추가",
+        "editTitle": "혜택 {number}",
+        "text": {
+          "en": "영어 문구",
+          "ko": "한국어 문구",
+          "ja": "일본어 문구",
+          "zh": "중국어 문구"
+        },
+        "textHint": "{max}자까지 적을 수 있어요. 일본어와 중국어는 선택이고, 비어 있으면 영어 문구가 보여요.",
+        "minCheckedIn": "필요한 체크인 인원",
+        "minCheckedInHint": "{min}~{max}명",
+        "validFrom": "시작일",
+        "validTo": "종료일",
+        "validHint": "선택이에요. 서울 날짜 기준이고 종료일도 포함해요.",
+        "active": "이 혜택 제공",
+        "usage": "{issued}명에게 발급, {redeemed}명 사용",
+        "inactive": "제공 안 함",
+        "invalid": "입력값을 확인해 주세요. 영어와 한국어 문구는 꼭 적어야 하고, 종료일은 시작일보다 빠를 수 없어요.",
+        "submitCreate": "혜택 추가",
+        "submitUpdate": "혜택 저장",
+        "created": "혜택을 추가했어요.",
+        "saved": "혜택을 저장했어요."
+      },
+      "print": {
+        "title": "테이블 QR 코드 인쇄",
+        "hint": "브라우저의 인쇄 창을 쓰세요. PDF가 필요하면 'PDF로 저장'을 고르세요.",
+        "printButton": "인쇄",
+        "back": "장소로 돌아가기",
+        "heading": "모임 체크인",
+        "body": "일행이 모이면 JoinTable 앱에서 이 코드를 스캔하세요."
       }
     }
   }

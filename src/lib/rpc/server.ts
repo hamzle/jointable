@@ -2,7 +2,17 @@ import "server-only";
 // 서버 전용 RPC 래퍼. service role 클라이언트(lib/supabase/admin)로만 호출하고,
 // 호출 전에 권한 검증(QR 서명, 직원 PIN, 운영자 권한 등)을 마쳐야 한다.
 import { callRpc, type Db, type RpcArgs } from "./call";
-import { auditLogOk, checkedInOk, emptyOk, rateLimitOk, reportStatusOk, slotCancelOk, userSuspensionOk } from "./schemas";
+import {
+  auditLogOk,
+  benefitSaveOk,
+  checkedInOk,
+  emptyOk,
+  rateLimitOk,
+  reportStatusOk,
+  slotCancelOk,
+  userSuspensionOk,
+  venueSaveOk,
+} from "./schemas";
 
 export const performCheckIn = (admin: Db, args: RpcArgs<"perform_check_in">) =>
   callRpc(admin, "perform_check_in", args, checkedInOk);
@@ -33,3 +43,15 @@ export const adminSetUserSuspension = (admin: Db, args: RpcArgs<"admin_set_user_
 
 export const adminCancelSlot = (admin: Db, args: RpcArgs<"admin_cancel_slot">) =>
   callRpc(admin, "admin_cancel_slot", args, slotCancelOk);
+
+export const adminSaveVenue = (admin: Db, args: RpcArgs<"admin_save_venue">) =>
+  callRpc(admin, "admin_save_venue", args, venueSaveOk);
+
+export const adminRotateVenueQr = (admin: Db, args: RpcArgs<"admin_rotate_venue_qr">) =>
+  callRpc(admin, "admin_rotate_venue_qr", args, emptyOk);
+
+export const adminSetStaffPin = (admin: Db, args: RpcArgs<"admin_set_staff_pin">) =>
+  callRpc(admin, "admin_set_staff_pin", args, emptyOk);
+
+export const adminSaveBenefit = (admin: Db, args: RpcArgs<"admin_save_benefit">) =>
+  callRpc(admin, "admin_save_benefit", args, benefitSaveOk);

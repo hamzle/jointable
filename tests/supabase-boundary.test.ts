@@ -44,9 +44,12 @@ describe("server-only boundary", () => {
     "src/lib/admin/reports.ts",
     "src/lib/admin/users.ts",
     "src/lib/admin/tables.ts",
+    "src/lib/admin/venues.ts",
+    "src/lib/admin/staff-pin.ts",
     "src/lib/qr/index.ts",
     "src/lib/qr/payload.ts",
     "src/lib/qr/venue-secret.ts",
+    "src/lib/qr/print.ts",
   ])(
     "%s starts with import 'server-only'",
     (path) => {

@@ -6,6 +6,15 @@ import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
+import type { BenefitInput, VenueInput } from "./venue-fields";
+import {
+  rotateVenueQr,
+  saveBenefit,
+  saveVenue,
+  setStaffPin,
+  type SaveBenefitResult,
+  type SaveVenueResult,
+} from "./venues";
 
 /** 인증 앱 코드를 검증한다. 성공하면 세션 쿠키가 aal2로 바뀌고 감사 로그(session.mfa_verified)가 남는다 */
 export async function verifyMfaAction(input: { factorId: string; code: string }): Promise<MfaVerifyResult> {
@@ -40,4 +49,24 @@ export async function cancelSlotAction(input: {
   reportId?: string;
 }): Promise<OperatorActionResult<CancelSlotResult>> {
   return cancelSlot(input);
+}
+
+/** 제휴 장소 만들기·고치기(JT-807). 만들 때 QR 서명 키가 함께 생긴다 */
+export async function saveVenueAction(input: VenueInput): Promise<OperatorActionResult<SaveVenueResult>> {
+  return saveVenue(input);
+}
+
+/** QR 서명 키 재발급(JT-807). 이전에 인쇄한 QR은 더 이상 쓸 수 없다 */
+export async function rotateVenueQrAction(input: { venueId: string }): Promise<OperatorActionResult<Record<string, never>>> {
+  return rotateVenueQr(input);
+}
+
+/** 직원 PIN 설정(JT-807). PIN은 서버에서 해시만 저장한다 */
+export async function setStaffPinAction(input: { venueId: string; pin: string }): Promise<OperatorActionResult<Record<string, never>>> {
+  return setStaffPin(input);
+}
+
+/** 혜택 만들기·고치기(JT-807) */
+export async function saveBenefitAction(input: BenefitInput): Promise<OperatorActionResult<SaveBenefitResult>> {
+  return saveBenefit(input);
 }
