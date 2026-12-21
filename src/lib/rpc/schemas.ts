@@ -4,6 +4,9 @@ import { z } from "zod";
 
 export const emptyOk = z.looseObject({}).transform(() => ({}));
 
+// log_admin_action(JT-801): 감사 로그 행 id
+export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
+
 export const createSlotOk = z.object({ slot_id: z.guid() });
 export const joinSlotOk = z.object({ slot_id: z.guid(), swapped: z.boolean() });
 export const leaveSlotOk = z.object({

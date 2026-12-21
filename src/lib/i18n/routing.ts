@@ -16,5 +16,8 @@ export const routing = defineRouting({
 
 export type Locale = (typeof routing.locales)[number];
 
+/** next-intl이 쓰는 언어 쿠키 이름(기본값) */
+export const LOCALE_COOKIE = "NEXT_LOCALE";
+
 /** 화면 시간대. 저장은 UTC(TIMESTAMPTZ), 표시는 서울 기준(BR-13). */
 export const TIME_ZONE = "Asia/Seoul";

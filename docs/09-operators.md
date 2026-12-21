@@ -1,0 +1,56 @@
+# 09. 운영자 계정 운영 절차 (JT-801)
+
+운영자 화면(`/admin`)에 들어갈 사람을 정하고 관리하는 절차다. 규칙과 구조는 `02-rpc-contract.md` 3.10을 따른다.
+
+## 1. 규칙 요약
+
+- 역할은 하나다. `operators`에 행이 있고 `revoked_at`이 비어 있으면 운영자다(D-3).
+- 운영자는 로그인할 때마다 인증 앱(TOTP) 코드로 2단계 인증을 해야 `/admin`에 들어간다. 처음 들어오면 인증 앱 등록 화면이 나온다.
+- 운영자 행동은 모두 `admin_audit_log`에 남는다. 기록은 고치거나 지울 수 없다(service role도 불가).
+- 앱에는 운영자를 부여·회수하는 화면이 없다. 아래 SQL로만 한다.
+
+## 2. 처음 배포할 때 (1회)
+
+1. Supabase 대시보드 → Authentication → Multi-Factor에서 **TOTP(App Authenticator)** 의 등록과 검증을 켠다. 로컬은 `supabase/config.jsonc`의 `auth.mfa.totp`에 켜져 있다.
+2. 마이그레이션 `20261222000000_operators.sql`이 적용됐는지 확인한다.
+3. 첫 운영자를 아래 3절로 부여한다(`granted_by`는 비워 둔다).
+
+## 3. 부여
+
+운영자로 정할 사람이 먼저 앱에 한 번 로그인해 계정을 만들어야 한다. SQL 편집기(대시보드, postgres 권한)에서:
+
+```sql
+-- 이메일로 사용자 id를 찾는다(결과를 다른 곳에 옮겨 적지 않는다)
+SELECT id FROM auth.users WHERE email = '<운영자 이메일>';
+
+INSERT INTO operators (user_id, granted_by, note)
+VALUES ('<사용자 id>', '<부여하는 운영자 id 또는 NULL>', '<사유: 예) 2027-01 파일럿 운영>')
+ON CONFLICT (user_id) DO UPDATE SET revoked_at = NULL, granted_by = EXCLUDED.granted_by, note = EXCLUDED.note;
+```
+
+- `note`에는 개인정보(이름, 이메일, 연락처)를 넣지 않는다.
+- 부여는 바로 반영된다. 이미 로그인한 사람도 다음 요청부터 `/admin`에 들어갈 수 있다(2단계 인증 후).
+
+## 4. 회수
+
+```sql
+UPDATE operators SET revoked_at = NOW() WHERE user_id = '<사용자 id>';
+```
+
+- 다음 요청부터 `/admin`이 403이고, 운영자 Action도 막힌다. 열려 있던 화면에서 행동을 시도하면 `FORBIDDEN`이 나온다.
+- 행을 지우지 않는다(누가 언제 부여·회수했는지 남긴다). 계정이 탈퇴로 지워지면 `operators` 행은 함께 지워지지만 감사 기록은 남는다.
+
+## 5. 인증 앱을 잃어버렸을 때
+
+본인 확인을 마친 뒤, 다른 운영자가 대시보드 → Authentication → Users에서 그 사용자의 MFA factor를 지운다(또는 SQL 편집기에서 `DELETE FROM auth.mfa_factors WHERE user_id = '<사용자 id>';`). 다음 로그인 때 등록 화면이 다시 나온다. 이 조치는 감사 로그에 자동으로 남지 않으므로 날짜와 사유를 운영 기록에 따로 적는다.
+
+## 6. 감사 기록 보기
+
+- 화면: `/admin` 첫 페이지의 "최근 운영 기록"(최근 50건).
+- SQL: `SELECT created_at, operator_id, action, target_type, target_id, result, detail FROM admin_audit_log ORDER BY created_at DESC LIMIT 100;`
+- 잘못된 코드 시도는 감사 기록에 남지 않는다(성공한 인증만 `session.mfa_verified`로 남는다).
+
+## 7. 2단계 인증 시도 제한
+
+- 화면의 코드 검증은 서버가 사용자별 5분 5회로 제한한다(`RATE_LIMITS.adminMfa`). 넘으면 "5분 뒤에 다시 시도" 문구가 나온다.
+- 한계: 운영자 비밀번호(또는 이메일 OTP)로 이미 로그인한 공격자는 자기 토큰으로 Supabase Auth API를 직접 불러 이 제한을 건너뛸 수 있다. 로컬 Supabase Auth는 MFA 검증 횟수를 따로 제한하지 않았다. 배포 전에 원격 프로젝트의 Auth rate limit 설정을 확인하고, 요금제가 허용하면 Supabase Auth Hook(MFA verification attempt)으로 실패 횟수를 막는 것을 검토한다.

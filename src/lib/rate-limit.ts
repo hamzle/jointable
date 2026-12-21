@@ -1,6 +1,6 @@
 import "server-only";
 // 서버 rate limit (06-backlog D-16: Postgres rate_limits 테이블 + hit_rate_limit, service role).
-// 무차별 대입 가능 경로(QR 체크인, 체크인 코드, 직원 PIN)에서 RPC를 부르기 전에 확인한다(CLAUDE.md 9절, 01 G10).
+// 무차별 대입 가능 경로(QR 체크인, 체크인 코드, 직원 PIN, 운영자 2단계 인증)에서 RPC를 부르기 전에 확인한다(CLAUDE.md 9절, 01 G10).
 // 키에는 개인정보를 넣지 않는다(UUID만).
 import type { Db } from "@/lib/rpc/call";
 import { hitRateLimit } from "@/lib/rpc/server";
@@ -11,6 +11,8 @@ export type RateLimitRule = { name: string; max: number; windowSeconds: number }
 export const RATE_LIMITS = {
   qrCheckIn: { name: "checkin:qr", max: 5, windowSeconds: 60 },
   codeCheckIn: { name: "checkin:code", max: 5, windowSeconds: 60 },
+  // 운영자 2단계 인증 코드(JT-801). 6자리 TOTP라 5분에 5회로 묶는다
+  adminMfa: { name: "admin:mfa", max: 5, windowSeconds: 300 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number } | { error: true };

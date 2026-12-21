@@ -2,8 +2,6 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { hasLocale, NextIntlClientProvider } from "next-intl";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { AppHeader } from "@/components/shell/app-header";
-import { AppShell } from "@/components/shell/app-shell";
 import { routing } from "@/lib/i18n/routing";
 import "../globals.css";
 
@@ -41,7 +39,7 @@ export default async function LocaleLayout({ children, params }: LayoutProps<"/[
     <html lang={locale} className="h-full antialiased">
       <body className="min-h-dvh bg-background font-sans text-body text-foreground">
         <NextIntlClientProvider>
-          <AppShell header={<AppHeader />}>{children}</AppShell>
+          {children}
         </NextIntlClientProvider>
       </body>
     </html>

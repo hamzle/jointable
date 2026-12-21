@@ -31,6 +31,7 @@ export const ALLOWED_FIELDS = new Set([
   "attempt",
   "count",
   "ms",
+  "action", // 운영자 행동 코드(session.mfa_verified 등, JT-801)
 ]);
 
 const MAX_STRING = 300;

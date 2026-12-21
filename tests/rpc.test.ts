@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import ko from "../messages/ko.json";
 import { callRpc, type Db } from "@/lib/rpc/call";
-import { ACTION_CODES, OPERATOR_CODES, RPC_ERROR_CODES } from "@/lib/rpc/codes";
+import { ACTION_CODES, RPC_ERROR_CODES } from "@/lib/rpc/codes";
 import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { parseRpcResult, type RpcFailure } from "@/lib/rpc/result";
 import { createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk } from "@/lib/rpc/schemas";
@@ -40,13 +40,10 @@ afterEach(() => {
 });
 
 describe("error codes and messages", () => {
-  const exceptions = new Set<string>([...ACTION_CODES, ...OPERATOR_CODES]);
+  const exceptions = new Set<string>(ACTION_CODES);
 
   it("lists the exceptions explicitly", () => {
     expect([...ACTION_CODES].sort()).toEqual(["HOST_VERIFICATION_REQUIRED", "TIME_CONFLICT", "VENUE_APPROVAL_REQUIRED"]);
-    expect([...OPERATOR_CODES].sort()).toEqual([
-      "INVALID_DECISION", "INVALID_METHOD", "INVALID_REASON", "INVALID_WINDOW", "LINK_NOT_FOUND", "REQUEST_NOT_OPEN",
-    ]);
   });
 
   it.each([
@@ -169,8 +166,9 @@ describe("rpcErrorMessage", () => {
     expect(rpcErrorMessage(business("VENUE_APPROVAL_REQUIRED"), "en")).toMatchObject({ kind: "action" });
   });
 
-  it("uses the default message for operator codes until JT-801", () => {
-    expect(rpcErrorMessage(business("INVALID_WINDOW"), "en")).toEqual({ kind: "message", key: "DEFAULT", values: {} });
+  it("has messages for operator codes (JT-801, I-12)", () => {
+    expect(rpcErrorMessage(business("INVALID_WINDOW"), "en")).toEqual({ kind: "message", key: "INVALID_WINDOW", values: {} });
+    expect(rpcErrorMessage(business("NOT_OPERATOR"), "ko")).toEqual({ kind: "message", key: "NOT_OPERATOR", values: {} });
   });
 
   it("renders every plain message without leftover placeholders", () => {

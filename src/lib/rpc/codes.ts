@@ -13,7 +13,7 @@ export const RPC_ERROR_CODES = [
   "NON_PARTNER_NOT_ALLOWED", "REQUEST_TOO_SOON", "TOO_MANY_REQUESTS", "INVALID_INPUT",
   "REQUEST_NOT_FOUND", "REQUEST_NOT_CANCELLABLE", "REQUEST_NOT_OPEN",
   "INVALID_DECISION", "INVALID_REASON", "INVALID_WINDOW",
-  "RATE_LIMITED", "REVIEW_CLOSED", "ALREADY_REVIEWED",
+  "RATE_LIMITED", "REVIEW_CLOSED", "ALREADY_REVIEWED", "NOT_OPERATOR",
 ] as const;
 
 export type RpcErrorCode = (typeof RPC_ERROR_CODES)[number];
@@ -25,19 +25,11 @@ export const ACTION_CODES = [
   "VENUE_APPROVAL_REQUIRED", // 장소 요청 화면
 ] as const satisfies readonly RpcErrorCode[];
 
-// 운영자·서버 전용 코드: 사용자 문구는 JT-801에서 추가한다(06-backlog I-12). 그 전까지는 기본 문구.
-export const OPERATOR_CODES = [
-  "INVALID_DECISION", "INVALID_REASON", "INVALID_WINDOW", "REQUEST_NOT_OPEN",
-  "INVALID_METHOD", "LINK_NOT_FOUND",
-] as const satisfies readonly RpcErrorCode[];
-
 export type ActionCode = (typeof ACTION_CODES)[number];
-export type OperatorCode = (typeof OPERATOR_CODES)[number];
-export type MessageCode = Exclude<RpcErrorCode, ActionCode | OperatorCode>;
+export type MessageCode = Exclude<RpcErrorCode, ActionCode>;
 
 const CODE_SET: ReadonlySet<string> = new Set(RPC_ERROR_CODES);
 const ACTION_SET: ReadonlySet<string> = new Set(ACTION_CODES);
-const OPERATOR_SET: ReadonlySet<string> = new Set(OPERATOR_CODES);
 
 export function isRpcErrorCode(code: string): code is RpcErrorCode {
   return CODE_SET.has(code);
@@ -45,8 +37,4 @@ export function isRpcErrorCode(code: string): code is RpcErrorCode {
 
 export function isActionCode(code: RpcErrorCode): code is ActionCode {
   return ACTION_SET.has(code);
-}
-
-export function isOperatorCode(code: RpcErrorCode): code is OperatorCode {
-  return OPERATOR_SET.has(code);
 }

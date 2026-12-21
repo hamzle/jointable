@@ -72,7 +72,14 @@
       "WOMEN_ONLY": "This table is for women only.",
       "WOMEN_ONLY_HOST_REQUIRED": "Only women can host a women-only table.",
       "REVIEW_CLOSED": "Ratings for this table are closed. You can rate people for 7 days after it ends.",
-      "ALREADY_REVIEWED": "You've already rated someone here. Refresh to see who's left."
+      "ALREADY_REVIEWED": "You've already rated someone here. Refresh to see who's left.",
+      "INVALID_DECISION": "Choose approve or decline.",
+      "INVALID_REASON": "Choose a reason for declining.",
+      "INVALID_WINDOW": "Check the approved time window and group size.",
+      "REQUEST_NOT_OPEN": "This request was already handled. Refresh the list.",
+      "INVALID_METHOD": "That verification method isn't supported.",
+      "LINK_NOT_FOUND": "This account isn't linked anymore. Refresh and check again.",
+      "NOT_OPERATOR": "Only operators can do this."
     }
   },
   "localeSwitcher": {
@@ -814,5 +821,57 @@
     "alternatives": "Partner places nearby",
     "browse": "Browse partner places",
     "error": "We couldn't load your place requests."
+  },
+  "forbidden": {
+    "title": "You can't open this page",
+    "description": "This page is only for operators. Sign in with an operator account.",
+    "home": "Go to home"
+  },
+  "admin": {
+    "badge": "Operator",
+    "backToApp": "Back to app",
+    "home": {
+      "title": "Operator console",
+      "description": "Every operator action is recorded with who did it and when."
+    },
+    "audit": {
+      "title": "Recent operator activity",
+      "caption": "Latest {count} records, Seoul time",
+      "columns": {
+        "time": "Time",
+        "operator": "Operator",
+        "action": "Action",
+        "target": "Target",
+        "result": "Result"
+      },
+      "result": {
+        "ok": "Done"
+      },
+      "actions": {
+        "session_mfa_verified": "Signed in with two-step verification"
+      },
+      "empty": "No operator activity yet.",
+      "error": "We couldn't load the activity log.",
+      "unknownOperator": "Unknown"
+    },
+    "errors": {
+      "FORBIDDEN": "Only operators can do this. Sign in again with two-step verification.",
+      "SYSTEM": "Something went wrong. Try again in a moment."
+    },
+    "mfa": {
+      "title": "Two-step verification",
+      "description": "Operators need a code from an authenticator app every time they sign in.",
+      "enrollIntro": "Scan the QR code with an authenticator app, or enter the setup key by hand.",
+      "qrAlt": "QR code for adding JoinTable to an authenticator app",
+      "secretLabel": "Setup key",
+      "verifyIntro": "Enter the 6-digit code from your authenticator app.",
+      "codeLabel": "6-digit code",
+      "submitEnroll": "Add and verify",
+      "submitVerify": "Verify",
+      "invalidCode": "That code didn't match. Enter the newest code from your app.",
+      "rateLimited": "Too many attempts. Wait 5 minutes and try again.",
+      "loadError": "We couldn't start two-step verification. Try again in a moment.",
+      "retry": "Try again"
+    }
   }
 }

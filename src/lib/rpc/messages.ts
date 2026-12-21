@@ -4,7 +4,7 @@
 //       else 대화상자·화면 이동(m.code)
 import type { Messages } from "@/lib/i18n/messages";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
-import { isActionCode, isOperatorCode, type ActionCode } from "./codes";
+import { isActionCode, type ActionCode } from "./codes";
 import type { RpcFailure } from "./result";
 import { errorDetails } from "./schemas";
 
@@ -63,7 +63,6 @@ export function rpcErrorMessage(failure: RpcFailure, locale: Locale): RpcErrorMe
   if (failure.kind !== "business") return DEFAULT_MESSAGE;
   const { code } = failure;
   if (isActionCode(code)) return { kind: "action", code, details: failure.details };
-  if (isOperatorCode(code)) return DEFAULT_MESSAGE; // 문구는 JT-801
   const values = valuesFor(failure, locale);
   return values ? { kind: "message", key: code, values } : DEFAULT_MESSAGE;
 }

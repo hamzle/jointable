@@ -263,7 +263,7 @@ stateDiagram-v2
 |---|---|---|---|
 | G1 | **수정됨** | 겹치는 일정이 2개 이상일 때 교체가 기존 일정만 취소하고 합류는 실패한 채 커밋될 수 있었음 | 취소와 합류를 한 블록에서 처리하고, 2개 이상이면 `MULTIPLE_CONFLICTS` 반환 |
 | G2 | **수정됨** | 자동 취소된 슬롯의 참가자가 `joined`로 남아 그 시간대에 개설·합류가 막힘 | `slot_maintenance`가 참가자도 `cancelled`로 정리 |
-| G3 | 미구현 | DB에 관리자 역할이 없다 | 역할 방식 결정 필요(`03-permissions.md` 5절) |
+| G3 | **구현됨** | DB에 관리자 역할이 없었다 | JT-801(D-3): `operators` 표(단일 역할), TOTP 2단계 인증 필수, 감사 로그 `admin_audit_log`(02 3.10) |
 | G4 | **구현됨** | 리뷰 작성 RPC가 없어 `reviews`와 매너 점수 반영 경로가 없었다 | JT-604: `submit_review`, `list_my_review_targets`(BR-24) |
 | G5 | 미구현 | 탈퇴 익명화 RPC 없음 | 후속 |
 | G6 | 검토 | `create_slot`/`join_slot`은 `share_social=true`인데 SNS 연결이 없어도 막지 않는다(열람 결과가 비어 있을 뿐). `set_social_sharing`만 `NO_SOCIAL_LINK` 반환 | UI는 토글을 비활성으로 두고, 서버 보강 여부 결정 |
@@ -275,7 +275,7 @@ stateDiagram-v2
 | G12 | 결정 필요 | `host_code` 슬롯에서 호스트가 오지 않으면 참가자 체크인이 불가능 | 자동 취소 또는 운영자 개입 정책 필요 |
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | 운영 필요 | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다. 이를 알려 주는 목록이 필요하다(취소된 `approved` 요청) | 운영자 화면에 목록 추가 |
-| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | G3(운영자 역할) 결정 후 보강 |
+| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | 앱 가드는 JT-801에서 마련(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). DB에서도 `operators`를 확인할지는 JT-805에서 정한다 |
 | G16 | 의도적 미구현 | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않는다 | 파일럿 데이터와 법무 확인 후 단계적으로 |
 | G17 | 운영 필요 | 새 요청이 들어왔을 때 운영자에게 알리는 채널이 없다(`notifications`는 사용자 대상). 운영자는 요청 대기열을 조회해 처리한다 | 운영자 알림(이메일 등) 후속 |
 | G18 | 운영 필요 | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | 강제 취소 기능 구현 |

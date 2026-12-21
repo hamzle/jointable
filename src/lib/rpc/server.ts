@@ -2,7 +2,7 @@ import "server-only";
 // 서버 전용 RPC 래퍼. service role 클라이언트(lib/supabase/admin)로만 호출하고,
 // 호출 전에 권한 검증(QR 서명, 직원 PIN, 운영자 권한 등)을 마쳐야 한다.
 import { callRpc, type Db, type RpcArgs } from "./call";
-import { checkedInOk, emptyOk, rateLimitOk } from "./schemas";
+import { auditLogOk, checkedInOk, emptyOk, rateLimitOk } from "./schemas";
 
 export const performCheckIn = (admin: Db, args: RpcArgs<"perform_check_in">) =>
   callRpc(admin, "perform_check_in", args, checkedInOk);
@@ -21,3 +21,6 @@ export const setVenueRequestContacting = (admin: Db, args: RpcArgs<"set_venue_re
 
 export const hitRateLimit = (admin: Db, args: RpcArgs<"hit_rate_limit">) =>
   callRpc(admin, "hit_rate_limit", args, rateLimitOk);
+
+export const logAdminAction = (admin: Db, args: RpcArgs<"log_admin_action">) =>
+  callRpc(admin, "log_admin_action", args, auditLogOk);

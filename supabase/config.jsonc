@@ -364,9 +364,10 @@
       "max_enrolled_factors": 10,
 
       // Control MFA via App Authenticator (TOTP)
+      // 운영자 화면(/admin)은 TOTP 2단계 인증(aal2)이 필수다(JT-801, D-3). 원격 프로젝트도 대시보드에서 켠다
       "totp": {
-        "enroll_enabled": false,
-        "verify_enabled": false
+        "enroll_enabled": true,
+        "verify_enabled": true
       },
 
       // Configure MFA via Phone Messaging

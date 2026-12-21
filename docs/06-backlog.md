@@ -40,15 +40,16 @@
 | M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 체크인·혜택 발급 완료(`m4-meet`). **혜택 사용은 JT-407(D-14)** |
 | M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트) |
-| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). **운영자 화면 JT-801~808(D-3)**, 9.4 체크리스트 남음 |
+| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). 운영자 역할·가드 완료(JT-801). **운영자 화면 JT-802~808**, 9.4 체크리스트 남음 |
 
-**남은 작업 (2026-12-21):** Ready 항목은 없다. 남은 항목은 모두 13절 결정을 기다린다.
+**남은 작업 (2026-12-22):** Ready는 JT-802 신고 큐, JT-803 사용자 정지·해제, JT-804 모임 강제 취소, JT-807 제휴 매장·혜택·QR 관리(D-3이 JT-801에서 결정됨). 나머지는 13절 결정을 기다린다.
 
 | 결정 | 풀리는 항목 |
 |---|---|
-| D-3 운영자 역할 방식 | JT-801~804, 807 (805는 D-13, 806은 D-12, 808은 D-7도 필요) |
+| D-13 장소 요청 처리 운영 절차 | JT-805 |
+| D-7 도보 시간 산출 방식 | JT-808 |
 | D-14 직원 확인 방식 | JT-407 → M4 시나리오에 혜택 사용 단계 추가 |
-| D-12 수동 인증 요청 저장 방식 | JT-502, JT-806 |
+| D-12 수동 인증 요청 저장 방식 | JT-502, JT-806(JT-801 완료) |
 | D-6 SNS OAuth 지원 플랫폼 | JT-503 |
 | D-5 본인 인증 사업자 | JT-504 |
 | `03-permissions.md` 수령(I-1) | JT-007 확장 |
@@ -112,7 +113,7 @@
   - Given RPC가 알 수 없는 `code`를 반환하면, When 래퍼가 처리하면, Then 기본 오류 문구 키를 반환한다.
   - Given Supabase가 `error`(예: CHECK 위반)를 반환하면, When 래퍼가 처리하면, Then 사용자에게는 기본 문구만 가고 DB 메시지는 화면에 나오지 않는다.
   - Given 응답이 `RpcResult` 스키마와 맞지 않으면, When 파싱하면, Then 시스템 오류로 처리된다.
-- **범위 밖** 운영자 전용 코드(`INVALID_DECISION` 등)의 문구는 JT-801에서 추가한다(7절 I-12).
+- **범위 밖** 운영자 전용 코드(`INVALID_DECISION` 등)의 문구는 JT-801에서 추가했다(14절 I-12).
 
 ### JT-007 권한 회귀 테스트
 - **상태** Done(최소 집합) / 확장은 Blocked(14절 I-1: `03-permissions.md` 미수령). 최소 집합은 `supabase/tests/database/permissions.test.sql`이고, 이후 항목들이 새 테이블·RPC마다 행을 더했다(JT-901 등) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
@@ -519,40 +520,42 @@
 
 ## 10. E8 운영자 (`/admin`)
 
-> 운영자 역할 방식(G3)이 정해지기 전에는 모두 Blocked다. 결정 전 임시 처리는 서버 스크립트로 한다.
+> 운영자 역할 방식(D-3)은 JT-801에서 정했다: `operators` 표(단일 역할) + TOTP 2단계 인증 필수 + 감사 로그. 운영자 Action은 모두 `runOperatorAction`(`src/lib/admin/guard.ts`)을 거친다. 부여·회수 절차는 `docs/09-operators.md`.
 
 ### JT-801 운영자 역할과 `/admin` 가드
-- **상태** Blocked(D-3) · **선행** JT-007
+- **상태** Done · **선행** JT-007 · **구현** 마이그레이션 `20261222000000_operators.sql`(02 3.10), `src/lib/admin/`, `src/proxy.ts`, `/admin` `/admin/mfa` `/forbidden`, E2E `e2e/admin.spec.ts`, pgTAP `operators.test.sql`
 - **범위** 역할 판별, 서버 측 가드(모든 `/admin` 라우트와 Server Action), 데스크톱 우선 표 레이아웃, 운영자 전용 오류 코드 문구. 감사 로그(누가, 언제, 무엇을).
 - **인수 조건**
   - Given 일반 사용자, When `/admin` 또는 운영자 Action을 직접 호출하면, Then 403이다.
   - Given 운영자 행동, When 실행하면, Then 감사 로그가 남는다.
+- **결과** 일반 사용자·비로그인은 `/admin` 하위 모든 화면이 상태 403(주소 유지, `no-store`), 화면이 아닌 요청도 403. 운영자 Action은 권한이 없으면 실행하지 않고 `FORBIDDEN`. 운영자는 2단계 인증(aal2) 전에는 `/admin/mfa`로만 가고, 코드 검증은 서버가 사용자별 5분 5회로 제한한다. 회수(`revoked_at`)하면 바로 403. 운영자 행동은 결과(성공·오류 코드)와 함께 `admin_audit_log`에 남고 `/admin` 첫 화면 표에 보인다(첫 행동: 2단계 인증 로그인 `session.mfa_verified`). 운영자 전용 오류 코드 문구 추가(I-12 해소).
+- **바뀐 구조** 사용자 화면은 route group `src/app/[locale]/(app)/`(앱 셸·탭바), 운영자 화면은 `src/app/[locale]/admin/`(넓은 레이아웃, 탭바 없음). 주소는 그대로다.
 
 ### JT-802 신고 큐
-- **상태** Blocked(D-3) · **선행** JT-801 · **범위** `reports` 목록, 상태 변경(`new` → `reviewing` → `resolved`/`dismissed`), 관련 모임·사용자 링크.
+- **상태** Ready · **선행** JT-801 · **범위** `reports` 목록, 상태 변경(`new` → `reviewing` → `resolved`/`dismissed`), 관련 모임·사용자 링크.
 
 ### JT-803 사용자 정지·해제
-- **상태** Blocked(D-3) · **선행** JT-801 · **범위** `users.is_suspended` 토글. 정지 사용자는 개설·참여가 `PROFILE_INCOMPLETE`로 막힌다(사유 비노출).
+- **상태** Ready · **선행** JT-801 · **범위** `users.is_suspended` 토글. 정지 사용자는 개설·참여가 `PROFILE_INCOMPLETE`로 막힌다(사유 비노출).
 
 ### JT-804 모임 강제 취소
-- **상태** Blocked(D-3, 신규 RPC 필요) · **선행** JT-801 · **참조** 01 S9·G18
+- **상태** Ready(신규 RPC 필요) · **선행** JT-801 · **참조** 01 S9·G18
 - **범위** 서버 전용 RPC(예: `admin_cancel_slot`)를 새 마이그레이션으로 추가. 슬롯 `cancelled` + 참가자 `joined` → `cancelled`(시간대 점유 해제) + 알림. 02·03 문서 갱신.
 - **인수 조건**
   - Given 확정 모임, When 강제 취소하면, Then 불변식 5를 만족하고 참가자 전원이 같은 시간대에 다른 모임에 참여할 수 있다.
 
 ### JT-805 장소 요청 처리와 비제휴 장소 등록
-- **상태** Blocked(D-3, D-13 운영 절차) · **선행** JT-801 · **참조** 02 3.4~3.6, 01 G14·G17
+- **상태** Blocked(D-13 운영 절차) · **선행** JT-801 · **참조** 02 3.4~3.6, 01 G14·G15·G17
 - **범위** 요청 대기열, `set_venue_request_contacting`, `resolve_venue_request`(승인 시 장소·시간대·인원, 거절 시 사유). `curated` 장소 등록(service role insert). 승인 후 취소된 요청 목록(점포 통지용, G14).
 
 ### JT-806 SNS 수동 인증 큐
-- **상태** Blocked(D-3, D-12) · **선행** JT-801, JT-502
+- **상태** Blocked(D-12) · **선행** JT-801, JT-502
 
 ### JT-807 제휴 매장·혜택·QR 관리
-- **상태** Blocked(D-3) · **선행** JT-801, JT-402
+- **상태** Ready · **선행** JT-801, JT-402
 - **범위** 제휴 장소·혜택(다국어 JSONB) CRUD, `max_concurrent_slots`, 직원 PIN 설정(해시 저장), 테이블 QR 인쇄용 이미지·PDF 생성.
 
 ### JT-808 도보 시간 CSV 업로드
-- **상태** Blocked(D-3, D-7 도보 시간 산출 방식) · **선행** JT-801
+- **상태** Blocked(D-7 도보 시간 산출 방식) · **선행** JT-801
 - **범위** `hotel_id, venue_id, minutes` CSV 검증 후 upsert, 오류 행 보고.
 
 ---
@@ -643,7 +646,7 @@
 |---|---|---|---|
 | D-1 | 다이닝 정원 최종값(min 4/max 6, min 3 실험) | 시드 값, 파일럿 | CLAUDE.md 14 |
 | D-2 | 비로그인 사용자에게 보일 프로필 범위 | JT-204, JT-207 (기본안으로 진행 후 조정) | docx 10장 #2 |
-| D-3 | 운영자 역할 방식 | JT-801~808 | G3, 03 5절 |
+| D-3 | **결정됨(JT-801)** `operators` 표 단일 역할, TOTP 2단계 인증 필수, 감사 로그 | JT-801~808 | G3, 03 5절 |
 | D-4 | **결정됨(JT-605)** 인앱 + 이메일(Resend, pg_cron → 앱 라우트) | JT-605 | CLAUDE.md 14 |
 | D-5 | 본인 인증 사업자 | JT-504 | docx 10장 #14 |
 | D-6 | SNS OAuth 지원 플랫폼 | JT-503 | docx 10장 #13 |
@@ -679,5 +682,5 @@
 | I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체해 구현(`lib/social/url.ts`). 공개 링크 방식이 정해지면 그 파일만 바꾼다. 확인 필요 |
 | I-10 | 04 S2 카드 와이어프레임은 영어 문구 "3 of 6 seats taken"을, 05 6.1은 한국어 문구를 예시로 든다. 두 언어 키를 모두 만드는 것으로 해석 | JT-201에서 en·ko 둘 다 정의 |
 | I-11 | 05 6.4 ProfileChip 예시 "방문 인증 4회" vs 04 S3 "4 verified visits": 같은 키의 en·ko로 해석 | 같음 |
-| I-12 | 02의 `RpcErrorCode`에 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND`)가 있지만 04 4절에 문구가 없다 | JT-006의 동등성 테스트에서 운영자 코드는 JT-801에서 추가하도록 예외 처리 |
+| I-12 | 02의 `RpcErrorCode`에 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND`)가 있지만 04 4절에 문구가 없다 | **해소(JT-801)**: en·ko 문구를 추가하고 동등성 테스트의 예외를 없앴다 |
 | I-13 | 피드 조회 조건 `start_time > now()` 때문에 진행 중인 모임은 피드에서 사라진다. 참가자는 My에서만 본다 | 의도로 보고 그대로 둠. 확인 권장 |

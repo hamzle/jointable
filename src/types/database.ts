@@ -19,6 +19,26 @@ export type Database = {
                   Relationships: [
                     
                   ]
+                },"admin_audit_log": {
+                  Row: {
+                    "action": string,"created_at": string,"detail": NonNullable<Json>,"id": number,"operator_id": string,"result": string,"target_id": string | null,"target_type": string | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "action": string,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"operator_id": string,"result": string,"target_id"?: string | null,"target_type"?: string | null
+                  }
+                  Update: {
+                    "action"?: string,"created_at"?: string,"detail"?: NonNullable<Json>,"id"?: never,"operator_id"?: string,"result"?: string,"target_id"?: string | null,"target_type"?: string | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "admin_audit_log_operator_id_fkey"
+      columns: ["operator_id"]
+isOneToOne: false
+      referencedRelation: "operators"
+      referencedColumns: ["user_id"]
+    }
+                  ]
                 },"areas": {
                   Row: {
                     "code": string,"enabled": boolean,"label_en": string,"label_ko": string
@@ -179,6 +199,44 @@ isOneToOne: false
       foreignKeyName: "notifications_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"operators": {
+                  Row: {
+                    "created_at": string,"granted_by": string | null,"note": string | null,"revoked_at": string | null,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"granted_by"?: string | null,"note"?: string | null,"revoked_at"?: string | null,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"granted_by"?: string | null,"note"?: string | null,"revoked_at"?: string | null,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "operators_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "operators_granted_by_fkey"
+      columns: ["granted_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "operators_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "operators_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
       referencedRelation: "users"
       referencedColumns: ["id"]
     }
@@ -589,7 +647,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "cancel_venue_request":
+            "am_i_operator":
+{ Args: Record<PropertyKey, never>; Returns: boolean
+                           },
+"cancel_venue_request":
 { Args: { "p_request_id": string }; Returns: Json
                            },
 "check_in_with_code":
@@ -649,6 +710,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "out_first_name": string,"out_role": string,"out_slot_id": string,"out_user_id": string
             }[]
+                           },
+"log_admin_action":
+{ Args: { "p_action": string,"p_detail"?: Json,"p_operator": string,"p_result": string,"p_target_id"?: string,"p_target_type"?: string }; Returns: Json
                            },
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json

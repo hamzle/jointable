@@ -21,7 +21,7 @@ import {
   type QrFailureCode,
 } from "@/lib/check-in/qr-response";
 import { Link, useRouter } from "@/lib/i18n/navigation";
-import { isActionCode, isOperatorCode, type MessageCode, type RpcErrorCode } from "@/lib/rpc/codes";
+import { isActionCode, type MessageCode, type RpcErrorCode } from "@/lib/rpc/codes";
 
 type Phase =
   | { kind: "starting" }
@@ -135,8 +135,8 @@ export function QrScanner({ slotId, venue, group }: { slotId: string; venue: str
 
   const failureMessage = (code: QrFailureCode) => {
     if (APP_CODES.has(code)) return t(`scan.errors.${code as QrAppCode}`, { venue, group });
-    // 대화상자·운영자 전용 코드는 이 화면에서 나오지 않지만, 나오면 기본 문구
-    if (code === "DEFAULT" || isActionCode(code as RpcErrorCode) || isOperatorCode(code as RpcErrorCode)) {
+    // 대화상자 코드는 이 화면에서 나오지 않지만, 나오면 기본 문구
+    if (code === "DEFAULT" || isActionCode(code as RpcErrorCode)) {
       return tErrors("rpc.DEFAULT");
     }
     return tErrors(`rpc.${code as MessageCode}`);

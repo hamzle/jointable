@@ -447,6 +447,24 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 2. 외부 업타임 모니터(사용자 지정 헤더를 지원하는 것)에 `GET https://<앱 주소>/api/health/cron`, 헤더 `Authorization: Bearer <CRON_HEALTH_SECRET>`, 5분 간격, 200이 아니면 알림으로 등록한다. 배포 직후 첫 실행 전에는 503이므로 등록은 배포 5분 뒤에 한다.
 3. 수동 확인(SQL 편집기): `SELECT * FROM cron_health();` 실패 내용은 `SELECT j.jobname, d.status, d.return_message, d.start_time FROM cron.job_run_details d JOIN cron.job j USING (jobid) ORDER BY d.start_time DESC LIMIT 20;`
 
+### 3.10 운영자 역할과 감사 로그 (JT-801, D-3)
+
+마이그레이션 `20261222000000_operators.sql`. 역할은 하나(`operators` 행이 있고 `revoked_at`이 비면 운영자)다. 부여·회수는 SQL 편집기에서만 한다(`docs/09-operators.md`).
+
+| 대상 | 내용 |
+|---|---|
+| `operators(user_id PK → users, granted_by, note, created_at, revoked_at)` | RLS 켬, 정책 없음, anon·authenticated 권한 없음. 회수는 행을 지우지 않고 `revoked_at`을 채운다 |
+| `admin_audit_log(id, operator_id, action, target_type, target_id, result, detail, created_at)` | 추가만 한다. 클라이언트 권한 없음, service role은 SELECT만(INSERT·UPDATE·DELETE 불가). `operator_id`에 외래 키를 두지 않아 계정이 지워져도 기록이 남는다. `action`은 `<대상>.<동사>`(예: `session.mfa_verified`), `result`는 `ok` 또는 오류 코드, `detail`은 4KB 이하 JSON 객체(분류 값만, 개인정보·자유 입력 금지) |
+| `am_i_operator()` | authenticated가 **자기 자신**이 활성 운영자인지만 받는다(`boolean`). proxy의 `/admin` 판정에 쓴다 |
+| `log_admin_action(p_operator, p_action, p_result, p_target_type?, p_target_id?, p_detail?)` | service role만. 활성 운영자가 아니면 `NOT_OPERATOR`, 형식 위반은 `INVALID_INPUT`. 성공 `{ ok: true, id }` |
+
+**앱 계층**
+
+- `/admin` 접근(`src/lib/admin/access.ts`): 로그인 → 운영자(`am_i_operator`) → 2단계 인증(JWT `aal` = `aal2`, TOTP). 운영자가 아니면 403, 운영자인데 `aal1`이면 `/admin/mfa`로 303.
+- proxy(`src/proxy.ts`)가 첫 관문이다. 403 화면은 정적 페이지 `/forbidden`의 HTML을 받아 상태 403, `Cache-Control: private, no-store`로 직접 응답한다(Cache Components에서 rewrite하면 정적 셸의 200이 나가기 때문). 화면이 아닌 요청(POST 등)은 본문 없는 403.
+- 페이지와 Server Action은 `src/lib/admin/guard.ts`로 다시 확인한다. Server Action은 어느 주소로도 호출할 수 있어(Next-Action 헤더) proxy만 믿지 않는다. 운영자 Action은 모두 `runOperatorAction(entry, run)`을 거친다: 권한이 없으면 실행하지 않고 `{ ok: false, code: 'FORBIDDEN' }`(서버 로그 `admin/action forbidden`), 실행하면 결과(`ok` 또는 오류 코드, 예외는 `SYSTEM`)와 함께 `log_admin_action`으로 기록한다. 기록이 실패하면 결과는 그대로 돌려주고 서버 로그 `admin/audit write failed`(error)를 남긴다.
+- 2단계 인증 화면(`/admin/mfa`): 인증 앱 등록(QR·설정 키)은 브라우저가 Supabase Auth MFA API로 하고, 코드 검증은 Server Action `verifyMfaAction`(`src/lib/admin/mfa.ts`)이 한다: 운영자 확인 → `hit_rate_limit`(`admin:mfa:<user_id>`, 5분 5회, `RATE_LIMITS.adminMfa`) → `challengeAndVerify`(세션 쿠키가 aal2로 바뀜) → `session.mfa_verified` 기록. 결과 코드 `INVALID_CODE` `RATE_LIMITED` `FORBIDDEN` `SYSTEM`. 로컬 Supabase Auth는 MFA 검증 횟수를 제한하지 않았다(오답 40회 모두 422). 로그인한 운영자 본인의 토큰으로 Auth API를 직접 부르는 경로는 이 제한 밖이다(`docs/09-operators.md` 7절).
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -498,6 +516,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
+| `NOT_OPERATOR` | `log_admin_action` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -518,8 +537,10 @@ export type RpcErrorCode =
   | 'NON_PARTNER_NOT_ALLOWED' | 'REQUEST_TOO_SOON' | 'TOO_MANY_REQUESTS' | 'INVALID_INPUT'
   | 'REQUEST_NOT_FOUND' | 'REQUEST_NOT_CANCELLABLE' | 'REQUEST_NOT_OPEN'
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
-  | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED';
+  | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR';
 ```
+
+운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
 
 ## 5. 응답 형태 요약 (TypeScript)
 
@@ -601,6 +622,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
+| 운영 기록 (JT-801) | `admin_audit_log` 최근 50건 + 운영자 `users.display_name` | 운영자 화면(`/admin`)에서만, 가드를 통과한 뒤 service role로 읽는다(`src/lib/admin/audit.ts`). 클라이언트는 읽을 수 없다 |
 | 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 
 ## 8. 변경 규칙

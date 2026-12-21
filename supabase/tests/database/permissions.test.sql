@@ -84,6 +84,14 @@ SELECT tests.act_as('service_role');
 SELECT ok(tests.rows_or_denied('SELECT * FROM venue_secrets') NOT IN ('0', 'denied'),
   'service_role: venue_secrets 읽기 가능(대조군)');
 
+-- 운영자 목록과 감사 로그도 클라이언트가 읽을 수 없다(JT-801)
+SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000b');
+SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'authenticated: ' || t || ' 읽기 불가')
+  FROM unnest(ARRAY['operators', 'admin_audit_log']) t;
+SELECT tests.act_as('anon');
+SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'anon: ' || t || ' 읽기 불가')
+  FROM unnest(ARRAY['operators', 'admin_audit_log']) t;
+
 -- 크론 감시 대상과 pg_cron 잡·실행 기록도 클라이언트가 읽을 수 없다(JT-901)
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000b');
 SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'authenticated: ' || t || ' 읽기 불가')
@@ -152,7 +160,8 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT refresh_slot_status('00000000-0000-4000-8000-00000000c001')$$, 'refresh_slot_status(uuid)'),
   ($$SELECT slot_maintenance()$$, 'slot_maintenance()'),
   ($$SELECT is_trust_verified(auth.uid())$$, 'is_trust_verified(uuid)'),
-  ($$SELECT * FROM cron_health()$$, 'cron_health()');
+  ($$SELECT * FROM cron_health()$$, 'cron_health()'),
+  ($$SELECT log_admin_action(auth.uid(), 'session.mfa_verified', 'ok')$$, 'log_admin_action(uuid, text, text, text, text, jsonb)');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
