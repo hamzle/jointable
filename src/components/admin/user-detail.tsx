@@ -87,7 +87,7 @@ export async function UserDetailView({
               <ul className="flex flex-col divide-y divide-border rounded-card border border-border bg-surface" data-testid="user-upcoming">
                 {user.upcoming.map((table) => (
                   <li key={table.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2">
-                    <Link href={`/slots/${table.id}`} className={cn(linkClass, "flex-col items-start justify-center")}>
+                    <Link href={`/admin/tables/${table.id}`} className={cn(linkClass, "flex-col items-start justify-center")}>
                       <span>{table.title}</span>
                       <span className="text-caption text-muted-foreground tabular-nums">{time.format(new Date(table.startTime))}</span>
                     </Link>

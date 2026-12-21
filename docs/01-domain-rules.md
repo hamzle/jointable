@@ -36,6 +36,9 @@ stateDiagram-v2
   open --> cancelled: 호스트 혼자 남아 떠남 / confirm_deadline까지 min 미달(크론)
   confirmed --> completed: 종료 시각 경과(크론)
   full --> completed: 종료 시각 경과(크론)
+  open --> cancelled: 운영자 강제 취소(S9)
+  confirmed --> cancelled: 운영자 강제 취소(S9)
+  full --> cancelled: 운영자 강제 취소(S9)
   completed --> [*]
   cancelled --> [*]
 ```
@@ -50,7 +53,7 @@ stateDiagram-v2
 | S6 | `open` | 호스트가 떠나고 다른 참가자 없음 | | `cancelled` | `joined_count`=0 | `leave_slot` |
 | S7 | `open` | `confirm_deadline` 도달(제휴 기본 시작 1시간 전, 비제휴 3시간 전) | 상태가 아직 `open` | `cancelled` | **참가자 `joined` → `cancelled`**, `slot_auto_cancelled` 알림 | `slot_maintenance` |
 | S8 | `confirmed`/`full` | 종료 시각 경과 | | `completed` | (참가자 `no_show` 처리 후 전환) | `slot_maintenance` |
-| S9 | 모든 상태 | 운영자 강제 취소 | | `cancelled` | **참가자 상태도 `cancelled`로 정리해야 함**(시간대 점유 해제). 관리자 기능 구현 시 동일 처리 필수 | 미구현(서버) |
+| S9 | `open`/`confirmed`/`full`(종료 전) | 운영자 강제 취소 | 사유 코드·메모 필수 | `cancelled` | **참가자 `joined` → `cancelled`**(시간대 점유 해제, 늦은 취소 아님), `checked_in`은 유지, 활성 참가자 전원에게 `slot_cancelled` 알림(사유 비노출) | `admin_cancel_slot`(JT-804, 02 3.13) |
 
 - `cancelled`, `completed`에서는 어떤 전이도 일어나지 않는다. `refresh_slot_status`는 이 두 상태에서 즉시 반환한다.
 - 상태 계산식: `활성 수 >= max → full`, `>= min → confirmed`, 그 외 `open`. 계산은 **항상 `refresh_slot_status`**가 한다. 앱이나 다른 함수가 `slots.status`, `joined_count`를 직접 쓰지 않는다.
@@ -277,10 +280,10 @@ stateDiagram-v2
 | G12 | 결정 필요 | `host_code` 슬롯에서 호스트가 오지 않으면 참가자 체크인이 불가능 | 자동 취소 또는 운영자 개입 정책 필요 |
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | 운영 필요 | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다. 이를 알려 주는 목록이 필요하다(취소된 `approved` 요청) | 운영자 화면에 목록 추가 |
-| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | 앱 가드는 JT-801에서 마련(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). 운영자 화면용 새 RPC는 DB에서도 `operators`를 확인한다(`log_admin_action`, `admin_set_report_status`, `admin_set_user_suspension`). 기존 `resolve_venue_request`·`set_venue_request_contacting`은 JT-805에서 정한다 |
+| G15 | 앱 필요 | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이며 DB가 검증하지 않는다 | 앱 가드는 JT-801에서 마련(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). 운영자 화면용 새 RPC는 DB에서도 `operators`를 확인한다(`log_admin_action`, `admin_set_report_status`, `admin_set_user_suspension`, `admin_cancel_slot`). 기존 `resolve_venue_request`·`set_venue_request_contacting`은 JT-805에서 정한다 |
 | G16 | 의도적 미구현 | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않는다 | 파일럿 데이터와 법무 확인 후 단계적으로 |
 | G17 | 운영 필요 | 새 요청이 들어왔을 때 운영자에게 알리는 채널이 없다(`notifications`는 사용자 대상). 운영자는 요청 대기열을 조회해 처리한다 | 운영자 알림(이메일 등) 후속 |
-| G18 | 운영 필요 | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | 강제 취소 기능 구현 |
+| G18 | **구현됨** | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | JT-804: `/admin/tables/[id]`에서 `admin_cancel_slot`(사유 `venue_unavailable` 등). 점포 통지는 운영 절차 |
 | G19 | 앱 필요 | 장소가 `flagged`/`blocked`로 바뀌면 클라이언트는 그 장소를 조회할 수 없다. 이미 개설된 슬롯은 유지되므로 화면은 장소 정보를 못 읽는 경우를 처리해야 한다 | 슬롯 카드의 장소 대체 표시 |
 | G20 | 검토 | 승인 시간대는 운영자가 입력한 값이므로, 점포 확인의 정확성은 운영 절차(SOP)에 달려 있다 | 운영 SOP·확인 기록 보관 정책 |
 | G21 | 결정 필요 | `leave_slot`의 승계 대상은 `joined` 게스트뿐이다. 시작 30분 전부터 게스트가 먼저 체크인(`venue_qr`)한 뒤 호스트가 떠나면, 남은 사람이 체크인한 게스트뿐이라 모임이 취소되고 그 게스트는 `checked_in`으로 남는다(JT-902에서 확인). G8(시작 후 나가기)과 함께 정할 것 | 체크인한 게스트에게도 승계할지, 체크인 창이 열린 뒤 호스트 이탈을 막을지 결정 |

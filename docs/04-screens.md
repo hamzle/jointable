@@ -519,6 +519,7 @@
 | slot_confirmed | "Your table is confirmed: {title}" | 상세 |
 | slot_unconfirmed | "Someone left. {title} needs {n} more to stay confirmed." | 상세 |
 | slot_auto_cancelled | "{title} was cancelled because not enough people joined." | 피드 |
+| slot_cancelled | "{title} was cancelled. Sorry for the change of plans. Find another table." (운영자 강제 취소 JT-804, 사유는 알리지 않는다) | 피드 |
 | host_promoted | "You're now the host of {title}." | 상세 |
 | reminder | "{title} starts in 2 hours." | My |
 | venue_request_approved | "Good news. {venue} confirmed your group. Host your table now." | My(요청 카드), S4 |
@@ -572,7 +573,7 @@
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
-데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경), 사용자 정지, 슬롯 강제 취소, 제휴 매장·혜택 관리, SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택 관리, SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
 
 ## 4. RPC 오류 코드와 사용자 문구
 

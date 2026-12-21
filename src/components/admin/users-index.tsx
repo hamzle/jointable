@@ -1,48 +1,10 @@
 import { UserRoundCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
-import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { SUSPENDED_LIST_LIMIT, type SuspendedUserRow } from "@/lib/admin/users";
 import { Link } from "@/lib/i18n/navigation";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
-
-/**
- * 사용자 id로 열기(JT-803). 자바스크립트 없이 동작하는 GET 폼: 서버가 ?id=를 검사해 상세로 보낸다.
- * 이름·이메일 검색은 두지 않는다(개인정보 조회 경로를 늘리지 않는다).
- */
-export async function UserLookup({ invalid }: { invalid: boolean }) {
-  const t = await getTranslations("admin.users.lookup");
-  return (
-    <form method="get" action="/admin/users" className="flex flex-col gap-2 rounded-card border border-border bg-surface p-4" data-testid="user-lookup">
-      <label htmlFor="user-lookup-id" className="text-label text-ink">
-        {t("label")}
-      </label>
-      <div className="flex flex-wrap gap-2">
-        <input
-          id="user-lookup-id"
-          name="id"
-          type="text"
-          required
-          autoComplete="off"
-          spellCheck={false}
-          aria-describedby={invalid ? "user-lookup-hint user-lookup-error" : "user-lookup-hint"}
-          aria-invalid={invalid || undefined}
-          className="min-h-11 min-w-0 flex-1 rounded-input border border-border-strong bg-surface px-3 text-body text-ink tabular-nums"
-        />
-        <Button type="submit">{t("submit")}</Button>
-      </div>
-      <p id="user-lookup-hint" className="text-caption text-muted-foreground">
-        {t("hint")}
-      </p>
-      {invalid ? (
-        <p id="user-lookup-error" className="text-body-sm text-danger-600" role="alert">
-          {t("invalid")}
-        </p>
-      ) : null}
-    </form>
-  );
-}
 
 /** 정지 중인 사용자 표(최근 정지 순) */
 export async function SuspendedUsers({ rows, locale }: { rows: SuspendedUserRow[] | null; locale: Locale }) {

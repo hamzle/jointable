@@ -8,6 +8,7 @@ export const NOTIFICATION_TYPES = [
   "slot_confirmed",
   "slot_unconfirmed",
   "slot_auto_cancelled",
+  "slot_cancelled",
   "host_promoted",
   "reminder",
   "venue_request_approved",
@@ -85,6 +86,7 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
     case "slot_confirmed":
     case "slot_unconfirmed":
     case "slot_auto_cancelled":
+    case "slot_cancelled":
     case "host_promoted":
     case "reminder": {
       const parsed = slotPayload.safeParse(row.payload);
@@ -94,7 +96,8 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
       // 확정 유지에 필요한 인원은 저장되지 않아 지금 값으로 계산한다(최소 1)
       const n = slot ? Math.max(slot.min - slot.joined, 1) : 1;
       const href: NotificationHref =
-        type === "slot_auto_cancelled" ? "/" : type === "reminder" ? "/my" : `/slots/${slotId}`;
+        // 취소된 모임은 피드로(다른 모임 찾기). slot_cancelled는 운영자 강제 취소(JT-804), 사유는 알리지 않는다
+        type === "slot_auto_cancelled" || type === "slot_cancelled" ? "/" : type === "reminder" ? "/my" : `/slots/${slotId}`;
       return {
         ...base,
         type,

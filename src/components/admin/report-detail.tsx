@@ -68,7 +68,11 @@ export async function ReportDetailView({ report, locale }: { report: ReportDetai
           <dt className="text-label text-muted-foreground">{t("fields.table")}</dt>
           <dd>
             {report.slot ? (
-              <Link href={`/slots/${report.slot.id}`} className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline">
+              <Link
+                href={{ pathname: `/admin/tables/${report.slot.id}`, query: { report: report.id } }}
+                data-testid="report-table-link"
+                className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
+              >
                 <span>{report.slot.title}</span>
                 <span className="text-caption text-muted-foreground">{time.format(new Date(report.slot.startTime))}</span>
               </Link>

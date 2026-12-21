@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 const ITEMS = [
   { href: "/admin", key: "home", match: (path: string) => path === "/admin" },
   { href: "/admin/reports", key: "reports", match: (path: string) => path.startsWith("/admin/reports") },
+  { href: "/admin/tables", key: "tables", match: (path: string) => path.startsWith("/admin/tables") },
   { href: "/admin/users", key: "users", match: (path: string) => path.startsWith("/admin/users") },
 ] as const;
 

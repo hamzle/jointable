@@ -140,7 +140,7 @@ export async function ReportQueueView({ queue, filter, locale }: { queue: Report
                     </td>
                     <td className="px-4 py-2">
                       {row.slot ? (
-                        <Link href={`/slots/${row.slot.id}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">
+                        <Link href={`/admin/tables/${row.slot.id}`} className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline">
                           {row.slot.title}
                         </Link>
                       ) : (

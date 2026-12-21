@@ -23,6 +23,7 @@ describe("notificationView (04 S7 table)", () => {
     ["slot_confirmed", { slot_id: SLOT }, `/slots/${SLOT}`],
     ["slot_unconfirmed", { slot_id: SLOT }, `/slots/${SLOT}`],
     ["slot_auto_cancelled", { slot_id: SLOT }, "/"],
+    ["slot_cancelled", { slot_id: SLOT }, "/"],
     ["host_promoted", { slot_id: SLOT }, `/slots/${SLOT}`],
     ["reminder", { slot_id: SLOT }, "/my"],
     ["venue_request_approved", { request_id: REQUEST, venue_id: VENUE }, "/slots/new"],

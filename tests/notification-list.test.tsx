@@ -61,6 +61,7 @@ describe("NotificationList", () => {
       ["slot_confirmed", "Your table is confirmed: Samgyeopsal night", "/slots/s1"],
       ["slot_unconfirmed", "Someone left. Samgyeopsal night needs 2 more to stay confirmed.", "/slots/s1"],
       ["slot_auto_cancelled", "Samgyeopsal night was cancelled because not enough people joined.", "/"],
+      ["slot_cancelled", "Samgyeopsal night was cancelled. Sorry for the change of plans. Find another table.", "/"],
       ["host_promoted", "You're now the host of Samgyeopsal night.", "/slots/s1"],
       ["reminder", "Samgyeopsal night starts in 2 hours.", "/my"],
       ["venue_request_approved", "Good news. Yeonnam Hansang confirmed your group. Host your table now.", "/slots/new"],

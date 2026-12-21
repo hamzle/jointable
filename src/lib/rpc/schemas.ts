@@ -13,6 +13,19 @@ export const userSuspensionOk = z
   .looseObject({ suspended: z.boolean(), left_tables: z.number().int().min(0), cancelled_tables: z.number().int().min(0) })
   .transform(({ suspended, left_tables, cancelled_tables }) => ({ suspended, leftTables: left_tables, cancelledTables: cancelled_tables }));
 
+// admin_cancel_slot(JT-804): 정리한 인원
+export const slotCancelOk = z
+  .looseObject({
+    cancelled_participants: z.number().int().min(0),
+    checked_in_kept: z.number().int().min(0),
+    notified: z.number().int().min(0),
+  })
+  .transform(({ cancelled_participants, checked_in_kept, notified }) => ({
+    cancelledParticipants: cancelled_participants,
+    checkedInKept: checked_in_kept,
+    notified,
+  }));
+
 // log_admin_action(JT-801): 감사 로그 행 id
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 

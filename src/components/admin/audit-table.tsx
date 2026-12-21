@@ -8,11 +8,19 @@ import { Link } from "@/lib/i18n/navigation";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 
 // 행동 코드 → 문구 키(점 대신 밑줄). 새 운영자 행동을 만들면 여기와 messages에 함께 더한다
+/** 감사 대상 종류별 운영자 화면 주소 */
+const TARGET_PATHS: Partial<Record<string, "/admin/reports" | "/admin/users" | "/admin/tables">> = {
+  report: "/admin/reports",
+  user: "/admin/users",
+  slot: "/admin/tables",
+};
+
 const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["actions"]>> = {
   "session.mfa_verified": "session_mfa_verified",
   "report.set_status": "report_set_status",
   "user.suspend": "user_suspend",
   "user.unsuspend": "user_unsuspend",
+  "slot.cancel": "slot_cancel",
 };
 
 /**
@@ -79,9 +87,9 @@ export async function AuditTable({ rows, locale }: { rows: AuditRow[] | null; lo
                 <td className="px-4 py-2">{row.operatorName ?? t("unknownOperator")}</td>
                 <td className="px-4 py-2">{actionLabel(row.action)}</td>
                 <td className="px-4 py-2 break-all text-muted-foreground">
-                  {(row.targetType === "report" || row.targetType === "user") && row.targetId ? (
+                  {row.targetType && row.targetId && TARGET_PATHS[row.targetType] ? (
                     <Link
-                      href={`/admin/${row.targetType}s/${row.targetId}`}
+                      href={`${TARGET_PATHS[row.targetType]}/${row.targetId}`}
                       className="inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline"
                     >
                       {`${row.targetType} ${row.targetId}`}

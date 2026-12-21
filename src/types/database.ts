@@ -381,6 +381,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"slot_cancellations": {
+                  Row: {
+                    "cancelled_participants": number,"checked_in_kept": number,"created_at": string,"id": number,"note": string,"operator_id": string,"previous_status": string,"reason": string,"report_id": string | null,"slot_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "cancelled_participants": number,"checked_in_kept": number,"created_at"?: string,"id"?: never,"note": string,"operator_id": string,"previous_status": string,"reason": string,"report_id"?: string | null,"slot_id": string
+                  }
+                  Update: {
+                    "cancelled_participants"?: number,"checked_in_kept"?: number,"created_at"?: string,"id"?: never,"note"?: string,"operator_id"?: string,"previous_status"?: string,"reason"?: string,"report_id"?: string | null,"slot_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "slot_cancellations_report_id_fkey"
+      columns: ["report_id"]
+isOneToOne: false
+      referencedRelation: "reports"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "slot_cancellations_slot_id_fkey"
+      columns: ["slot_id"]
+isOneToOne: true
+      referencedRelation: "slots"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"slot_checkin_codes": {
                   Row: {
                     "code": string,"expires_at": string,"slot_id": string
@@ -685,7 +711,10 @@ isOneToOne: false
                 }
           }
           Functions: {
-            "admin_set_report_status":
+            "admin_cancel_slot":
+{ Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
+                           },
+"admin_set_report_status":
 { Args: { "p_expected": string,"p_note"?: string,"p_operator": string,"p_report_id": string,"p_status": string }; Returns: Json
                            },
 "admin_set_user_suspension":

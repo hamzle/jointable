@@ -4,7 +4,8 @@ import { Suspense } from "react";
 import { z } from "zod";
 
 import { ForbiddenState } from "@/components/admin/forbidden-state";
-import { SuspendedUsers, UserLookup } from "@/components/admin/users-index";
+import { IdLookup } from "@/components/admin/id-lookup";
+import { SuspendedUsers } from "@/components/admin/users-index";
 import { ADMIN_MFA_PATH } from "@/lib/admin/access";
 import { operatorSession } from "@/lib/admin/guard";
 import { loadSuspendedUsers, UserLoadError, type SuspendedUserRow } from "@/lib/admin/users";
@@ -53,7 +54,7 @@ async function UsersContent({ locale, searchParams }: { locale: Locale; searchPa
   }
   return (
     <div className="flex flex-col gap-6">
-      <UserLookup invalid={Boolean(id)} />
+      <IdLookup action="/admin/users" namespace="admin.users.lookup" invalid={Boolean(id)} testId="user-lookup" />
       <SuspendedUsers rows={rows} locale={locale} />
     </div>
   );

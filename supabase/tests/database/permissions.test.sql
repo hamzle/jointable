@@ -87,10 +87,10 @@ SELECT ok(tests.rows_or_denied('SELECT * FROM venue_secrets') NOT IN ('0', 'deni
 -- 운영자 목록과 감사 로그도 클라이언트가 읽을 수 없다(JT-801)
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000b');
 SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'authenticated: ' || t || ' 읽기 불가')
-  FROM unnest(ARRAY['operators', 'admin_audit_log', 'user_suspensions']) t;
+  FROM unnest(ARRAY['operators', 'admin_audit_log', 'user_suspensions', 'slot_cancellations']) t;
 SELECT tests.act_as('anon');
 SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'anon: ' || t || ' 읽기 불가')
-  FROM unnest(ARRAY['operators', 'admin_audit_log', 'user_suspensions']) t;
+  FROM unnest(ARRAY['operators', 'admin_audit_log', 'user_suspensions', 'slot_cancellations']) t;
 
 -- 크론 감시 대상과 pg_cron 잡·실행 기록도 클라이언트가 읽을 수 없다(JT-901)
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000b');
@@ -163,7 +163,8 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT * FROM cron_health()$$, 'cron_health()'),
   ($$SELECT log_admin_action(auth.uid(), 'session.mfa_verified', 'ok')$$, 'log_admin_action(uuid, text, text, text, text, jsonb)'),
   ($$SELECT admin_set_report_status(gen_random_uuid(), auth.uid(), 'new', 'reviewing')$$, 'admin_set_report_status(uuid, uuid, text, text, text)'),
-  ($$SELECT admin_set_user_suspension(gen_random_uuid(), auth.uid(), true, 'x')$$, 'admin_set_user_suspension(uuid, uuid, boolean, text, uuid)');
+  ($$SELECT admin_set_user_suspension(gen_random_uuid(), auth.uid(), true, 'x')$$, 'admin_set_user_suspension(uuid, uuid, boolean, text, uuid)'),
+  ($$SELECT admin_cancel_slot(gen_random_uuid(), auth.uid(), 'other', 'x')$$, 'admin_cancel_slot(uuid, uuid, text, text, uuid)');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;

@@ -670,6 +670,7 @@
       "slot_confirmed": "Your {group, select, dining {table} other {group}} is confirmed: {title}",
       "slot_unconfirmed": "Someone left. {title} needs {n} more to stay confirmed.",
       "slot_auto_cancelled": "{title} was cancelled because not enough people joined.",
+      "slot_cancelled": "{title} was cancelled. Sorry for the change of plans. Find another {group, select, dining {table} other {group}}.",
       "host_promoted": "You're now the host of {title}.",
       "reminder": "{title} starts in 2 hours.",
       "venue_request_approved": "Good news. {venue} confirmed your group. Host your table now.",
@@ -862,7 +863,8 @@
         "session_mfa_verified": "Signed in with two-step verification",
         "report_set_status": "Changed a report's status",
         "user_suspend": "Suspended a user",
-        "user_unsuspend": "Lifted a suspension"
+        "user_unsuspend": "Lifted a suspension",
+        "slot_cancel": "Cancelled a table"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -891,7 +893,8 @@
       "label": "Operator menu",
       "home": "Activity",
       "reports": "Reports",
-      "users": "Users"
+      "users": "Users",
+      "tables": "Tables"
     },
     "reports": {
       "title": "Reports",
@@ -1032,6 +1035,101 @@
         "submitUnsuspend": "Lift suspension",
         "doneSuspend": "Suspended. Removed from {left, plural, =0 {no tables} one {# table} other {# tables}}.",
         "doneUnsuspend": "Suspension lifted."
+      }
+    },
+    "tables": {
+      "title": "Tables",
+      "description": "Tables that haven't ended, soonest first. Open one to see who's there or to cancel it.",
+      "lookup": {
+        "label": "Table id",
+        "hint": "Paste the full id from a report or a link.",
+        "submit": "Open",
+        "invalid": "Enter a full table id."
+      },
+      "listTitle": "Upcoming and in progress",
+      "caption": "{count, plural, =0 {No tables} one {# table} other {# tables}}, Seoul time",
+      "captionLimited": "First {count} tables, Seoul time.",
+      "columns": {
+        "start": "Starts",
+        "title": "Table",
+        "host": "Host",
+        "seats": "Seats",
+        "status": "Status"
+      },
+      "seats": "{joined} of {max}, needs {min}",
+      "status": {
+        "open": "Open",
+        "confirmed": "Confirmed",
+        "full": "Full",
+        "completed": "Completed",
+        "cancelled": "Cancelled"
+      },
+      "empty": "No upcoming tables.",
+      "listError": "We couldn't load tables.",
+      "error": "We couldn't load this table.",
+      "back": "Back to tables",
+      "notFound": "We can't find this table.",
+      "unknownPerson": "Unknown",
+      "fields": {
+        "time": "Time",
+        "category": "Type",
+        "venue": "Place",
+        "host": "Host",
+        "seats": "Seats",
+        "checkedIn": "Checked in",
+        "checkin": "Check-in",
+        "womenOnly": "Women only"
+      },
+      "checkin": {
+        "venue_qr": "Place QR",
+        "host_code": "Host code"
+      },
+      "yes": "Yes",
+      "no": "No",
+      "noVenue": "Unknown place",
+      "noCategory": "Unknown type",
+      "guestPage": "Open the guest page",
+      "roster": {
+        "title": "People",
+        "empty": "No one has joined.",
+        "host": "Host",
+        "guest": "Guest",
+        "status": {
+          "joined": "Joined",
+          "checked_in": "Checked in",
+          "cancelled": "Left or removed",
+          "no_show": "No-show"
+        }
+      },
+      "reports": {
+        "title": "Reports about this table",
+        "empty": "No reports.",
+        "open": "Open report"
+      },
+      "cancellation": {
+        "title": "Cancelled by an operator",
+        "by": "{name}, {time}",
+        "counts": "{cancelled, plural, =0 {No one removed} one {# person removed} other {# people removed}}, {kept, plural, =0 {no check-ins kept} one {# check-in kept} other {# check-ins kept}}",
+        "report": "Linked report",
+        "previous": "Status before: {status}"
+      },
+      "reasons": {
+        "venue_unavailable": "The place can't host it",
+        "safety": "Safety concern",
+        "host_request": "The host asked",
+        "other": "Other"
+      },
+      "form": {
+        "title": "Cancel this table",
+        "reasonLabel": "Reason",
+        "noteLabel": "Note",
+        "noteHint": "Required. Only operators see the reason and note. People at the table get a general notice.",
+        "noteCount": "{count} of {max} characters",
+        "linkedReport": "Linked report",
+        "warning": "{count, plural, =0 {No one is at this table.} one {# person gets a cancellation notice in the app and by email.} other {# people get a cancellation notice in the app and by email.}} People who already checked in keep their check-in.",
+        "closed": "This table has ended or was already cancelled.",
+        "submit": "Cancel table",
+        "done": "Cancelled. {count, plural, =0 {No one was notified.} one {# person was notified.} other {# people were notified.}}"
       }
     }
   }

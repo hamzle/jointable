@@ -4,6 +4,7 @@
 import type { OperatorActionResult } from "./guard";
 import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
+import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
 
 /** 인증 앱 코드를 검증한다. 성공하면 세션 쿠키가 aal2로 바뀌고 감사 로그(session.mfa_verified)가 남는다 */
@@ -29,4 +30,14 @@ export async function setUserSuspensionAction(input: {
   reportId?: string;
 }): Promise<OperatorActionResult<SuspensionResult>> {
   return setUserSuspension(input);
+}
+
+/** 모임 강제 취소(JT-804). 참가자에게 사유 없는 취소 알림이 간다. 권한 확인·감사 기록은 runOperatorAction이 한다 */
+export async function cancelSlotAction(input: {
+  slotId: string;
+  reason: CancelReason;
+  note: string;
+  reportId?: string;
+}): Promise<OperatorActionResult<CancelSlotResult>> {
+  return cancelSlot(input);
 }

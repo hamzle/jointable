@@ -409,7 +409,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 ### 3.8 이메일 알림 발송 (JT-605, D-4)
 
-이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired`(`email_notification_types()`). 리마인더와 확정 해제는 인앱만.
+이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `slot_cancelled`(JT-804) `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired`(`email_notification_types()`). 리마인더와 확정 해제는 인앱만.
 
 - **상태:** `notifications.email_state` = `none`(대상 아님) → `pending` → `sending` → `sent` / `skipped`(수신 끔, 주소 없음, 하루 지난 알림) / `failed`(3회 실패). 넣을 때 트리거가 정하고 클라이언트는 바꿀 수 없다. 배포 전에 있던 알림은 `none`이라 보내지 않는다.
 - `claim_email_notifications(p_limit)` (service role만): 받을 수 없는 행을 `skipped`로 닫고, `pending`(또는 10분 넘게 멈춘 `sending`) 행을 최대 100개 `sending`으로 바꿔 돌려준다(`out_id` `out_user_id` `out_type` `out_payload` `out_email` `out_locale` `out_created_at`). 주소는 `auth.users.email`을 우선한다. 언어는 `users.locale`, 없으면 `en`.
@@ -506,6 +506,25 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **사용자 화면:** 정지된 사용자에게 `PROFILE_INCOMPLETE`가 오면 온보딩 시트(이미 온보딩해서 `ALREADY_ONBOARDED`로 실패한다) 대신 일반 안내(`errors.accountRestricted`, "정지"라는 말 없음)를 보인다. 개설·장소 요청 화면은 진입할 때 `users.is_suspended`(본인 행)를 보고 안내 상태를 보이고, 합류는 `join_slot`이 `PROFILE_INCOMPLETE`를 돌려주면 본인 `is_onboarded`를 확인해 안내 문구를 띄운다. 진입 뒤 정지되어 개설·요청을 보낼 때 `PROFILE_INCOMPLETE`가 오면 기존 문구를 쓴다.
 
+### 3.13 모임 강제 취소 (JT-804)
+
+마이그레이션 `20261225000000_slot_force_cancel.sql`. 01 S9·G18.
+
+- 취소 기록 표 `slot_cancellations`(모임당 1행: `slot_id` UNIQUE, `operator_id`(FK 없음), `reason`(`venue_unavailable` `safety` `host_request` `other`), `note`(1~500자, 필수), `report_id`(선택), `previous_status`, `cancelled_participants`, `checked_in_kept`, `created_at`). RLS를 켜고 `anon`·`authenticated`는 전면 차단, `service_role`은 읽기만 한다(쓰기는 아래 RPC만).
+- 새 알림 `slot_cancelled`(payload `{ slot_id }`): 인앱 + 이메일(`email_notification_types()`에 추가). 문구에 사유는 없다(04 S7).
+- `admin_cancel_slot(p_slot_id, p_operator, p_reason, p_note, p_report_id?)` (service role만):
+
+| 순서 | 검사 | 실패 코드 |
+|---|---|---|
+| 1 | `p_operator`가 활성 운영자 | `NOT_OPERATOR` |
+| 2 | 사유 코드가 네 값 중 하나, 메모(앞뒤 공백 제거) 1~500자. `p_report_id`를 주면 그 신고의 모임이 `p_slot_id` | `INVALID_INPUT` |
+| 3 | 모임이 있다(행 잠금) | `SLOT_NOT_FOUND` |
+| 4 | 모임이 `open`·`confirmed`·`full`이고 종료 시각 전(진행 중이어도 된다). 취소·완료됐거나 종료 시각이 지났으면 거부(다른 운영자가 먼저 취소한 경우도 여기서 막힌다) | `SLOT_CLOSED` |
+
+성공하면 한 트랜잭션에서: 정리 전 활성 참가자(`joined`·`checked_in`, 호스트 포함) 전원에게 `slot_cancelled` 알림 → `joined` 참가는 `cancelled`(늦은 취소 아님, 매너 점수 차감 없음, 시간대 점유 해제) → `checked_in` 참가는 그대로(방문 기록·혜택 유지) → 모임 `cancelled` → 기록 한 행. 반환 `{ ok: true, cancelled_participants, checked_in_kept, notified }`. 불변식 5(취소된 모임에 `joined` 없음)를 만족한다. 비제휴 승인 요청으로 만든 모임이면 요청은 `used_slot_id`가 남은 채 그대로다(점포 통지는 운영 절차, G14).
+
+**앱 계층:** `/admin/tables`(모임 id로 열기: GET `?id=<uuid>`, 종료 전 `open`·`confirmed`·`full` 모임을 시작이 가까운 순으로 최대 100개) → `/admin/tables/[id]`(모임 정보, 참가자 명단(이름·역할·상태), 이 모임의 신고, 취소 기록, 강제 취소 폼). 신고 큐·상세, 사용자 상세의 예정 모임, 감사 기록의 모임 링크가 이 화면으로 온다(취소·완료된 모임도 열린다). 신고 상세에서 들어오면 `?report=<신고 id>`로 그 신고를 취소 기록에 연결한다. Server Action `cancelSlotAction` → `runOperatorAction`(감사 `slot.cancel`, 대상 `slot`, detail `{ reason, has_report }`, 메모 내용은 넣지 않는다). `src/lib/admin/tables.ts`.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -532,8 +551,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `ALREADY_CHECKED_IN_ELSEWHERE` | `join_slot` | 겹치는 일정에 이미 체크인 | | 안내 문구 |
 | `WOMEN_ONLY` | `join_slot` | 여성 전용 | | 안내 문구 |
 | `NOT_AVAILABLE` | `join_slot` | 차단 관계 등(사유 비노출) | | 일반 문구 |
-| `SLOT_NOT_FOUND` | `join_slot` `leave_slot` | 모임 없음 | | 피드로 이동 |
-| `SLOT_CLOSED` | `join_slot` | 시작했거나 종료·취소 | | 피드로 이동 |
+| `SLOT_NOT_FOUND` | `join_slot` `leave_slot` `admin_cancel_slot` | 모임 없음 | | 피드로 이동(운영자 화면은 오류 표시) |
+| `SLOT_CLOSED` | `join_slot` `admin_cancel_slot` | 시작했거나 종료·취소(강제 취소는 종료·취소·완료) | | 피드로 이동(운영자 화면은 오류 표시, 새로고침) |
 | `SLOT_FULL` | `join_slot` | 정원 마감 | | 다른 모임 안내 |
 | `ALREADY_JOINED` | `join_slot` | 이미 참여 중 | | 상세 새로고침 |
 | `NOT_JOINED` | `leave_slot` `perform_check_in` | 참여 중이 아니거나 체크인 후 취소 시도 | | 상태 새로고침 |
@@ -559,7 +578,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -666,6 +685,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다. 신고자는 본인 신고의 처리 칸(`handled_by` `handled_at` `resolution_note`)을 읽을 수 없다(칸 단위 SELECT, JT-802) |
 | 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
+| 모임 관리 (JT-804) | `slots` + `activity_categories`(이름) + `venues`(이름) + `participants`(모든 상태) + 참가자·호스트 `users.display_name` + `slot_cancellations` + 그 모임의 `reports` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.13). 참가자는 표시 이름·역할·상태만 |
 | 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
 | 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
