@@ -92,7 +92,8 @@
       "HOTEL_NOT_FOUND": "We can't find this hotel. Refresh to see the latest.",
       "ALREADY_VERIFIED": "This account is already verified.",
       "CODE_EXPIRED": "This code expired. Get a new code and try again.",
-      "LINK_CHANGED": "The account ID changed. Get a new code for the new ID."
+      "LINK_CHANGED": "The account ID changed. Get a new code for the new ID.",
+      "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -142,7 +143,8 @@
       "invalidEmail": "Enter a valid email address.",
       "invalidCode": "That code didn't work. Check the latest email and try again.",
       "generic": "We couldn't sign you in. Try again."
-    }
+    },
+    "consentTitle": "We updated our Terms"
   },
   "feed": {
     "context": {
@@ -228,6 +230,11 @@
       "ageGroup": "Choose your age group.",
       "gender": "Choose one option.",
       "languages": "Choose at least one language."
+    },
+    "read": {
+      "terms": "Read the Terms",
+      "privacy": "Read the Privacy Policy",
+      "hide": "Hide"
     }
   },
   "social": {
@@ -489,9 +496,14 @@
         "approvalRequired": "This place needs an approved request first. Request it here, or pick another place."
       },
       "hostCode": "This place isn't a JoinTable partner, so people check in with a code you show them at the {group, select, dining {table} other {group}}.",
-      "approvalOnce": "This uses your approved place request. It works for one {group, select, dining {table} other {group}}."
+      "approvalOnce": "This uses your approved place request. It works for one {group, select, dining {table} other {group}}.",
+      "hostNote": "As a host, you're a member meeting others, not a guide or a business. Don't ask for or take money from the people who join.",
+      "hostTerms": "Read the Terms"
     },
-    "requestUnavailable": "That approved request can't be used anymore. It may have been used, cancelled or expired. Pick a place to host."
+    "requestUnavailable": "That approved request can't be used anymore. It may have been used, cancelled or expired. Pick a place to host.",
+    "consentTitle": "Accept the updated Terms to host",
+    "consentBody": "We changed our Terms and Privacy Policy. Review and accept them, then you can host.",
+    "reviewTerms": "Review the Terms"
   },
   "trust": {
     "title": "Verification",
@@ -805,12 +817,13 @@
     "why": "You're getting this email because you have a JoinTable account.",
     "manage": "Turn off email alerts in Me: {url}",
     "unsubscribe": "Unsubscribe from email alerts: {url}",
-    "signature": "JoinTable"
+    "signature": "JoinTable",
+    "privacy": "Privacy Policy: {url}"
   },
   "emailAlerts": {
     "title": "Email alerts",
     "label": "Email me about my tables",
-    "hint": "When a table is confirmed or cancelled, when you become the host, and when a place request is answered.",
+    "hint": "When a table is confirmed or cancelled, two hours before it starts, when you become the host, and when a place request is answered.",
     "on": "Email alerts are on.",
     "off": "Email alerts are off.",
     "error": "We couldn't change your email alerts. Try again."
@@ -1637,6 +1650,108 @@
         "overdue": "{count} past {hours} h",
         "link": "Open social checks",
         "error": "We couldn't load social account checks."
+      }
+    }
+  },
+  "consent": {
+    "intro": "We changed our Terms and Privacy Policy. Read them, then accept to keep joining and hosting tables.",
+    "terms": "I accept the Terms",
+    "privacy": "I accept the Privacy Policy",
+    "reason": "Check both boxes to continue.",
+    "accept": "Accept and continue"
+  },
+  "legal": {
+    "draft": "Draft. This text hasn't been reviewed by a lawyer yet and may change before launch.",
+    "version": "Version {version}",
+    "documentLabel": "{title} text",
+    "terms": {
+      "title": "Terms of Use",
+      "sections": {
+        "about": {
+          "title": "What JoinTable is",
+          "body": "JoinTable helps travelers and locals meet in small groups of about 4 to 6 people at partner places in Seoul. Members host tables and join tables. JoinTable does not organize the meetups itself, and it doesn't sell food, drinks, tickets or tours."
+        },
+        "eligibility": {
+          "title": "Who can use it",
+          "body": "You must be 19 or older. You confirm this yourself when you sign up. We can't check every member's age, so tell us if you think someone is underage."
+        },
+        "hosts": {
+          "title": "Hosts",
+          "body": "A host is a member who opens a table and meets the people who join. Hosts are not guides, travel agents or businesses, and they don't speak for JoinTable. Hosts must not ask for or take money from the people who join, and members pay for their own food and drinks at the place."
+        },
+        "verification": {
+          "title": "Verified accounts",
+          "body": "A \"verified\" badge means we confirmed that a person owns a social account, or that an identity provider confirmed who they are. It does not mean we checked the person in any other way, and it doesn't guarantee your safety."
+        },
+        "safety": {
+          "title": "Meeting safely",
+          "body": "Meet only at the place shown for the table, and tell someone you trust where you're going. Leave if you feel unsafe. You can report or block a member at any time. In an emergency, call 112 (police) or 119 (fire and ambulance)."
+        },
+        "conduct": {
+          "title": "How to behave",
+          "body": "Be respectful. Don't harass, threaten or discriminate against anyone. We can cancel tables and suspend accounts that break these rules."
+        },
+        "cancellations": {
+          "title": "Joining, leaving and no-shows",
+          "body": "You can leave a table for free until the time shown on it (usually 2 hours before the start). Leaving later, or not checking in, lowers your manner score. A table that doesn't get enough people by its deadline is cancelled automatically."
+        },
+        "benefits": {
+          "title": "Partner benefits",
+          "body": "Some partner places offer a benefit when enough people check in. The place decides what the benefit is and gives it to you. [To be added after legal review]"
+        },
+        "liability": {
+          "title": "Our responsibility",
+          "body": "[To be added after legal review]"
+        },
+        "changes": {
+          "title": "Changes to these Terms",
+          "body": "When we change these Terms, we show a new version number and ask you to accept it before you join or host another table."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "[To be added after legal review]"
+        }
+      }
+    },
+    "privacy": {
+      "title": "Privacy Policy",
+      "sections": {
+        "collect": {
+          "title": "What we collect",
+          "body": "Your sign-in email (from Google, Apple or the email code), first name, country, age group, gender and languages. The tables you host and join, check-ins, reviews, reports and blocks. Social account names you choose to add. The app language and your email alert setting."
+        },
+        "show": {
+          "title": "What other members see",
+          "body": "Other members see your first name, country, age group, gender, languages, number of verified visits and verification badges. They don't see your email. Your social accounts stay private unless you choose to share them for a table."
+        },
+        "use": {
+          "title": "How we use it",
+          "body": "To run tables and check-ins, apply rules such as Women Only tables, send you alerts in the app and by email, prevent abuse, and handle reports."
+        },
+        "identity": {
+          "title": "Identity checks",
+          "body": "If you verify your identity, an outside provider does the check. We keep only the result (verified or not), and we never store your ID card or passport details."
+        },
+        "sharing": {
+          "title": "Who we share it with",
+          "body": "We use service providers to host the app and data and to send email. They handle your data only for us. [To be added after legal review]"
+        },
+        "retention": {
+          "title": "How long we keep it",
+          "body": "[To be added after legal review]"
+        },
+        "rights": {
+          "title": "Your choices",
+          "body": "You can change your profile and social accounts in Me, turn off email alerts in Me or from any alert email, and stop sharing your social accounts for a table. [To be added after legal review]"
+        },
+        "changes": {
+          "title": "Changes to this policy",
+          "body": "When we change this policy, we show a new version number and ask you to accept it before you join or host another table."
+        },
+        "contact": {
+          "title": "Contact",
+          "body": "[To be added after legal review]"
+        }
       }
     }
   }

@@ -137,6 +137,11 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
         case "restricted":
           toast.show({ tone: "error", message: tErrors("accountRestricted.body") });
           return;
+        case "consent":
+          // 동의를 마치면 보존한 의도로 다시 참여 흐름에 들어온다
+          saveIntent({ kind: "join", slotId });
+          signIn.openConsent();
+          return;
         case "signedOut":
           signIn.open({ kind: "join", slotId });
           return;

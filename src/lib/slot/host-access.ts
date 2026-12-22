@@ -1,5 +1,6 @@
 import "server-only";
 
+import { needsLegalConsent } from "@/lib/legal/version";
 import type { Db } from "@/lib/rpc/call";
 
 /**
@@ -14,6 +15,7 @@ import type { Db } from "@/lib/rpc/call";
 export type HostAccess =
   | { kind: "signedOut" }
   | { kind: "onboarding" }
+  | { kind: "consent" }
   | { kind: "restricted" }
   | { kind: "gate" }
   | { kind: "ready"; userId: string };
@@ -30,7 +32,7 @@ export async function loadHostAccess(db: Db): Promise<HostAccess> {
   if (!userId) return { kind: "signedOut" };
 
   const [profile, links, identities, openCategories] = await Promise.all([
-    db.from("users").select("is_onboarded, is_suspended").eq("id", userId).maybeSingle(),
+    db.from("users").select("is_onboarded, is_suspended, legal_version").eq("id", userId).maybeSingle(),
     db
       .from("social_links")
       .select("id", { count: "exact", head: true })
@@ -50,6 +52,8 @@ export async function loadHostAccess(db: Db): Promise<HostAccess> {
 
   if (!profile.data?.is_onboarded) return { kind: "onboarding" };
   if (profile.data.is_suspended) return { kind: "restricted" };
+  // 바뀐 약관에 다시 동의해야 한다(create_slot·request_venue_slot은 TERMS_UPDATED로 막는다)
+  if (needsLegalConsent(profile.data)) return { kind: "consent" };
   const trusted = (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
   return trusted || (openCategories.count ?? 0) > 0 ? { kind: "ready", userId } : { kind: "gate" };
 }

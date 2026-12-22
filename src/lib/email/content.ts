@@ -51,6 +51,7 @@ export function emailContent({
   const subject = line.length > SUBJECT_MAX ? `${line.slice(0, SUBJECT_MAX - 1)}…` : line;
   const openUrl = `${appUrl}${view.href ?? "/notifications"}`;
   const meUrl = `${appUrl}/me`;
+  const privacyUrl = `${appUrl}/privacy`;
 
   const text = [
     line,
@@ -62,6 +63,7 @@ export function emailContent({
     te("why"),
     te("manage", { url: meUrl }),
     te("unsubscribe", { url: unsubscribeUrl }),
+    te("privacy", { url: privacyUrl }),
     "",
   ].join("\n");
 
@@ -73,7 +75,8 @@ export function emailContent({
     "<hr>",
     `<p>${escapeHtml(te("signature"))}<br>${escapeHtml(te("why"))}<br>`,
     `${link(meUrl, te("manage", { url: meUrl }))}<br>`,
-    `${link(unsubscribeUrl, te("unsubscribe", { url: unsubscribeUrl }))}</p>`,
+    `${link(unsubscribeUrl, te("unsubscribe", { url: unsubscribeUrl }))}<br>`,
+    `${link(privacyUrl, te("privacy", { url: privacyUrl }))}</p>`,
     "</body></html>",
   ].join("");
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { CircleSlash, LogIn, UserRound } from "lucide-react";
+import { CircleSlash, FileText, LogIn, UserRound } from "lucide-react";
 import { useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -47,6 +47,24 @@ export function NewSlotOnboarding() {
           }}
         >
           {t("finishProfile")}
+        </Button>
+      }
+    />
+  );
+}
+
+/** 바뀐 약관에 다시 동의해야 한다: 동의 시트를 연다. 마치면 화면을 새로 읽어 개설로 이어진다 */
+export function NewSlotConsent() {
+  const t = useTranslations("createSlot");
+  const signIn = useSignInPrompt();
+  return (
+    <EmptyState
+      icon={FileText}
+      title={t("consentTitle")}
+      description={t("consentBody")}
+      action={
+        <Button offlineSafe onClick={() => signIn.openConsent()}>
+          {t("reviewTerms")}
         </Button>
       }
     />

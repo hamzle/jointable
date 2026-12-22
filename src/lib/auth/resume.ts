@@ -1,6 +1,7 @@
 import "server-only";
 import { parseIntent } from "@/lib/intent";
 import type { Locale } from "@/lib/i18n/routing";
+import { needsLegalConsent } from "@/lib/legal/version";
 import type { Db } from "@/lib/rpc/call";
 import { log } from "@/lib/log";
 
@@ -14,6 +15,8 @@ export type ResumeResult =
   | { kind: "none" }
   | { kind: "signedOut" }
   | { kind: "onboarding" }
+  /** 바뀐 약관에 다시 동의해야 한다. 의도는 남겨 두고 동의 후 다시 resume */
+  | { kind: "consent" }
   | { kind: "navigate"; to: string }
   /** 참여는 클라이언트의 참여 흐름(JoinFlow)이 이어서 한다: 첫 참여 안내, 결과 문구, 교체 대화상자(JT-208) */
   | { kind: "join"; slotId: string };
@@ -34,10 +37,15 @@ export async function resumeIntent(
   const userId = claims?.claims.sub;
   if (!userId) return { kind: "signedOut" };
 
-  const { data: profile, error } = await db.from("users").select("is_onboarded").eq("id", userId).maybeSingle();
+  const { data: profile, error } = await db
+    .from("users")
+    .select("is_onboarded, is_suspended, legal_version")
+    .eq("id", userId)
+    .maybeSingle();
   if (error) log.error("auth", "profile lookup failed", { code: error.code });
   // 온보딩 전이면 의도를 남겨 두고 온보딩으로 보낸다(완료 후 다시 resume)
   if (!profile?.is_onboarded) return { kind: "onboarding" };
+  if (needsLegalConsent(profile)) return { kind: "consent" };
 
   await consume();
   switch (intent.kind) {

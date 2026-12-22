@@ -213,6 +213,10 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
           setServerError({ step: 2, field: "venue", message: { kind: "create", key: "approvalRequired" } });
           go(2);
           break;
+        case "consent":
+          // 바뀐 약관에 동의한 뒤 같은 화면에서 다시 개설한다(입력은 그대로)
+          signIn.openConsent();
+          break;
         case "failed":
           setServerError(result);
           if (result.step === 4) setWhoChecked(true);
@@ -964,6 +968,13 @@ function StepReview({
           {t("approvalOnce", { group })}
         </p>
       ) : null}
+      {/* 호스트 역할 안내(가이드·사업자가 아님, 금전 수수 금지). 약관 본문은 /terms */}
+      <p className="text-body-sm text-muted-foreground" data-testid="review-host-note">
+        {t("hostNote")}{" "}
+        <Link href="/terms" className="text-ink underline underline-offset-2">
+          {t("hostTerms")}
+        </Link>
+      </p>
     </div>
   );
 }

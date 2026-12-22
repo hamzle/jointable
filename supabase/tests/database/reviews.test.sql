@@ -45,7 +45,7 @@ INSERT INTO auth.users (id, aud, role, email)
 SELECT ('00000000-0000-4000-a000-0000000000' || n)::UUID, 'authenticated', 'authenticated', 'rev' || n || '@test.local'
   FROM unnest(ARRAY['c1','c2','c3','c4']) n;
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE email LIKE 'rev%@test.local';
 UPDATE users SET display_name = 'Mina Park' WHERE id = '00000000-0000-4000-a000-0000000000c1';
 

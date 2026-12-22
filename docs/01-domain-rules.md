@@ -127,6 +127,7 @@ stateDiagram-v2
 
 - 가입 직후(`is_onboarded=false`)에는 개설·합류가 `PROFILE_INCOMPLETE`로 막힌다.
 - `is_suspended=true`도 `PROFILE_INCOMPLETE`로 막힌다(사용자에게 정지 사유를 따로 노출하지 않는다). 장소 요청(`request_venue_slot`)도 같다.
+- 온보딩을 마쳤고 정지되지 않았어도 동의한 약관 버전(`users.legal_version`)이 현재(`legal_version()`)와 다르면 개설·합류·장소 요청이 `TERMS_UPDATED`로 막힌다. `accept_legal`로 다시 동의하면 풀린다(02 2.1a). 온보딩이 현재 버전을 기록한다.
 - 정지·해제는 운영자가 사유와 함께 `admin_set_user_suspension`으로 한다(JT-803, 02 3.12). 정지하면 아직 시작하지 않은 모임에서 빠진다(늦은 취소 패널티 없음). 호스트였던 모임은 `leave_slot`과 같이 승계되거나 취소된다. 해제해도 빠진 모임은 되돌리지 않는다.
 - 앱은 이미 온보딩한 사용자의 `PROFILE_INCOMPLETE`를 정지로 보고 온보딩 시트 대신 일반 안내를 보인다("정지"라는 말은 쓰지 않는다).
 

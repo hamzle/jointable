@@ -85,13 +85,27 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_accept_privacy` | boolean | ✓ | |
 
 **검사 순서:** 로그인 → 세 동의 모두 `true` → 아직 온보딩 전.
-**성공:** `{ ok: true }`. 부작용: 프로필 필드 저장, `adult_confirmed_at`·`terms_accepted_at`·`privacy_accepted_at`=now, `is_onboarded=true`.
+**성공:** `{ ok: true }`. 부작용: 프로필 필드 저장, `adult_confirmed_at`·`terms_accepted_at`·`privacy_accepted_at`=now, `legal_version`=`legal_version()`(현재 약관 버전), `is_onboarded=true`.
 
 | code | 조건 |
 |---|---|
 | `AUTH_REQUIRED` | 로그인 안 됨 |
 | `CONSENT_REQUIRED` | 세 동의 중 하나라도 `false` |
 | `ALREADY_ONBOARDED` | 이미 온보딩 완료 |
+
+### 2.1a `accept_legal` (약관 다시 동의)
+
+바뀐 이용약관·개인정보 처리방침에 다시 동의한다(온보딩을 마친 사용자). 약관과 처리방침은 같은 버전 번호(`legal_version()`, 지금 `2026-12-draft`)로 함께 바뀐다. `users.legal_version`이 현재 버전과 다르면(기록 없음 포함) `create_slot` `join_slot` `request_venue_slot`이 `TERMS_UPDATED`를 돌려준다. 다른 RPC는 막지 않는다.
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_accept_terms` | boolean | ✓ | |
+| `p_accept_privacy` | boolean | ✓ | |
+
+**검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE`(온보딩 전) → `CONSENT_REQUIRED`(둘 중 하나라도 `false`·NULL).
+**성공:** `{ ok: true, version }`. 부작용: `legal_version`=현재 버전, `terms_accepted_at`·`privacy_accepted_at`=now. 이미 현재 버전이어도 ok(시각만 갱신). 실행: `authenticated`만.
+
+**버전을 올리는 방법:** 새 마이그레이션에서 `legal_version()`의 값을 바꾸고, 앱의 `LEGAL_VERSION`(`src/lib/legal/version.ts`)과 문구(`messages` `legal.*`, 절 목록은 `src/lib/legal/documents.ts`)를 같이 바꾼다. Vitest `tests/legal.test.ts`가 마지막 마이그레이션의 값과 앱 값이 같은지 확인한다. 배포 후 이전 버전에 동의한 사용자는 다음 합류·개설·장소 요청 전에 다시 동의한다.
 
 ### 2.2 `create_slot`
 
@@ -118,6 +132,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 
 1. `AUTH_REQUIRED`
 2. `PROFILE_INCOMPLETE` — 사용자 행 없음, 온보딩 미완료, 정지(JT-803 운영자 정지)
+2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
 5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음
@@ -152,6 +167,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 
 1. `AUTH_REQUIRED`
 2. `PROFILE_INCOMPLETE`
+2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `SLOT_NOT_FOUND`
 4. `SLOT_CLOSED` — `cancelled`/`completed`이거나 시작 시각 경과
 5. `ADULT_REQUIRED` — 카테고리 `min_age ≥ 19`인데 성인 확인 없음
@@ -280,7 +296,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 | `p_party_size` | int | ✓ | 2~12 |
 | `p_note` | text | | 최대 500자. **개인정보를 쓰지 않도록 안내한다** |
 
-**검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE` → `CATEGORY_DISABLED` → `NON_PARTNER_NOT_ALLOWED` → `ADULT_REQUIRED` → `HOST_VERIFICATION_REQUIRED` → `INVALID_INPUT` → `REQUEST_TOO_SOON`(+`min_lead_hours`, 기본 24시간) → `START_TOO_FAR`(+`max_lead_hours`) → `TOO_MANY_REQUESTS`(처리 중이거나 미사용 승인인 요청이 2건 이상).
+**검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE` → `TERMS_UPDATED`(2.1a) → `CATEGORY_DISABLED` → `NON_PARTNER_NOT_ALLOWED` → `ADULT_REQUIRED` → `HOST_VERIFICATION_REQUIRED` → `INVALID_INPUT` → `REQUEST_TOO_SOON`(+`min_lead_hours`, 기본 24시간) → `START_TOO_FAR`(+`max_lead_hours`) → `TOO_MANY_REQUESTS`(처리 중이거나 미사용 승인인 요청이 2건 이상).
 **성공:** `{ ok: true, request_id: uuid }`. 상태는 `new`.
 점포에는 인원, 시간, 호스트의 first name만 전달한다(운영 절차 기준, DB 규칙 아님).
 화면(JT-701)은 Server Action(`src/lib/venue-request/`)이 사용자 세션으로 부른다. 입력은 위 길이·범위와 같은 Zod 스키마로 먼저 막고, 주소 칸이 `http(s)://`로 시작하면 `p_place_link`, 아니면 `p_place_address`로 보낸다(빈 값은 NULL). 화면의 시각 목록은 `non_partner_rules.request_lead_hours`를 읽어 미리 거르지만 최종 판단은 이 RPC다.
@@ -624,7 +640,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 |---|---|---|---|---|
 | `AUTH_REQUIRED` | 사용자 RPC 대부분 | 로그인 필요 | | 로그인 시트 (의도 보존) |
 | `PROFILE_INCOMPLETE` | `create_slot` `join_slot` `request_venue_slot` | 온보딩 미완료 또는 정지 | | 온보딩 시트. 이미 온보딩한 사용자(정지)면 일반 안내 `errors.accountRestricted`(3.12) |
-| `CONSENT_REQUIRED` | `complete_onboarding` `upsert_social_link` | 필수 동의 누락 | | 체크 요청 |
+| `CONSENT_REQUIRED` | `complete_onboarding` `accept_legal` `upsert_social_link` | 필수 동의 누락 | | 체크 요청 |
+| `TERMS_UPDATED` | `create_slot` `join_slot` `request_venue_slot` | 동의한 약관 버전이 현재와 다름(2.1a) | | 약관 동의 시트(의도 보존). 장소 요청은 문구 |
 | `ALREADY_ONBOARDED` | `complete_onboarding` | 이미 완료 | | 무시하고 진행 |
 | `ADULT_REQUIRED` | `create_slot` `join_slot` | 성인 확인 필요 | | 확인 안내 |
 | `CATEGORY_DISABLED` | `create_slot` | 아직 열리지 않은 카테고리 | | 오류 문구 |
@@ -685,7 +702,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 ```ts
 export type RpcErrorCode =
-  | 'AUTH_REQUIRED' | 'PROFILE_INCOMPLETE' | 'CONSENT_REQUIRED' | 'ALREADY_ONBOARDED'
+  | 'AUTH_REQUIRED' | 'PROFILE_INCOMPLETE' | 'CONSENT_REQUIRED' | 'ALREADY_ONBOARDED' | 'TERMS_UPDATED'
   | 'ADULT_REQUIRED' | 'CATEGORY_DISABLED' | 'HOST_VERIFICATION_REQUIRED'
   | 'VENUE_INVALID' | 'VENUE_NOT_PARTNER' | 'VENUE_APPROVAL_REQUIRED' | 'APPROVAL_OUT_OF_RANGE'
   | 'WOMEN_ONLY_HOST_REQUIRED' | 'START_TOO_SOON' | 'START_TOO_FAR' | 'END_TOO_LATE' | 'VENUE_BUSY'
@@ -759,6 +776,9 @@ type MyBlock = {
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
 | `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 노쇼(매너 점수 차감) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
+| `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
+| `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
+| `join_slot_core` `create_slot_core` `request_venue_slot_core` | 약관 확인 전의 원래 합류·개설·장소 요청 본체. 같은 이름의 바깥 함수가 `TERMS_UPDATED`를 확인한 뒤 부른다. 어떤 역할도 직접 실행할 수 없다(service role 포함) |
 | `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |
 | `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
 | `email_notification_types()` / `notifications_set_email_state()` | 이메일 대상 알림 종류와, 알림을 넣을 때 발송 상태를 정하는 트리거(JT-605). 클라이언트 실행 권한 없음 |

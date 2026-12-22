@@ -10,8 +10,8 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { PROTECTED_TAB_PATHS } from "@/lib/intent";
 import { requestJoin } from "@/lib/slot/join-requests";
 
-/** onboarding: 호출한 쪽이 온보딩을 연다. navigated: 이미 다른 화면으로 옮겼다. */
-export type ResumeNext = "onboarding" | "navigated" | "done";
+/** onboarding·consent: 호출한 쪽이 온보딩·다시 동의를 연다. navigated: 이미 다른 화면으로 옮겼다. */
+export type ResumeNext = "onboarding" | "consent" | "navigated" | "done";
 
 type Href = (typeof PROTECTED_TAB_PATHS)[number] | "/slots/new";
 
@@ -28,6 +28,8 @@ export function useResumeIntent() {
       switch (result.kind) {
         case "onboarding":
           return "onboarding";
+        case "consent":
+          return "consent";
         case "navigate":
           router.push(result.to as Href);
           return "navigated";

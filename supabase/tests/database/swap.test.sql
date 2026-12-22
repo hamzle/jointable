@@ -52,7 +52,7 @@ INSERT INTO auth.users (id, aud, role, email)
 SELECT ('00000000-0000-4000-a000-0000000000' || n)::UUID, 'authenticated', 'authenticated', 'swap' || n || '@test.local'
   FROM unnest(ARRAY['01','02','11','12','13','14','15','16']) n;
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE email LIKE 'swap%@test.local';
 
 -- 1) 성공: g는 A(18:00~19:30)에 참여, B(18:30~20:00)로 교체

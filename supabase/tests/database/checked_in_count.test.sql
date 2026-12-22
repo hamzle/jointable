@@ -15,7 +15,7 @@ INSERT INTO auth.users (id, aud, role, email) VALUES
   ('00000000-0000-4000-a000-0000000000b4', 'authenticated', 'authenticated', 'b4@test.local'),
   ('00000000-0000-4000-a000-0000000000b5', 'authenticated', 'authenticated', 'b5@test.local');
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000000b_';
 
 INSERT INTO slots (id, host_id, category_code, venue_id, title, start_time, end_time, status,

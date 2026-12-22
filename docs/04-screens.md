@@ -27,6 +27,7 @@
 | My | `/my` | 필요 | 내 일정, 체크인, 혜택 |
 | Alerts | `/notifications` | 필요 | 알림 |
 | Me | `/me`, `/me/trust`, `/me/blocks` | 필요 | 프로필, 신뢰 인증, 차단 목록, 언어 |
+| (약관) | `/terms`, `/privacy` | 불필요 | 이용약관, 개인정보 처리방침(S11) |
 
 - 하단 탭 4개. 비로그인 사용자가 My, Alerts, Me를 누르면 로그인 시트를 연다(`intent`를 보존).
 - **진입 경로:** 호텔 로비 QR `/?h=<hotel_code>` → 숙소와 지역을 컨텍스트로 저장하고 Tables로 이동.
@@ -89,6 +90,7 @@
 ```
 
 - 필수 체크 3개가 모두 켜져야 `Continue`가 활성화된다. 호출: `complete_onboarding`.
+- 약관·처리방침 체크 아래에 "Read the Terms" / "Read the Privacy Policy"(보조 버튼). 누르면 시트 안에서 본문이 펼쳐진다(스크롤 영역, `aria-expanded`). 시트를 떠나지 않아 입력이 남는다(S11).
 - 사용 언어 칩은 8개: EN KO JA ZH ES FR DE VI(대문자 코드로 저장), **1개 이상 필수**(JT-103에서 결정). 목록은 `src/lib/onboarding/schema.ts`의 `LANGUAGES`.
 - 국가는 ISO 3166-1 alpha-2 249개, 이름은 화면 로케일(`Intl.DisplayNames`), 각 항목은 국기 + 코드 + 이름. 이름이나 코드로 검색한다.
 - 1단계를 이번에 마치면 2단계(SNS)로 가고, 2단계에서 계정을 추가하든 건너뛰든 보존한 의도를 이어서 실행한다. `ALREADY_ONBOARDED`면 2단계 없이 바로 실행한다(JT-104).
@@ -173,7 +175,7 @@
   - 첫 참여 판단: 본인 `participants` 행이 하나도 없으면(역할·상태 무관) 서버가 RPC 전에 안내가 필요하다고 돌려준다. 조회가 실패하면 안내를 보여 준다. "Got it"을 누르면 이 기기에 `localStorage.jt_first_join_seen`을 남겨 참여가 실패해도 다시 띄우지 않는다. 새 기기에서는 참여 기록이 생기기 전까지 다시 보인다.
   - `{deadline}`은 슬롯의 `cancel_deadline`(Asia/Seoul, "Today 16:30" 형식).
   - 낙관적 UI 없음: 응답 전에는 버튼만 처리 중(`aria-busy`)이고, 미터·버튼은 성공 후 다시 조회하거나 Realtime으로 바뀐다. 성공 토스트 "Joined this table"(그룹은 "group").
-  - `PROFILE_INCOMPLETE`는 문구를 보이고 참여 의도를 남긴 채 온보딩 시트를 연다. `AUTH_REQUIRED`는 로그인 시트. 그 밖의 코드는 4절 문구 토스트(`NOT_AVAILABLE`은 사유를 드러내지 않는다).
+  - `PROFILE_INCOMPLETE`는 문구를 보이고 참여 의도를 남긴 채 온보딩 시트를 연다. `TERMS_UPDATED`는 의도를 남긴 채 약관 동의 시트(S11)를 열고, 동의하면 참여를 이어서 한다. `AUTH_REQUIRED`는 로그인 시트. 그 밖의 코드는 4절 문구 토스트(`NOT_AVAILABLE`은 사유를 드러내지 않는다).
 
 ### S3. 모임 상세 (`/slots/[id]`)
 
@@ -325,7 +327,8 @@
     - 3단계(시간 선택 아래): `START_TOO_SOON`(+hours), `START_TOO_FAR`, `END_TOO_LATE`, `VENUE_BUSY`, `TIME_CONFLICT`("This overlaps with one of your plans. Pick another time."), 승인 시간대가 있는 `APPROVAL_OUT_OF_RANGE`
     - 4단계: 상시 허용 인원만 있는 `APPROVAL_OUT_OF_RANGE`(최대 인원), `WOMEN_ONLY_HOST_REQUIRED`(Women only)
     - 2단계: `VENUE_INVALID`, `VENUE_NOT_PARTNER` / 1단계: `CATEGORY_DISABLED`
-    - `VENUE_APPROVAL_REQUIRED`: 2단계의 Request a place 탭(S4b 링크)과 안내 문구. `HOST_VERIFICATION_REQUIRED`: 호스트 인증 게이트. `AUTH_REQUIRED`: 로그인 시트
+    - `VENUE_APPROVAL_REQUIRED`: 2단계의 Request a place 탭(S4b 링크)과 안내 문구. `HOST_VERIFICATION_REQUIRED`: 호스트 인증 게이트. `AUTH_REQUIRED`: 로그인 시트. `TERMS_UPDATED`: 약관 동의 시트(입력은 그대로, 동의 후 다시 누른다)
+  - 요약 아래 호스트 안내: "As a host, you're a member meeting others, not a guide or a business. Don't ask for or take money from the people who join." + "Read the Terms"(`/terms`). 체크박스는 없다.
     - 그 밖(`ADULT_REQUIRED`, `PROFILE_INCOMPLETE`, 시스템 오류)은 5단계에 머물며 문구를 보인다
 - 구현 메모(JT-703, 승인 요청으로 개설)
   - `/slots/new?request={id}`: 내 미사용 승인 요청이고 그 카테고리와 장소가 지금 보이면 2단계 Confirmed places에서 그 장소가 선택된 상태로 시작한다. 시간·인원 제한은 JT-303·304 규칙을 그대로 쓴다.
@@ -573,6 +576,15 @@
   - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/blocks), 오류(다시 시도), 빈 목록("You haven't blocked anyone").
   - 차단된 쪽이 합류하면 `NOT_AVAILABLE` 기본 문구만("This table isn't available to you."). 차단 사실은 어디에도 나오지 않는다.
 
+### S11. 약관·처리방침과 다시 동의
+
+- `/terms`(Terms of Use), `/privacy`(Privacy Policy): 로그인 없이 읽는 정적 화면. 맨 위에 초안 표시("Draft. This text hasn't been reviewed by a lawyer yet…", `role="note"`), 버전("Version 2026-12-draft"), 절 제목(h2)과 본문. 본문은 `messages` `legal.terms.sections` / `legal.privacy.sections`, 절 순서는 `src/lib/legal/documents.ts`. 모르는 항목(책임 범위, 보관 기간, 맡기는 곳 목록, 문의처)은 "[To be added after legal review]"로 비워 둔다(D-11).
+- 본문 컴포넌트 `LegalDocument`를 페이지와 동의 화면의 펼쳐 보기(`LegalReader`)가 함께 쓴다.
+- **다시 동의(로그인 시트의 consent 단계):** 제목 "We updated our Terms", 안내 "We changed our Terms and Privacy Policy. Read them, then accept to keep joining and hosting tables." 체크 2개(각각 펼쳐 보기) + "Accept and continue"(둘 다 체크해야 활성, 이유 문구). 호출: `accept_legal`(02 2.1a). 마치면 서버 화면을 다시 읽고 보존한 의도를 이어서 실행한다.
+- 언제 보이나: 동의한 버전이 현재와 다를 때(기록 없음 포함). 개설(`/slots/new`)과 장소 요청 진입은 빈 상태 "Accept the updated Terms to host" + "Review the Terms"(시트 열기). 참여는 `TERMS_UPDATED`를 받으면 시트를 연다. 로그인 후 의도를 재개할 때도 먼저 연다. 온보딩 전·정지는 기존 상태가 먼저다.
+- 알림 메일 하단에 "Privacy Policy: {url}" 링크(`/privacy`).
+- 링크 위치(결정): 온보딩 동의 옆, 다시 동의 화면, 개설 5단계 호스트 안내, 메일 하단. 로그인 시트와 Me에는 두지 않는다.
+
 ### S10. 내 프로필 (`/me`)
 
 - 구현 메모(JT-505)
@@ -634,6 +646,7 @@
 | INVALID_CODE | That code isn't valid or has expired. Ask your host for a new one. | 코드가 올바르지 않거나 만료됐어요. 호스트에게 새 코드를 요청하세요. |
 | HOST_ONLY | Only the host can do this. | 호스트만 할 수 있어요. |
 | CONSENT_REQUIRED | Please accept to continue. | 계속하려면 동의가 필요해요. |
+| TERMS_UPDATED | We updated our Terms and Privacy Policy. Please review and accept them to continue. | 이용약관과 개인정보 처리방침이 바뀌었어요. 확인하고 동의하면 계속할 수 있어요. |
 | ALREADY_ONBOARDED | Your profile is already set up. | 이미 프로필 설정을 마쳤어요. |
 | UNSUPPORTED_PLATFORM | We don't support that platform yet. | 아직 지원하지 않는 플랫폼이에요. |
 | INVALID_HANDLE | Use letters, numbers, dots, underscores or hyphens (up to 64). | 영문, 숫자, 점, 밑줄, 하이픈만 쓸 수 있어요(최대 64자). |

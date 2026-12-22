@@ -31,6 +31,7 @@ export function AuthContinue() {
       if (next === "navigated") return;
       router.replace("/");
       if (next === "onboarding") signIn.openOnboarding();
+      else if (next === "consent") signIn.openConsent();
     });
   }, [resume, router, searchParams, signIn, t, toast]);
 

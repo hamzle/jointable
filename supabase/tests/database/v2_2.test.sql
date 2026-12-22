@@ -20,7 +20,7 @@ BEGIN
   INSERT INTO auth.users (id, aud, role, email) VALUES (p_id, 'authenticated', 'authenticated', p_id || '@test.local');
   UPDATE public.users
      SET nationality = 'US', age_group = '30s', gender = p_gender, languages = '{en}',
-         adult_confirmed_at = NOW(), terms_accepted_at = NOW(), privacy_accepted_at = NOW(), is_onboarded = TRUE
+         adult_confirmed_at = NOW(), terms_accepted_at = NOW(), privacy_accepted_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
    WHERE id = p_id;
   IF p_trusted THEN
     INSERT INTO identity_verifications (user_id, method, provider) VALUES (p_id, 'phone', 'test');

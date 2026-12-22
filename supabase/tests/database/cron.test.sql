@@ -88,7 +88,7 @@ INSERT INTO auth.users (id, aud, role, email) VALUES
   ('00000000-0000-4000-a000-0000000000c4', 'authenticated', 'authenticated', 'c4@test.local'),
   ('00000000-0000-4000-a000-0000000000c5', 'authenticated', 'authenticated', 'c5@test.local');
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000000c_';
 
 -- e1: confirm_deadline(시작 1시간 전)이 지난 open 슬롯, 2명 참가(min 4)

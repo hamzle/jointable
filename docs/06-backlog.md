@@ -653,13 +653,24 @@
 - **구현** `.github/workflows/ci.yml`. `app`(lint, typecheck, Vitest, build, `check:bundle`, 가짜 공개 값)과 `db`(로컬 Supabase DB·Auth만 시작 → pgTAP → `db reset --no-seed` → pgTAP → `gen:types` 차이 없음)를 병렬로. 비밀값·새 라이브러리 없음. E2E는 넣지 않았다(로컬).
 - **확인** 같은 단계를 새로 클론한 저장소에서 차례로 실행해 통과, actionlint 통과. GitHub에서의 첫 실행은 푸시 후 확인한다.
 
+### 약관·처리방침 화면과 버전 동의 (10 3번)
+- **상태** Done(본문은 초안) · **참조** 04 S11, 02 2.1a
+- **결정(사용자 확인)** 본문은 docx 요지로 쓴 초안 + "법무 검토 전" 표시, 모르는 항목은 빈 칸. 동의한 버전을 기록하고 버전이 바뀌면 합류·개설·장소 요청 전에 다시 동의(서버도 `TERMS_UPDATED`로 막음). 개설 5단계에 호스트 안내 문구만(체크 없음). 링크는 온보딩 동의 옆(시트 안에서 펼쳐 보기)과 알림 메일 하단.
+- **인수 조건**
+  - Given 비로그인, When `/terms`·`/privacy`를 열면, Then 초안 표시, 버전, 절이 보이고 axe 위반이 없다.
+  - Given 온보딩 시트, When "Read the Terms"를 누르면, Then 시트 안에서 본문이 펼쳐지고 입력은 그대로다.
+  - Given 동의한 버전이 현재와 다른 사용자, When 참여하면, Then 약관 동의 시트가 열리고, 두 항목에 동의하면 버전이 기록되고 참여가 이어서 된다. 개설 화면은 동의 안내 상태를 먼저 보인다.
+  - Given 이전 버전 사용자, When `join_slot`·`create_slot`·`request_venue_slot`을 직접 부르면, Then `TERMS_UPDATED`. 다른 RPC는 막지 않는다.
+- **결과** 마이그레이션 `20270101000000_legal_consent.sql`(`users.legal_version`, `legal_version()`, `accept_legal`, `legal_consent_outdated`, 세 RPC를 `*_core`로 이름을 바꾸고 같은 이름의 바깥 함수가 확인). pgTAP `legal_consent.test.sql`. 앱 `src/lib/legal/`, `src/components/legal/`, `/terms` `/privacy`. 기존 테스트 픽스처(온보딩 직접 설정)는 현재 버전을 함께 넣는다.
+- **함께 고침** 바텀시트가 닫히며 부른 뒤로가기가 끝나기 전에 다른 시트가 열리면(첫 참여 안내 → 다른 시트) 새 시트가 닫히거나, 새 시트를 닫을 때 페이지를 벗어나던 문제. 닫히며 부른 뒤로가기가 끝난 뒤 새 시트가 기록을 쌓는다(`src/components/ui/bottom-sheet.tsx`).
+
 ### 9.4 파일럿 출시 체크리스트 (M7 완료 조건)
 
 점검 결과(2026-12-26, 근거와 남은 일): `docs/10-pilot-readiness.md`.
 
 - [ ] 제휴 매장 지역당 5곳 이상 시드, 혜택·PIN·테이블 QR 배치 — 부분(관리 화면 JT-807, 숙소·로비 QR JT-809 완료. 실제 매장·숙소 데이터 남음. 혜택 사용 JT-407 완료)
 - [ ] 13절의 Phase 1 필수 결정(D-1, D-2, D-8, D-11, 법무 항목) 확정 — 부분(D-1·D-2·D-8 기본값 유지로 결정, D-11·법무 남음)
-- [ ] 약관·개인정보 처리방침·안전 고지 문구 en·ko 확정 — 미충족(약관·방침 본문과 화면 없음)
+- [ ] 약관·개인정보 처리방침·안전 고지 문구 en·ko 확정 — 부분(화면·링크·버전 동의는 완료(아래 "약관·처리방침 화면"), 법무 검토 전 초안. 본문 확정은 D-11)
 - [ ] 크론 감시, 오류 모니터링, DB 백업 확인 — 부분(코드 완료, 배포 설정 남음. 순서는 `docs/11-deploy-checklist.md`)
 - [ ] 스테이징에서 RPC·RLS 회귀 테스트 통과(docx 사용법 지침) — 부분(pgTAP를 시드와 분리해 시드 없는 DB에서도 통과. 스테이징 프로젝트를 만들어 실행하는 일이 남음, 10 5절)
 

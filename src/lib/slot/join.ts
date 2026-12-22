@@ -24,6 +24,8 @@ export type JoinFlowResult =
   | { kind: "joined"; group: string; swapped: boolean }
   | { kind: "conflict"; group: string; booking: Booking | null }
   | { kind: "profileIncomplete" }
+  /** 바뀐 약관에 다시 동의해야 한다(TERMS_UPDATED) */
+  | { kind: "consent" }
   | { kind: "restricted" }
   | { kind: "signedOut" }
   | { kind: "failed"; message: RpcErrorMessage };
@@ -88,6 +90,8 @@ export async function runJoinFlow(
         return (await isOnboarded(db, userId)) ? { kind: "restricted" } : { kind: "profileIncomplete" };
       case "AUTH_REQUIRED":
         return { kind: "signedOut" };
+      case "TERMS_UPDATED":
+        return { kind: "consent" };
     }
   }
   return { kind: "failed", message: rpcErrorMessage(outcome, locale) };

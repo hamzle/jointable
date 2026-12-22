@@ -8,11 +8,12 @@ import { z } from "zod";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
 import { Button } from "@/components/ui/button";
 import { ICON_PROPS } from "@/components/ui/icon";
+import { ConsentForm } from "@/components/legal/consent-form";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { SocialLinkForm } from "@/components/onboarding/social-link-form";
 import { useToast } from "@/components/ui/toast";
 import { authErrorKey, type AuthErrorKey } from "@/lib/auth/errors";
-import { usePathname } from "@/lib/i18n/navigation";
+import { usePathname, useRouter } from "@/lib/i18n/navigation";
 import { saveIntent, type Intent } from "@/lib/intent";
 import { createClient } from "@/lib/supabase/client";
 import { useResumeIntent } from "./use-resume-intent";
@@ -22,13 +23,15 @@ import { useResumeIntent } from "./use-resume-intent";
  * 로그인 후 서버 Action(resumeIntentAction)이 다시 검증해 실행한다.
  * 온보딩 단계의 내용은 JT-103에서 채운다.
  */
-type Step = "methods" | "email" | "code" | "onboarding" | "social";
+type Step = "methods" | "email" | "code" | "onboarding" | "social" | "consent";
 
 type SignInPrompt = {
   /** 로그인 시트를 연다. intent를 주면 로그인 후 이어서 실행한다. */
   open: (intent?: Intent) => void;
   /** 로그인은 됐고 온보딩이 필요할 때(OAuth 복귀 등) */
   openOnboarding: () => void;
+  /** 바뀐 약관에 다시 동의해야 할 때(TERMS_UPDATED). 마치면 보존한 의도를 이어서 실행한다 */
+  openConsent: () => void;
 };
 
 const SignInPromptContext = React.createContext<SignInPrompt | null>(null);
@@ -78,6 +81,10 @@ export function SignInPromptProvider({ children }: { children: React.ReactNode }
         setStep("onboarding");
         setOpen(true);
       },
+      openConsent: () => {
+        setStep("consent");
+        setOpen(true);
+      },
     }),
     [],
   );
@@ -88,6 +95,7 @@ export function SignInPromptProvider({ children }: { children: React.ReactNode }
     code: t("codeTitle"),
     onboarding: t("onboardingTitle"),
     social: tSocial("title"),
+    consent: t("consentTitle"),
   };
 
   return (
@@ -127,6 +135,7 @@ function SignInFlow({
   const t = useTranslations("signIn");
   const tErrors = useTranslations("errors");
   const toast = useToast();
+  const router = useRouter();
   const resume = useResumeIntent();
   const [email, setEmail] = React.useState("");
   const [code, setCode] = React.useState("");
@@ -188,6 +197,7 @@ function SignInFlow({
   async function continueIntent() {
     const next = await resume();
     if (next === "onboarding") onStep("onboarding");
+    else if (next === "consent") onStep("consent");
     else if (next === "navigated") onNavigated();
     else onDone();
   }
@@ -298,6 +308,18 @@ function SignInFlow({
     return (
       <OnboardingForm
         onComplete={(result) => (result === "completed" ? onStep("social") : continueIntent())}
+      />
+    );
+  }
+
+  if (step === "consent") {
+    // 다시 동의한 뒤: 서버 화면(진입 판단)을 새로 읽고, 보존한 의도가 있으면 이어서 실행한다(결과 문구는 그 흐름이 보인다)
+    return (
+      <ConsentForm
+        onDone={async () => {
+          router.refresh();
+          await continueIntent();
+        }}
       />
     );
   }

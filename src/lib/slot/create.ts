@@ -18,6 +18,8 @@ export type CreateFlowResult =
   | { kind: "signedOut" }
   | { kind: "hostGate" }
   | { kind: "requestPlace" }
+  /** 바뀐 약관에 다시 동의해야 한다(TERMS_UPDATED) */
+  | { kind: "consent" }
   | { kind: "failed"; step: CreateStep; field: CreateErrorField; message: CreateErrorMessage };
 
 /** errors.rpc.<CODE> 문구, 또는 개설에서만 쓰는 문구(createSlot.review.errors.<key>) */
@@ -64,6 +66,8 @@ export async function runCreateFlow(
         return { kind: "hostGate" };
       case "VENUE_APPROVAL_REQUIRED":
         return { kind: "requestPlace" };
+      case "TERMS_UPDATED":
+        return { kind: "consent" };
       case "TIME_CONFLICT":
         return { kind: "failed", step: 3, field: "start", message: { kind: "create", key: "timeConflict" } };
       case "APPROVAL_OUT_OF_RANGE": {

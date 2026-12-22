@@ -10,7 +10,7 @@ INSERT INTO auth.users (id, aud, role, email)
 SELECT ('00000000-0000-4000-a000-0000000007' || lpad(n::TEXT, 2, '0'))::UUID, 'authenticated', 'authenticated', 'r' || n || '@test.local'
   FROM generate_series(1, 12) n;
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000007__';
 
 CREATE FUNCTION pg_temp.u(n INT) RETURNS UUID LANGUAGE sql AS $$ SELECT ('00000000-0000-4000-a000-0000000007' || lpad(n::TEXT, 2, '0'))::UUID $$;

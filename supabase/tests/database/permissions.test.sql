@@ -40,7 +40,7 @@ INSERT INTO auth.users (id, aud, role, email) VALUES
   ('00000000-0000-4000-a000-00000000000a', 'authenticated', 'authenticated', 'a@test.local'),
   ('00000000-0000-4000-a000-00000000000b', 'authenticated', 'authenticated', 'b@test.local');
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id IN ('00000000-0000-4000-a000-00000000000a', '00000000-0000-4000-a000-00000000000b');
 
 INSERT INTO slots (id, host_id, category_code, venue_id, title, start_time, end_time,
@@ -137,7 +137,7 @@ SELECT throws_ok(format('UPDATE users SET %s WHERE id = auth.uid()', s), '42501'
   FROM unnest(ARRAY[
     $$gender = 'male'$$, $$nationality = 'KR'$$, $$age_group = '20s'$$,
     $$verified_visits = 99$$, $$manner_score = 99$$, $$is_suspended = FALSE$$, $$is_onboarded = TRUE$$,
-    $$adult_confirmed_at = NOW()$$
+    $$adult_confirmed_at = NOW()$$, $$legal_version = 'x'$$, $$terms_accepted_at = NOW()$$
   ]) s;
 -- 대조군: 허용된 컬럼은 본인 행만 바뀐다
 SELECT lives_ok($$UPDATE users SET display_name = 'Alex' WHERE id IS NOT NULL$$, 'display_name 수정 가능');
@@ -185,7 +185,13 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT admin_resolve_social_verification(gen_random_uuid(), auth.uid(), 'approve')$$,
      'admin_resolve_social_verification(uuid, uuid, text, text)'),
   ($$SELECT new_verification_code()$$, 'new_verification_code()'),
-  ($$SELECT manual_verification_platforms()$$, 'manual_verification_platforms()');
+  ($$SELECT manual_verification_platforms()$$, 'manual_verification_platforms()'),
+  ($$SELECT legal_consent_outdated(auth.uid())$$, 'legal_consent_outdated(uuid)'),
+  ($$SELECT join_slot_core(gen_random_uuid(), false, false)$$, 'join_slot_core(uuid, boolean, boolean)'),
+  ($$SELECT create_slot_core('dining_meal', gen_random_uuid(), 't', NULL, NOW(), 120, 4, 6, false, false, 'en', NULL, '{}', false)$$,
+     'create_slot_core(text, uuid, text, text, timestamp with time zone, integer, integer, integer, boolean, boolean, text, text, jsonb, boolean)'),
+  ($$SELECT request_venue_slot_core('dining_meal', 'p', 'a', NULL, NOW(), 4, NULL)$$,
+     'request_venue_slot_core(text, text, text, text, timestamp with time zone, integer, text)');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
@@ -193,7 +199,8 @@ SELECT tests.act_as('anon');
 SELECT throws_ok(stmt, '42501', NULL, 'anon: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;
 SELECT tests.act_as('postgres');
 SELECT ok(has_function_privilege('service_role', sig, 'EXECUTE'), 'service_role: ' || split_part(sig, '(', 1) || ' 실행 권한')
-  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)', 'benefit_text_valid(jsonb)', 'new_hotel_code()');
+  FROM server_only_calls WHERE sig NOT IN ('refresh_slot_status(uuid)', 'slot_maintenance()', 'is_trust_verified(uuid)', 'benefit_text_valid(jsonb)', 'new_hotel_code()')
+    AND sig NOT LIKE '%\_core(%';  -- 이름을 바꾼 합류·개설·요청 본체는 바깥 함수만 부른다
 
 -- ---------------------------------------------------------------------
 -- 5. 다른 사용자의 데이터는 보이지 않는다 (A가 B의 행을 조회)

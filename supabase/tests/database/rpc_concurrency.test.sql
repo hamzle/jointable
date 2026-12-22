@@ -70,7 +70,7 @@ SELECT dblink_exec('setup', $q$
   SELECT ('00000000-0000-4000-a000-0000000009a' || n)::UUID, 'authenticated', 'authenticated', 'race' || n || '@test.local'
     FROM generate_series(0, 3) n;
   UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                   adult_confirmed_at = NOW(), is_onboarded = TRUE
+                   adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
    WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000009a_';
   INSERT INTO slots (id, host_id, category_code, venue_id, title, start_time, end_time,
                      min_participants, max_participants, cancel_deadline, checkin_method, confirm_deadline,

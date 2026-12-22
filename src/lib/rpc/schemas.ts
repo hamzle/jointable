@@ -4,6 +4,9 @@ import { z } from "zod";
 
 export const emptyOk = z.looseObject({}).transform(() => ({}));
 
+// accept_legal: 동의한 버전
+export const legalAcceptOk = z.looseObject({ version: z.string() });
+
 // admin_set_report_status(JT-802): 바뀐 상태
 export const REPORT_STATUSES = ["new", "reviewing", "resolved", "dismissed"] as const;
 export const reportStatusOk = z.looseObject({ status: z.enum(REPORT_STATUSES) }).transform(({ status }) => ({ status }));

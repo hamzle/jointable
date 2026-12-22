@@ -20,6 +20,7 @@ import {
 import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { completeOnboarding } from "@/lib/rpc/user";
 import { createClient } from "@/lib/supabase/client";
+import { LegalReader } from "@/components/legal/legal-reader";
 import { CountryCombobox } from "./country-combobox";
 
 type ErrorKey = "country" | "ageGroup" | "gender" | "languages";
@@ -212,15 +213,19 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
             ["privacy", privacy, setPrivacy],
           ] as const
         ).map(([key, checked, set]) => (
-          <label key={key} className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-ink">
-            <input
-              type="checkbox"
-              checked={checked}
-              onChange={(event) => set(event.target.checked)}
-              className="size-5 shrink-0 accent-(--jt-soju-700)"
-            />
-            {t(`consents.${key}`)}
-          </label>
+          <div key={key} className="flex flex-col">
+            <label className="flex min-h-11 cursor-pointer items-center gap-3 text-body text-ink">
+              <input
+                type="checkbox"
+                checked={checked}
+                onChange={(event) => set(event.target.checked)}
+                className="size-5 shrink-0 accent-(--jt-soju-700)"
+              />
+              {t(`consents.${key}`)}
+            </label>
+            {/* 동의하기 전에 본문을 시트 안에서 펼쳐 읽는다 */}
+            {key === "adult" ? null : <LegalReader doc={key} />}
+          </div>
         ))}
       </div>
 

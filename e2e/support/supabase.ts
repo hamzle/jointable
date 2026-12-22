@@ -4,6 +4,8 @@ import { createServerClient } from "@supabase/ssr";
 import { createClient } from "@supabase/supabase-js";
 import type { BrowserContext } from "@playwright/test";
 
+import { LEGAL_VERSION } from "../../src/lib/legal/version";
+
 // 로컬 Supabase(supabase start)에 테스트 사용자를 만들고, 그 세션 쿠키를 브라우저에 넣는다.
 if (existsSync(".env.local")) process.loadEnvFile(".env.local");
 
@@ -58,6 +60,8 @@ export async function markOnboarded(id: string) {
       adult_confirmed_at: now,
       terms_accepted_at: now,
       privacy_accepted_at: now,
+      // 현재 약관 버전(DB legal_version()과 같은 값)
+      legal_version: LEGAL_VERSION,
       is_onboarded: true,
     })
     .eq("id", id)

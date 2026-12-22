@@ -25,6 +25,27 @@ type BottomSheetProps = {
   className?: string;
 };
 
+/**
+ * 시트가 스스로 닫히며 부른 history.back()은 비동기로 끝난다. 그 사이에 다른 시트가 열리면(예: 첫 참여 안내 → 약관 동의)
+ * 새 기록을 쌓은 뒤에 뒤로가기가 끝나 새 시트가 닫히고, 새 시트가 닫힐 때 한 번 더 뒤로 가 페이지를 벗어난다.
+ * 그래서 닫히며 부른 뒤로가기가 끝날 때까지(popstate) 새 시트는 기록을 쌓지 않고 기다린다.
+ */
+let pendingBack: Promise<void> | null = null;
+
+function backFromClose() {
+  pendingBack = new Promise((resolve) => {
+    window.addEventListener(
+      "popstate",
+      () => {
+        pendingBack = null;
+        resolve();
+      },
+      { once: true },
+    );
+  });
+  window.history.back();
+}
+
 function useCloseOnBack(open: boolean, close: () => void) {
   const closeRef = React.useRef(close);
   React.useEffect(() => {
@@ -33,20 +54,29 @@ function useCloseOnBack(open: boolean, close: () => void) {
 
   React.useEffect(() => {
     if (!open) return;
-    window.history.pushState(window.history.state, "");
-    const pushedHref = window.location.href;
+    let active = true;
+    let pushedHref: string | null = null;
     let closedByBack = false;
 
     const onPopState = () => {
       closedByBack = true;
       closeRef.current();
     };
-    window.addEventListener("popstate", onPopState);
+    const start = () => {
+      if (!active) return;
+      window.history.pushState(window.history.state, "");
+      pushedHref = window.location.href;
+      window.addEventListener("popstate", onPopState);
+    };
+    if (pendingBack) void pendingBack.then(start);
+    else start();
 
     return () => {
+      active = false;
+      if (pushedHref === null) return;
       window.removeEventListener("popstate", onPopState);
       // 시트 안의 링크로 다른 페이지에 갔다면(주소가 바뀌었다면) 기록을 건드리지 않는다
-      if (!closedByBack && window.location.href === pushedHref) window.history.back();
+      if (!closedByBack && window.location.href === pushedHref) backFromClose();
     };
   }, [open]);
 }

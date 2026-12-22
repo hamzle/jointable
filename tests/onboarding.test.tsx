@@ -121,6 +121,19 @@ describe("OnboardingForm", () => {
     expect(screen.queryByText(reason)).toBeNull();
   });
 
+  it("lets you read the Terms and Privacy Policy inside the sheet without losing your answers", async () => {
+    const user = userEvent.setup();
+    renderForm();
+    await user.click(screen.getByRole("checkbox", { name: "I'm 19 or older" }));
+    await user.click(screen.getByRole("button", { name: "Read the Privacy Policy" }));
+    const region = screen.getByRole("region", { name: "Privacy Policy text" });
+    expect(region.textContent).toContain("What we collect");
+    expect(region.getAttribute("tabindex")).toBe("0");
+    await user.click(screen.getByRole("button", { name: "Hide" }));
+    expect(screen.queryByRole("region", { name: "Privacy Policy text" })).toBeNull();
+    expect((screen.getByRole("checkbox", { name: "I'm 19 or older" }) as HTMLInputElement).checked).toBe(true);
+  });
+
   it("shows field errors and does not call the RPC when Zod fails", async () => {
     const user = userEvent.setup();
     renderForm();

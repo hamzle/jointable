@@ -29,7 +29,7 @@ INSERT INTO auth.users (id, aud, role, email) VALUES
   ('00000000-0000-4000-a000-0000000000a2', 'authenticated', 'authenticated', 'g@test.local'),
   ('00000000-0000-4000-a000-0000000000a3', 'authenticated', 'authenticated', 'h2@test.local');
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id IN ('00000000-0000-4000-a000-0000000000a1', '00000000-0000-4000-a000-0000000000a2',
               '00000000-0000-4000-a000-0000000000a3');
 

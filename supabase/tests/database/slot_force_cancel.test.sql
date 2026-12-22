@@ -24,7 +24,7 @@ INSERT INTO auth.users (id, aud, role, email)
 SELECT ('00000000-0000-4000-a000-0000000006b' || n)::UUID, 'authenticated', 'authenticated', 'k' || n || '@test.local'
   FROM generate_series(1, 8) n;
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000006b_';
 INSERT INTO operators (user_id) VALUES ('00000000-0000-4000-a000-0000000006b7');
 INSERT INTO operators (user_id, revoked_at) VALUES ('00000000-0000-4000-a000-0000000006b8', NOW());

@@ -25,7 +25,7 @@ INSERT INTO auth.users (id, aud, role, email)
 SELECT ('00000000-0000-4000-a000-0000000000f' || n)::UUID, 'authenticated', 'authenticated', 'f' || n || '@test.local'
   FROM generate_series(1, 8) n;
 UPDATE users SET nationality = 'US', age_group = '30s', gender = 'female', languages = '{en}',
-                 adult_confirmed_at = NOW(), is_onboarded = TRUE
+                 adult_confirmed_at = NOW(), legal_version = legal_version(), is_onboarded = TRUE
  WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000000f_';
 
 -- 테스트용 모임: p_hours 뒤 시작(90분), 호스트 참가 포함, 상태는 서버 함수로 계산

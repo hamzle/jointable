@@ -96,6 +96,7 @@ describe("runCreateFlow", () => {
     expect(await run({ ok: false, code: "AUTH_REQUIRED" })).toEqual({ kind: "signedOut" });
     expect(await run({ ok: false, code: "HOST_VERIFICATION_REQUIRED" })).toEqual({ kind: "hostGate" });
     expect(await run({ ok: false, code: "VENUE_APPROVAL_REQUIRED" })).toEqual({ kind: "requestPlace" });
+    expect(await run({ ok: false, code: "TERMS_UPDATED" })).toEqual({ kind: "consent" });
     expect(await run({ ok: false, code: "ADULT_REQUIRED" })).toEqual({
       kind: "failed",
       step: 5,

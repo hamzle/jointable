@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 
 vi.mock("server-only", () => ({}));
 
+import { LEGAL_VERSION } from "@/lib/legal/version";
 import type { Db } from "@/lib/rpc/call";
 import { runRequestFlow } from "@/lib/venue-request/flow";
 import { loadRequestEntry } from "@/lib/venue-request/options";
@@ -176,7 +177,7 @@ function entryDb(rows: Rows, userId: string | null = USER) {
 }
 
 const ready: Rows = {
-  users: { data: { is_onboarded: true } },
+  users: { data: { is_onboarded: true, is_suspended: false, legal_version: LEGAL_VERSION } },
   social_links: { data: null, count: 1 },
   identity_verifications: { data: null, count: 0 },
   activity_categories: { data: [MEAL] },
@@ -243,6 +244,10 @@ describe("loadRequestEntry", () => {
     const fresh = entryDb({ ...ready, users: { data: { is_onboarded: false } } });
     expect(await loadRequestEntry(fresh.db, { categoryParam: "dining_meal", locale: "en", context: null })).toEqual({
       kind: "onboarding",
+    });
+    const outdated = entryDb({ ...ready, users: { data: { is_onboarded: true, is_suspended: false, legal_version: "old" } } });
+    expect(await loadRequestEntry(outdated.db, { categoryParam: "dining_meal", locale: "en", context: null })).toEqual({
+      kind: "consent",
     });
     const untrusted = entryDb({ ...ready, social_links: { data: null, count: 0 } });
     expect(await loadRequestEntry(untrusted.db, { categoryParam: "dining_meal", locale: "en", context: null })).toEqual({

@@ -7,6 +7,7 @@ import en from "../messages/en.json";
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { HostGate } from "@/components/slot-new/host-gate";
 import { INTENT_COOKIE, readIntent } from "@/lib/intent";
+import { LEGAL_VERSION } from "@/lib/legal/version";
 import type { Db } from "@/lib/rpc/call";
 import { HostAccessError, loadHostAccess } from "@/lib/slot/host-access";
 import { opensHostGate } from "@/lib/slot/host-gate";
@@ -24,6 +25,7 @@ function fakeDb({
   userId = USER_ID as string | null,
   onboarded = true,
   suspended = false,
+  legalVersion = LEGAL_VERSION as string | null,
   verifiedLinks = 0,
   identities = 0,
   openCategories = 0,
@@ -32,6 +34,7 @@ function fakeDb({
   userId?: string | null;
   onboarded?: boolean;
   suspended?: boolean;
+  legalVersion?: string | null;
   verifiedLinks?: number;
   identities?: number;
   openCategories?: number;
@@ -45,7 +48,7 @@ function fakeDb({
       if (failing === table) return { error: { code: "42501" } };
       switch (table) {
         case "users":
-          return { data: { is_onboarded: onboarded, is_suspended: suspended }, error: null };
+          return { data: { is_onboarded: onboarded, is_suspended: suspended, legal_version: legalVersion }, error: null };
         case "social_links":
           return { count: verifiedLinks, error: null };
         case "identity_verifications":
@@ -86,6 +89,13 @@ describe("loadHostAccess", () => {
 
   it("shows the restricted state to a suspended user, even if verified (JT-803)", async () => {
     expect(await loadHostAccess(fakeDb({ suspended: true, verifiedLinks: 1 }).db)).toEqual({ kind: "restricted" });
+  });
+
+  it("asks for consent to the updated Terms before anything else, but not for a suspended user", async () => {
+    expect(await loadHostAccess(fakeDb({ legalVersion: "old", verifiedLinks: 1 }).db)).toEqual({ kind: "consent" });
+    expect(await loadHostAccess(fakeDb({ legalVersion: null }).db)).toEqual({ kind: "consent" });
+    expect(await loadHostAccess(fakeDb({ legalVersion: "old", suspended: true }).db)).toEqual({ kind: "restricted" });
+    expect(await loadHostAccess(fakeDb({ legalVersion: "old", onboarded: false }).db)).toEqual({ kind: "onboarding" });
   });
 
   it("gates a user with only unverified social accounts", async () => {

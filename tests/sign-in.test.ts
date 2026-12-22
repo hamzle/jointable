@@ -3,6 +3,7 @@ import { authErrorKey } from "@/lib/auth/errors";
 import { resumeIntent } from "@/lib/auth/resume";
 import type { Db } from "@/lib/rpc/call";
 import { serializeIntent } from "@/lib/intent";
+import { LEGAL_VERSION } from "@/lib/legal/version";
 
 const USER_ID = "00000000-0000-4000-a000-00000000000a";
 const SLOT_ID = "00000000-0000-4000-c000-000000000001";
@@ -22,6 +23,7 @@ describe("authErrorKey", () => {
 function fakeDb({
   userId = USER_ID as string | null,
   onboarded = true,
+  legalVersion = LEGAL_VERSION as string | null,
   rpcResult = { ok: true, slot_id: SLOT_ID, swapped: false } as unknown,
 } = {}) {
   const rpc = vi.fn(async () => ({ data: rpcResult, error: null }));
@@ -33,7 +35,7 @@ function fakeDb({
         eq: () => ({
           maybeSingle: async () =>
             table === "users"
-              ? { data: { is_onboarded: onboarded }, error: null }
+              ? { data: { is_onboarded: onboarded, is_suspended: false, legal_version: legalVersion }, error: null }
               : { data: { activity_categories: { group_code: "dining" } }, error: null },
         }),
       }),
@@ -68,6 +70,15 @@ describe("resumeIntent", () => {
     expect(await resumeIntent(db, join, "en", consume)).toEqual({ kind: "onboarding" });
     expect(consume).not.toHaveBeenCalled();
     expect(rpc).not.toHaveBeenCalled();
+  });
+
+  it("keeps the intent and asks for consent when the Terms changed", async () => {
+    const consume = vi.fn();
+    for (const legalVersion of ["2025-01", null]) {
+      const { db } = fakeDb({ legalVersion });
+      expect(await resumeIntent(db, join, "en", consume)).toEqual({ kind: "consent" });
+    }
+    expect(consume).not.toHaveBeenCalled();
   });
 
   it("keeps the intent when the session is missing", async () => {

@@ -97,6 +97,9 @@ describe("runJoinFlow", () => {
     expect(await runJoinFlow(fakeDb({ rpcResult: { ok: false, code: "PROFILE_INCOMPLETE" } }).db, confirmed)).toEqual({
       kind: "profileIncomplete",
     });
+    expect(await runJoinFlow(fakeDb({ rpcResult: { ok: false, code: "TERMS_UPDATED" } }).db, confirmed)).toEqual({
+      kind: "consent",
+    });
     expect(
       await runJoinFlow(fakeDb({ rpcResult: { ok: false, code: "TIME_CONFLICT", conflict_slot_id: OTHER_ID } }).db, confirmed),
     ).toEqual({

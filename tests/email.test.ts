@@ -34,6 +34,8 @@ describe("emailContent", () => {
     expect(mail.text).toContain(`Open JoinTable: ${APP}/slots/${SLOT}`);
     expect(mail.text).toContain(`Turn off email alerts in Me: ${APP}/me`);
     expect(mail.text).toContain(`Unsubscribe from email alerts: ${APP}/u`);
+    expect(mail.text).toContain(`Privacy Policy: ${APP}/privacy`);
+    expect(mail.html).toContain(`<a href="${APP}/privacy">Privacy Policy: ${APP}/privacy</a>`);
     expect(mail.html).toContain(`<a href="${APP}/slots/${SLOT}">Open JoinTable</a>`);
   });
 

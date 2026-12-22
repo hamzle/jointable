@@ -3,13 +3,16 @@
 import { callRowsRpc, callRpc, type Db, type RpcArgs } from "./call";
 import type { RpcOutcome } from "./result";
 import {
-  checkedInOk, createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk, leaveSlotOk,
+  checkedInOk, createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk, leaveSlotOk, legalAcceptOk,
   myBlocks, myReviewTargets, requestVenueSlotOk, slotSocialLinks, socialVerificationOk, submitReviewOk,
   type MyBlock, type MyReviewTarget, type SlotSocialLink,
 } from "./schemas";
 
 export const completeOnboarding = (db: Db, args: RpcArgs<"complete_onboarding">) =>
   callRpc(db, "complete_onboarding", args, emptyOk);
+
+/** 바뀐 약관·처리방침에 다시 동의(온보딩을 마친 사용자) */
+export const acceptLegal = (db: Db, args: RpcArgs<"accept_legal">) => callRpc(db, "accept_legal", args, legalAcceptOk);
 
 // 02 2.2: 기본값이 없는 인자도 NULL이면 카테고리 기본값·빈 값을 쓴다. 생성된 타입은 NULL을 받지 않아 여기서만 넓힌다.
 type Nullable<T, K extends keyof T> = Omit<T, K> & { [P in K]: T[P] | null };

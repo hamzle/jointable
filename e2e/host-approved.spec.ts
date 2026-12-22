@@ -99,6 +99,9 @@ test("hosting from an approved request uses it once, with host-code check-in", a
     "If fewer than 4 people join by 3 hours before the start, this table is cancelled automatically.",
   );
   await expect(page.getByTestId("review-host-code")).toContainText("check in with a code you show them");
+  // 호스트 역할 안내와 약관 링크
+  await expect(page.getByTestId("review-host-note")).toContainText("not a guide or a business");
+  await expect(page.getByTestId("review-host-note").getByRole("link", { name: "Read the Terms" })).toHaveAttribute("href", "/terms");
   await expect(page.getByTestId("review-approval")).toHaveText(
     "This uses your approved place request. It works for one table.",
   );
