@@ -579,7 +579,7 @@
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
-데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
 
 ## 4. RPC 오류 코드와 사용자 문구
 

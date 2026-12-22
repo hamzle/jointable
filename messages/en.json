@@ -888,7 +888,12 @@
         "benefit_update": "Edited a perk",
         "hotel_create": "Added a hotel",
         "hotel_update": "Edited a hotel",
-        "hotel_rotate_code": "Reissued a hotel's lobby code"
+        "hotel_rotate_code": "Reissued a hotel's lobby code",
+        "venue_request_contacting": "Started checking a place request",
+        "venue_request_approve": "Approved a place request",
+        "venue_request_reject": "Declined a place request",
+        "venue_create_curated": "Added a confirmed place",
+        "venue_update_curated": "Edited a confirmed place"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -917,6 +922,7 @@
       "label": "Operator menu",
       "home": "Activity",
       "reports": "Reports",
+      "requests": "Place requests",
       "users": "Users",
       "tables": "Tables",
       "venues": "Places",
@@ -1337,6 +1343,131 @@
         "back": "Back to the hotel",
         "heading": "Join a table near your hotel",
         "body": "Scan to see small groups meeting at places nearby and join one."
+      }
+    },
+    "requests": {
+      "title": "Place requests",
+      "description": "Check each place by phone and record the result here. Aim to answer within {hours} hours of receiving a request.",
+      "views": {
+        "label": "Filter by status",
+        "open": "To handle",
+        "approved": "Approved",
+        "notify": "Tell the place",
+        "rejected": "Declined",
+        "expired": "Expired",
+        "cancelled": "Cancelled",
+        "all": "All"
+      },
+      "viewCount": "{label} ({count})",
+      "status": {
+        "new": "New",
+        "contacting": "Checking",
+        "approved": "Approved",
+        "rejected": "Declined",
+        "expired": "Expired",
+        "cancelled": "Cancelled"
+      },
+      "overdue": "Over {hours} h",
+      "notifyBadge": "Tell the place",
+      "used": "Table created",
+      "caption": "{count, plural, =0 {No requests} one {# request} other {# requests}}, Seoul time",
+      "captionLimited": "First {count} requests, Seoul time. Narrow the filter to see more.",
+      "columns": {
+        "received": "Received",
+        "place": "Place asked for",
+        "when": "Wanted time",
+        "party": "People",
+        "requester": "Requested by",
+        "status": "Status",
+        "handledBy": "Handled by"
+      },
+      "open": "Open request",
+      "unknownPerson": "Unknown",
+      "nobody": "Nobody yet",
+      "empty": "No requests here.",
+      "error": "We couldn't load place requests.",
+      "back": "Back to place requests",
+      "notFound": "We can't find this request.",
+      "detailTitle": "Request for {place}",
+      "fields": {
+        "category": "Activity",
+        "place": "Place asked for",
+        "address": "Address",
+        "link": "Map link",
+        "when": "Wanted time",
+        "party": "People",
+        "note": "Note from the requester",
+        "noNote": "Nothing written",
+        "requester": "Requested by",
+        "received": "Received",
+        "target": "Answer by",
+        "handled": "Handled by",
+        "approved": "Approved",
+        "declined": "Declined",
+        "cancelled": "Cancelled by the requester",
+        "table": "Table"
+      },
+      "partyCount": "{count, plural, one {# person} other {# people}}",
+      "approvedValue": "{venue}, {window}, up to {count, plural, one {# person} other {# people}}",
+      "overdueNote": "Past the {hours}-hour target.",
+      "openTable": "Open table",
+      "notifyTitle": "Tell the place about this cancellation",
+      "notifyBody": "The requester cancelled after you approved. Call {venue} and let them know the booking for {window} is off.",
+      "closedNote": "This request is closed. Nothing more to do here.",
+      "contacting": {
+        "title": "Start checking",
+        "body": "Mark this request as yours while you call the place. Other operators can still finish it.",
+        "submit": "I'm checking with the place",
+        "done": "Marked as checking."
+      },
+      "approve": {
+        "title": "Approve",
+        "venue": "Confirmed place",
+        "venueHint": "Only confirmed places of the right type are listed. Add the place below if it isn't here.",
+        "noVenues": "No confirmed places yet. Add the place below first.",
+        "standing": "Standing approval, up to {count}",
+        "start": "From (Seoul time)",
+        "end": "Until (Seoul time)",
+        "windowHint": "The time window the place agreed to. The requester can host only within it.",
+        "partyMax": "Up to how many people",
+        "submit": "Approve request",
+        "done": "Approved. The requester was notified.",
+        "invalid": "Choose a place, a time window that ends after it starts, and 2 to 12 people."
+      },
+      "reject": {
+        "title": "Decline",
+        "reason": "Reason",
+        "submit": "Decline request",
+        "done": "Declined. The requester was notified.",
+        "invalid": "Choose a reason."
+      },
+      "reasons": {
+        "closed": "Closed at that time",
+        "no_group": "Can't take a group then",
+        "too_far": "Outside our area",
+        "type_not_allowed": "Kind of place not allowed",
+        "no_answer": "Couldn't reach the place",
+        "other": "Other"
+      },
+      "reasonHint": "The requester sees a short message for the reason you choose.",
+      "venueForm": {
+        "toggle": "Add a confirmed place",
+        "title": "Add a confirmed place",
+        "body": "Add a place only after the place has agreed on the phone. Don't store staff names or personal phone numbers.",
+        "standing": "The place takes groups any time",
+        "standingHint": "Hosts can then open tables here without a request, up to the number below.",
+        "maxParty": "Up to how many people",
+        "submit": "Add place",
+        "created": "Place added. You can choose it now.",
+        "invalid": "Check the highlighted fields. A standing approval needs 2 to 12 people."
+      },
+      "summary": {
+        "title": "Place requests",
+        "open": "{count, plural, =0 {No requests to handle} one {# request to handle} other {# requests to handle}}",
+        "overdue": "{count, plural, one {# past {hours} h} other {# past {hours} h}}",
+        "notify": "{count, plural, one {# cancellation to tell a place} other {# cancellations to tell places}}",
+        "link": "Open place requests",
+        "error": "We couldn't load place requests."
       }
     }
   }

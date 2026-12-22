@@ -5,6 +5,7 @@ import { callRpc, type Db, type RpcArgs } from "./call";
 import {
   auditLogOk,
   benefitSaveOk,
+  curatedVenueSaveOk,
   checkedInOk,
   emptyOk,
   hotelSaveOk,
@@ -62,3 +63,6 @@ export const adminSaveHotel = (admin: Db, args: RpcArgs<"admin_save_hotel">) =>
 
 export const adminRotateHotelCode = (admin: Db, args: RpcArgs<"admin_rotate_hotel_code">) =>
   callRpc(admin, "admin_rotate_hotel_code", args, emptyOk);
+
+export const adminSaveCuratedVenue = (admin: Db, args: RpcArgs<"admin_save_curated_venue">) =>
+  callRpc(admin, "admin_save_curated_venue", args, curatedVenueSaveOk);

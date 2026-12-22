@@ -370,7 +370,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 ### 3.4 `resolve_venue_request`
 
-운영자가 점포 확인 결과를 기록한다. **운영자 권한은 앱 서버가 먼저 검증**하고, `p_operator`는 감사용으로 기록된다(G15).
+운영자가 점포 확인 결과를 기록한다. **운영자 권한은 앱 서버가 먼저 검증**하고(`runOperatorAction`), JT-805부터 DB도 `p_operator`가 활성 운영자인지 확인한다(G15 해소, 마이그레이션 `20261228000000_venue_request_admin.sql`). D-13: 활성 운영자 누구나 처리하고, 가져간 운영자가 아니어도 마무리할 수 있다. `handled_by`는 마지막으로 처리한 운영자다.
 
 | 인자 | 타입 | 설명 |
 |---|---|---|
@@ -382,7 +382,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `p_party_max` | int | 점포가 확인해 준 최대 인원(2 이상) |
 | `p_reject_reason` | text | 거절할 때 필수: `closed` `no_group` `too_far` `type_not_allowed` `no_answer` `other` |
 
-**검사 순서:** `INVALID_DECISION` → `REQUEST_NOT_FOUND` → `REQUEST_NOT_OPEN`(`new`/`contacting`이 아님) → 승인: `VENUE_INVALID`(활성·approved가 아니거나 카테고리의 허용 유형이 아님) → `INVALID_WINDOW` / 거절: `INVALID_REASON`.
+**검사 순서:** `NOT_OPERATOR` → `INVALID_DECISION` → `REQUEST_NOT_FOUND` → `REQUEST_NOT_OPEN`(`new`/`contacting`이 아님) → 승인: `VENUE_INVALID`(활성·approved가 아니거나 카테고리의 허용 유형이 아님) → `INVALID_WINDOW` / 거절: `INVALID_REASON`.
 **성공:** `{ ok: true }`. 부작용: 요청 상태 변경, 사용자에게 `venue_request_approved`(payload: `request_id`, `venue_id`) 또는 `venue_request_rejected`(payload: `request_id`, `reason`) 알림.
 
 ### 3.5 `set_venue_request_contacting`
@@ -392,7 +392,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `p_request_id` | uuid |
 | `p_operator` | uuid |
 
-`new` → `contacting`으로 바꾸고 처리 운영자를 기록한다. `new`가 아니면 `REQUEST_NOT_OPEN`. 성공 `{ ok: true }`.
+`NOT_OPERATOR`(활성 운영자가 아님, JT-805) → `new` → `contacting`으로 바꾸고 처리 운영자를 기록한다. `new`가 아니면 `REQUEST_NOT_OPEN`(다른 운영자가 먼저 가져간 경우 포함). 성공 `{ ok: true }`.
 
 ### 3.7 `hit_rate_limit` (JT-403, D-16)
 
@@ -405,17 +405,19 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 시도 한 번을 `rate_limits`(RLS 켬, 정책 없음, 클라이언트 권한 없음)에 기록한다. 고정 창 방식: 창이 지나면 1부터 다시 센다. 하루 지난 행은 호출 100번에 한 번꼴로 지운다.
 **성공:** `{ ok: true, allowed: boolean, retry_after_seconds: int }`(허용이면 0). **실패:** `INVALID_INPUT`. 앱 래퍼는 `src/lib/rate-limit.ts`(`RATE_LIMITS`에 규칙 값).
 
-### 3.6 운영자가 비제휴 장소를 등록하는 방법
+### 3.6 비제휴 장소 등록과 장소 요청 처리 (JT-805, D-13)
 
-비제휴(`curated`) 장소는 아직 등록 화면이 없다(장소 요청 처리 JT-805, D-13). 그때까지는 서버 코드(service role)가 `venues`에 직접 INSERT한다. 사용자는 장소를 등록할 수 없다. 제휴 장소는 운영자 화면과 `admin_save_venue`로만 만든다(3.14).
+비제휴(`curated`) 장소는 운영자 화면에서 `admin_save_curated_venue`로만 만든다(service role만 실행). 사용자는 장소를 등록할 수 없다. 제휴 장소는 `admin_save_venue`(3.14)로 만든다.
 
-| 컬럼 | 값 |
-|---|---|
-| `source` | `curated` (`is_partner`는 자동으로 `false`) |
-| `verification_status` | `approved` |
-| `max_concurrent_slots` | 1 (비제휴 장소는 어차피 1로 제한됨) |
-| `standing_approval` | 점포가 상시 허용을 확인해 준 경우에만 `true`, 이때 `max_party_size`도 기록 |
-| `venue_type` | 카테고리의 `allowed_venue_types` 안(`restaurant`) |
+| RPC | 검사 | 성공 |
+|---|---|---|
+| `admin_save_curated_venue(p_operator, p_name_ko, p_name_en, p_venue_type, p_area_code, p_address, p_latitude, p_longitude, p_official_url, p_standing_approval, p_max_party_size, p_active, p_venue_id?)` | `NOT_OPERATOR` → `INVALID_INPUT`(한국어 이름 1~100자, 영어 이름 100자 이하, 주소 1~200자, `venue_type`은 비제휴를 허용하는 카테고리(`allow_non_partner_venue`)의 `allowed_venue_types` 안(현재 `restaurant`), 있는 지역, 위도·경도 범위, 웹사이트는 `https://` 500자 이하, 상시 허용이면 최대 인원 2~12, 상시 허용·표시 여부 필수) → `VENUE_NOT_FOUND`(고칠 때 비제휴 장소가 아님) | `{ ok, venue_id, created }` |
+
+저장 값: `source='curated'`(`is_partner`는 자동 `false`), `verification_status='approved'`, `max_concurrent_slots=1`, `standing_approval`(점포가 단체를 항상 받는다고 확인한 경우만 `true`), `max_party_size`(상시 허용일 때만 저장, 아니면 NULL). 비제휴 장소는 `host_code` 체크인이라 QR 서명 키를 만들지 않는다. 삭제는 없고 `active = false`로 숨긴다.
+
+**처리 절차(D-13):** 활성 운영자 누구나 처리한다. 점포 확인은 앱 밖(전화)에서 하고 앱에는 결과(승인 값 또는 거절 사유)만 남긴다. 점포 연락처와 통화 내용은 저장하지 않는다. 처리 목표는 접수 후 12시간(`REQUEST_TARGET_HOURS`, 넘긴 처리 중 요청은 대기열과 운영자 첫 화면에서 강조). 새 요청 알림은 없고(G17) 운영자가 대기열을 본다. 자세한 절차는 `docs/09` 13절.
+
+**앱 계층:** `/admin`(처리할 요청 수, 12시간 넘긴 수, 점포에 알릴 취소 수) → `/admin/requests`(보기 `open`(new+contacting, 오래된 순, 기본) `approved` `notify`(승인 뒤 요청자가 취소: `status='cancelled' AND resolved_at IS NOT NULL`, G14) `rejected` `expired` `cancelled` `all`. 최대 100건) → `/admin/requests/[id]`(요청 내용, 요청자, 답할 시한, 확인 시작, 승인(확인된 장소, 서울 시각 시작·끝(기본: 희망 시각부터 3시간), 최대 인원(기본: 요청 인원)), 확인된 장소 추가, 거절(사유 6종)). 읽기는 service role(`venue_requests`는 요청자 본인 행만 RLS로 보인다). Server Action `startContactingAction` `approveRequestAction` `rejectRequestAction` `saveCuratedVenueAction` → `runOperatorAction`. 감사: `venue_request.contacting`, `venue_request.approve`(detail `{ venue_id, party_max }`), `venue_request.reject`(detail `{ reason }`), `venue.create_curated`·`venue.update_curated`(대상 `curated_venue`, detail `{ active, standing_approval, request_id? }`). 장소 이름·주소·요청 메모는 감사 로그에 넣지 않는다. `src/lib/admin/venue-requests.ts`, 입력 규칙은 `src/lib/admin/request-fields.ts`.
 
 ### 3.8 이메일 알림 발송 (JT-605, D-4)
 
@@ -615,16 +617,16 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.11~3.15) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
-| `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청 | | 운영자 화면 새로고침 |
+| `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
-| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` | 제휴 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
+| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |

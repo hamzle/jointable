@@ -41,6 +41,11 @@ export const hotelSaveOk = z
   .looseObject({ hotel_id: z.guid(), created: z.boolean(), guests: z.number().int().min(0) })
   .transform(({ hotel_id, created, guests }) => ({ hotelId: hotel_id, created, guests }));
 
+// admin_save_curated_venue(JT-805): 저장한 비제휴 장소
+export const curatedVenueSaveOk = z
+  .looseObject({ venue_id: z.guid(), created: z.boolean() })
+  .transform(({ venue_id, created }) => ({ venueId: venue_id, created }));
+
 // log_admin_action(JT-801): 감사 로그 행 id
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 

@@ -723,6 +723,9 @@ isOneToOne: false
 "admin_save_benefit":
 { Args: { "p_active": boolean,"p_benefit_id"?: string,"p_min_checked_in": number,"p_operator": string,"p_text": Json,"p_valid_from"?: string,"p_valid_to"?: string,"p_venue_id": string }; Returns: Json
                            },
+"admin_save_curated_venue":
+{ Args: { "p_active": boolean,"p_address": string,"p_area_code": string,"p_latitude": number,"p_longitude": number,"p_max_party_size": number,"p_name_en": string,"p_name_ko": string,"p_official_url": string,"p_operator": string,"p_standing_approval": boolean,"p_venue_id"?: string,"p_venue_type": string }; Returns: Json
+                           },
 "admin_save_hotel":
 { Args: { "p_active": boolean,"p_address": string,"p_area_code": string,"p_hotel_id"?: string,"p_latitude": number,"p_longitude": number,"p_name": string,"p_operator": string }; Returns: Json
                            },

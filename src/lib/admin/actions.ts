@@ -8,6 +8,14 @@ import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
+import type { ApproveRequestInput, CuratedVenueInput, RejectRequestInput } from "./request-fields";
+import {
+  approveRequest,
+  rejectRequest,
+  saveCuratedVenue,
+  startContacting,
+  type SaveCuratedVenueResult,
+} from "./venue-requests";
 import type { BenefitInput, VenueInput } from "./venue-fields";
 import {
   rotateVenueQr,
@@ -81,4 +89,24 @@ export async function saveHotelAction(input: HotelInput): Promise<OperatorAction
 /** 로비 코드 재발급(JT-809). 이전에 인쇄한 로비 QR은 더 이상 숙소로 연결되지 않는다 */
 export async function rotateHotelCodeAction(input: { hotelId: string }): Promise<OperatorActionResult<Record<string, never>>> {
   return rotateHotelCode(input);
+}
+
+/** 장소 요청 처리 시작(JT-805): new → contacting. 처리한 운영자가 기록된다 */
+export async function startContactingAction(input: { requestId: string }): Promise<OperatorActionResult<Record<string, never>>> {
+  return startContacting(input);
+}
+
+/** 장소 요청 승인(JT-805). 점포가 확인해 준 장소·시간대·최대 인원. 사용자에게 알림이 간다 */
+export async function approveRequestAction(input: ApproveRequestInput): Promise<OperatorActionResult<Record<string, never>>> {
+  return approveRequest(input);
+}
+
+/** 장소 요청 거절(JT-805). 사유 코드와 함께 사용자에게 알림이 간다 */
+export async function rejectRequestAction(input: RejectRequestInput): Promise<OperatorActionResult<Record<string, never>>> {
+  return rejectRequest(input);
+}
+
+/** 비제휴 장소 만들기·고치기(JT-805). 운영자가 점포에 확인한 장소만 등록한다 */
+export async function saveCuratedVenueAction(input: CuratedVenueInput): Promise<OperatorActionResult<SaveCuratedVenueResult>> {
+  return saveCuratedVenue(input);
 }

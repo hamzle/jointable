@@ -149,20 +149,24 @@ SELECT tests.login('00000000-0000-4000-a000-0000000000b1');
 SELECT is((SELECT COUNT(*)::INT FROM venue_requests), 0, '남의 요청은 보이지 않는다');
 SELECT tests.logout();
 
--- 운영자 처리(service role 상당)
+-- 운영자 처리(service role 상당). JT-805부터 활성 운영자만 처리할 수 있다(NOT_OPERATOR)
+INSERT INTO operators (user_id) VALUES ('00000000-0000-4000-a000-0000000000b1');
 SELECT is(resolve_venue_request((SELECT id FROM venue_requests WHERE place_name = 'Other place'),
-                                NULL, 'reject', p_reject_reason => 'bogus')->>'code',
+                                NULL, 'reject', p_reject_reason => 'closed')->>'code',
+  'NOT_OPERATOR', '운영자 없이는 처리할 수 없다');
+SELECT is(resolve_venue_request((SELECT id FROM venue_requests WHERE place_name = 'Other place'),
+                                '00000000-0000-4000-a000-0000000000b1', 'reject', p_reject_reason => 'bogus')->>'code',
   'INVALID_REASON', '잘못된 거절 사유');
 SELECT ok((resolve_venue_request((SELECT id FROM venue_requests WHERE place_name = 'Other place'),
-                                 NULL, 'reject', p_reject_reason => 'closed')->>'ok')::BOOLEAN, '요청 2 거절');
+                                 '00000000-0000-4000-a000-0000000000b1', 'reject', p_reject_reason => 'closed')->>'ok')::BOOLEAN, '요청 2 거절');
 SELECT is(resolve_venue_request((SELECT id FROM venue_requests WHERE place_name = 'Mangwon Noodle House'),
-                                NULL, 'approve', '00000000-0000-4000-8000-000000000201',
+                                '00000000-0000-4000-a000-0000000000b1', 'approve', '00000000-0000-4000-8000-000000000201',
                                 tests.at(2, 18), tests.at(2, 21), 4)->>'code',
   'VENUE_INVALID', '제휴 장소로는 승인할 수 없다(curated만)');
-SELECT ok((set_venue_request_contacting((SELECT id FROM venue_requests WHERE place_name = 'Mangwon Noodle House'), NULL)->>'ok')::BOOLEAN,
+SELECT ok((set_venue_request_contacting((SELECT id FROM venue_requests WHERE place_name = 'Mangwon Noodle House'), '00000000-0000-4000-a000-0000000000b1')->>'ok')::BOOLEAN,
   'new → contacting');
 SELECT ok((resolve_venue_request((SELECT id FROM venue_requests WHERE place_name = 'Mangwon Noodle House'),
-                                 NULL, 'approve', '00000000-0000-4000-8000-000000000301',
+                                 '00000000-0000-4000-a000-0000000000b1', 'approve', '00000000-0000-4000-8000-000000000301',
                                  tests.at(2, 18), tests.at(2, 21), 4)->>'ok')::BOOLEAN, '요청 1 승인');
 SELECT is((SELECT COUNT(*)::INT FROM notifications
             WHERE user_id = '00000000-0000-4000-a000-0000000000a2'

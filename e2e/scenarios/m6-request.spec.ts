@@ -2,6 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
 
 import { waitForHydration } from "../support/page";
+import { grantOperator } from "../support/operator";
 import { adminClient, createTestUser, deleteTestUser, markOnboarded, signInContext } from "../support/supabase";
 import { hideDevOverlay, LOCALES, localized, SCENARIO_TIMEOUT, tapTab, translator, setLocaleCookie } from "./support";
 
@@ -43,6 +44,8 @@ for (const locale of LOCALES) {
     const admin = adminClient();
     try {
       for (const user of [host, operator]) await markOnboarded(user.id);
+      // JT-805부터 처리 함수가 활성 운영자인지 확인한다
+      await grantOperator(operator.id);
       await admin
         .from("social_links")
         .insert({ user_id: host.id, platform: "instagram", handle: `m6${host.id.slice(0, 8)}`, verification: "verified_manual" })

@@ -4,14 +4,16 @@ import { Suspense } from "react";
 
 import { AuditTable } from "@/components/admin/audit-table";
 import { ForbiddenState } from "@/components/admin/forbidden-state";
+import { RequestSummaryCard } from "@/components/admin/request-summary";
 import { ADMIN_MFA_PATH } from "@/lib/admin/access";
 import { AuditLoadError, loadRecentAudit, type AuditRow } from "@/lib/admin/audit";
 import { operatorSession } from "@/lib/admin/guard";
+import { loadRequestSummary, RequestLoadError, type RequestSummary } from "@/lib/admin/venue-requests";
 import { redirect } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { log } from "@/lib/log";
 
-// 운영자 화면 첫 페이지(JT-801): 최근 운영 기록(감사 로그). 신고 큐 등은 JT-802~808에서 더한다.
+// 운영자 화면 첫 페이지(JT-801): 장소 요청 요약(JT-805)과 최근 운영 기록(감사 로그).
 export default async function AdminHomePage({ params }: PageProps<"/[locale]/admin">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
@@ -36,17 +38,37 @@ async function AdminHomeContent({ locale }: { locale: Locale }) {
   if (session.access === "mfa_required") redirect({ href: ADMIN_MFA_PATH, locale });
   if (session.access !== "ok") return <ForbiddenState />;
 
-  let rows: AuditRow[] | null;
+  const [rows, summary] = await Promise.all([loadAudit(), loadSummary()]);
+  return (
+    <>
+      <RequestSummaryCard summary={summary} />
+      <AuditTable rows={rows} locale={locale} />
+    </>
+  );
+}
+
+async function loadAudit(): Promise<AuditRow[] | null> {
   try {
-    rows = await loadRecentAudit();
+    return await loadRecentAudit();
   } catch (error) {
     log.error("admin", "audit load failed", {
       step: error instanceof AuditLoadError ? error.step : "thrown",
       code: error instanceof AuditLoadError ? error.code : undefined,
     });
-    rows = null;
+    return null;
   }
-  return <AuditTable rows={rows} locale={locale} />;
+}
+
+async function loadSummary(): Promise<RequestSummary | null> {
+  try {
+    return await loadRequestSummary();
+  } catch (error) {
+    log.error("admin", "request summary load failed", {
+      step: error instanceof RequestLoadError ? error.step : "thrown",
+      code: error instanceof RequestLoadError ? error.code : undefined,
+    });
+    return null;
+  }
 }
 
 /** 로딩: 표 머리와 몇 줄 자리 */
