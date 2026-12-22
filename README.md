@@ -32,6 +32,17 @@ pnpm dev
 | `pnpm check:bundle` | `pnpm build` 뒤 실행. 브라우저용 산출물(`.next/static`)에 서버 전용 키가 없는지 검사 |
 | `pnpm gen:types` | 로컬 DB에서 `src/types/database.ts` 생성 (직접 수정 금지) |
 
+## CI
+
+`.github/workflows/ci.yml`이 PR과 main 푸시마다 돈다(비밀값 없음).
+
+| 작업 | 내용 |
+|---|---|
+| `app` | `pnpm lint` → `typecheck` → `test` → `build`(가짜 공개 값) → `check:bundle` |
+| `db` | 러너 안에서 로컬 Supabase(DB, Auth만) 시작(마이그레이션 전체 + 시드) → `test:db` → 시드 없이 `db reset --no-seed` → `test:db` → `gen:types` 결과가 `src/types/database.ts`와 같은지 |
+
+E2E(`pnpm test:e2e`)는 시간이 길어 CI에 넣지 않았다. 큰 변경 전후로 로컬에서 돌린다.
+
 ## 데이터베이스
 
 - `supabase/migrations/20261217000000_v2_1_baseline.sql`: 개발문서 v2.1 부록 A의 SQL 원문

@@ -635,6 +635,11 @@
 - **결정(D-15)** 외부 도구 없이 구조화 로그(Vercel 로그). 수집은 서버만, 브라우저 오류는 수집하지 않는다.
 - **구현** `src/lib/log`(한 줄 JSON, 허용 필드 목록, 값 가림), `src/instrumentation.ts`(`onRequestError`로 잡히지 않은 서버 오류), 기존 `console.*` 50곳을 `log`로 옮김, ESLint `no-console`(로그 모듈 밖). RPC 시스템 오류는 이름·사유·코드만 남고 사용자에게는 기본 문구. 규칙과 보는 법은 `docs/08-logging.md`.
 
+### CI (GitHub Actions)
+- **상태** Done · **참조** README "CI", 11 2절
+- **구현** `.github/workflows/ci.yml`. `app`(lint, typecheck, Vitest, build, `check:bundle`, 가짜 공개 값)과 `db`(로컬 Supabase DB·Auth만 시작 → pgTAP → `db reset --no-seed` → pgTAP → `gen:types` 차이 없음)를 병렬로. 비밀값·새 라이브러리 없음. E2E는 넣지 않았다(로컬).
+- **확인** 같은 단계를 새로 클론한 저장소에서 차례로 실행해 통과, actionlint 통과. GitHub에서의 첫 실행은 푸시 후 확인한다.
+
 ### 9.4 파일럿 출시 체크리스트 (M7 완료 조건)
 
 점검 결과(2026-12-26, 근거와 남은 일): `docs/10-pilot-readiness.md`.
