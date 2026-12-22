@@ -497,6 +497,50 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"social_verification_requests": {
+                  Row: {
+                    "code": string,"created_at": string,"expires_at": string,"handle": string,"handled_by": string | null,"id": string,"platform": string,"reject_reason": string | null,"resolved_at": string | null,"social_link_id": string,"status": string,"submitted_at": string | null,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "code": string,"created_at"?: string,"expires_at": string,"handle": string,"handled_by"?: string | null,"id"?: string,"platform": string,"reject_reason"?: string | null,"resolved_at"?: string | null,"social_link_id": string,"status"?: string,"submitted_at"?: string | null,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "code"?: string,"created_at"?: string,"expires_at"?: string,"handle"?: string,"handled_by"?: string | null,"id"?: string,"platform"?: string,"reject_reason"?: string | null,"resolved_at"?: string | null,"social_link_id"?: string,"status"?: string,"submitted_at"?: string | null,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "social_verification_requests_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "social_verification_requests_handled_by_fkey"
+      columns: ["handled_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "social_verification_requests_social_link_id_fkey"
+      columns: ["social_link_id"]
+isOneToOne: false
+      referencedRelation: "social_links"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "social_verification_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "social_verification_requests_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_suspensions": {
                   Row: {
                     "action": string,"cancelled_tables": number,"created_at": string,"id": number,"left_tables": number,"note": string,"operator_id": string,"report_id": string | null,"user_id": string
@@ -714,6 +758,9 @@ isOneToOne: false
             "admin_cancel_slot":
 { Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
                            },
+"admin_resolve_social_verification":
+{ Args: { "p_decision": string,"p_operator": string,"p_reject_reason"?: string,"p_request_id": string }; Returns: Json
+                           },
 "admin_rotate_hotel_code":
 { Args: { "p_hotel_id": string,"p_operator": string }; Returns: Json
                            },
@@ -811,10 +858,16 @@ isOneToOne: false
 "log_admin_action":
 { Args: { "p_action": string,"p_detail"?: Json,"p_operator": string,"p_result": string,"p_target_id"?: string,"p_target_type"?: string }; Returns: Json
                            },
+"manual_verification_platforms":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "mark_social_verified":
 { Args: { "p_method": string,"p_platform": string,"p_user_id": string }; Returns: Json
                            },
 "new_hotel_code":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
+"new_verification_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
 "normalize_display_name":
@@ -834,6 +887,9 @@ isOneToOne: false
                            },
 "request_email_dispatch":
 { Args: Record<PropertyKey, never>; Returns: number
+                           },
+"request_social_verification":
+{ Args: { "p_platform": string }; Returns: Json
                            },
 "request_venue_slot":
 { Args: { "p_category": string,"p_desired_start": string,"p_note"?: string,"p_party_size": number,"p_place_address": string,"p_place_link": string,"p_place_name": string }; Returns: Json
@@ -858,6 +914,9 @@ isOneToOne: false
                            },
 "submit_review":
 { Args: { "p_reviews": Json,"p_slot_id": string }; Returns: Json
+                           },
+"submit_social_verification":
+{ Args: { "p_request_id": string }; Returns: Json
                            },
 "upsert_social_link":
 { Args: { "p_consent": boolean,"p_handle": string,"p_platform": string }; Returns: Json

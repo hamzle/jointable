@@ -89,7 +89,10 @@
       "NOT_SUSPENDED": "This person isn't suspended. Refresh to see the latest.",
       "VENUE_NOT_FOUND": "We can't find this partner place. Refresh to see the latest.",
       "BENEFIT_NOT_FOUND": "We can't find this perk. Refresh to see the latest.",
-      "HOTEL_NOT_FOUND": "We can't find this hotel. Refresh to see the latest."
+      "HOTEL_NOT_FOUND": "We can't find this hotel. Refresh to see the latest.",
+      "ALREADY_VERIFIED": "This account is already verified.",
+      "CODE_EXPIRED": "This code expired. Get a new code and try again.",
+      "LINK_CHANGED": "The account ID changed. Get a new code for the new ID."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -515,7 +518,37 @@
       "removeLast": "This is your only account, so sharing turns off at every table.",
       "removeOther": "It won't be shown at any table anymore.",
       "removeConfirm": "Remove account",
-      "keep": "Keep it"
+      "keep": "Keep it",
+      "verify": {
+        "button": "Verify",
+        "buttonLabel": "Verify your {platform} account",
+        "checking": "Checking",
+        "viewCode": "See code",
+        "viewCodeLabel": "See your {platform} code",
+        "unavailable": "{platform} accounts can't be verified here yet.",
+        "rejected": "We couldn't verify this account: {reason}. You can try again.",
+        "expired": "Your code expired. Get a new one to try again.",
+        "reasons": {
+          "code_not_found": "we couldn't find the code in your bio",
+          "account_not_found": "we couldn't find this account",
+          "private_account": "the account is private",
+          "other": "it didn't pass our check"
+        },
+        "title": "Verify your {platform} account",
+        "codeLabel": "Your code",
+        "copy": "Copy code",
+        "copied": "Code copied.",
+        "copyFailed": "We couldn't copy it. Type the code instead.",
+        "step1": "Add this code to your {platform} bio for @{handle}.",
+        "step2": "Make sure the account is public so we can see it.",
+        "step3": "Then tap the button below. We usually check within a day.",
+        "validUntil": "This code works until {date}.",
+        "removeLater": "Once you're verified, you can remove the code from your bio.",
+        "submit": "I've added the code",
+        "submitted": "Thanks. We're checking your profile and will let you know.",
+        "pending": "We're checking @{handle}. Keep the code in your bio until we're done.",
+        "loadError": "We couldn't get a code. Try again."
+      }
     },
     "identity": {
       "title": "Identity",
@@ -691,6 +724,8 @@
       "venue_request_approved": "Good news. {venue} confirmed your group. Host your table now.",
       "venue_request_rejected": "We couldn't get {place}. Here are other places.",
       "venue_request_expired": "Your place request expired.",
+      "social_verification_approved": "Your {platform, select, instagram {Instagram} facebook {Facebook} x {X} threads {Threads} tiktok {TikTok} other {social}} account is verified. You can host tables now.",
+      "social_verification_rejected": "We couldn't verify your {platform, select, instagram {Instagram} facebook {Facebook} x {X} threads {Threads} tiktok {TikTok} other {social}} account. See what to fix.",
       "unknown": "You have an update."
     }
   },
@@ -893,7 +928,9 @@
         "venue_request_approve": "Approved a place request",
         "venue_request_reject": "Declined a place request",
         "venue_create_curated": "Added a confirmed place",
-        "venue_update_curated": "Edited a confirmed place"
+        "venue_update_curated": "Edited a confirmed place",
+        "social_verification_approve": "Verified a social account",
+        "social_verification_reject": "Declined a social account check"
       },
       "empty": "No operator activity yet.",
       "error": "We couldn't load the activity log.",
@@ -923,6 +960,7 @@
       "home": "Activity",
       "reports": "Reports",
       "requests": "Place requests",
+      "verifications": "Social checks",
       "users": "Users",
       "tables": "Tables",
       "venues": "Places",
@@ -1468,6 +1506,88 @@
         "notify": "{count, plural, one {# cancellation to tell a place} other {# cancellations to tell places}}",
         "link": "Open place requests",
         "error": "We couldn't load place requests."
+      }
+    },
+    "verifications": {
+      "title": "Social account checks",
+      "description": "Open each profile, look for the code in the bio, then approve or decline. Aim to answer within {hours} hours of the request.",
+      "views": {
+        "label": "Filter by status",
+        "pending": "To check",
+        "approved": "Verified",
+        "rejected": "Declined",
+        "all": "All"
+      },
+      "viewCount": "{label} ({count})",
+      "status": {
+        "issued": "Code sent",
+        "pending": "Waiting",
+        "approved": "Verified",
+        "rejected": "Declined",
+        "cancelled": "Cancelled",
+        "expired": "Expired"
+      },
+      "overdue": "Over {hours} h",
+      "caption": "{count, plural, =0 {No requests} one {# request} other {# requests}}, Seoul time",
+      "captionLimited": "First {count} requests, Seoul time. Narrow the filter to see more.",
+      "columns": {
+        "submitted": "Requested",
+        "account": "Account",
+        "code": "Code",
+        "requester": "Requested by",
+        "status": "Status",
+        "handledBy": "Handled by"
+      },
+      "open": "Open request",
+      "unknownPerson": "Unknown",
+      "nobody": "Nobody yet",
+      "empty": "No requests here.",
+      "error": "We couldn't load social account checks.",
+      "back": "Back to social checks",
+      "notFound": "We can't find this request.",
+      "detailTitle": "{platform} account @{handle}",
+      "fields": {
+        "account": "Account",
+        "code": "Code to find",
+        "requester": "Requested by",
+        "submitted": "Requested",
+        "target": "Answer by",
+        "expires": "Code valid until",
+        "handled": "Handled by",
+        "declined": "Reason declined"
+      },
+      "openProfile": "Open @{handle} on {platform}",
+      "newTab": "(opens in a new tab)",
+      "howTo": "Open the profile, find {code} in the bio, and check that the account looks like a real person's. Don't save screenshots.",
+      "approve": {
+        "title": "Approve",
+        "confirm": "I found {code} in the bio of @{handle}.",
+        "submit": "Verify account",
+        "done": "Verified. The person was notified.",
+        "invalid": "Tick the box after you find the code."
+      },
+      "reject": {
+        "title": "Decline",
+        "reason": "Reason",
+        "submit": "Decline request",
+        "done": "Declined. The person was notified.",
+        "invalid": "Choose a reason."
+      },
+      "reasons": {
+        "code_not_found": "Code isn't in the bio",
+        "account_not_found": "Account not found",
+        "private_account": "Account is private",
+        "other": "Other"
+      },
+      "reasonHint": "The person sees a short message for the reason and can try again with a new code.",
+      "closedNote": "This request is closed. Nothing more to do here.",
+      "expiredNote": "This code expired before anyone checked it. The person needs a new code.",
+      "summary": {
+        "title": "Social account checks",
+        "open": "{count, plural, =0 {No accounts to check} one {# account to check} other {# accounts to check}}",
+        "overdue": "{count} past {hours} h",
+        "link": "Open social checks",
+        "error": "We couldn't load social account checks."
       }
     }
   }

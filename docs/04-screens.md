@@ -502,7 +502,7 @@
 - 계정 추가: `upsert_social_link`(동의 체크 필수). 삭제: `remove_social_link`(삭제하면 모든 모임의 공개가 꺼진다고 안내).
 - 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
 - "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting").
-- 인증 시작은 OAuth(가능한 플랫폼) 또는 운영자 수동 확인 요청. 완료는 서버가 `mark_social_verified`로 기록한다.
+- 인증 시작은 OAuth(가능한 플랫폼, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
 - 본인 인증은 외부 인증 사업자 화면으로 이동하고, 완료 웹훅이 결과만 저장한다.
 
 - 구현 메모(JT-501, `/me/trust`)
@@ -512,12 +512,17 @@
   - 추가(바텀시트): 아직 연결하지 않은 플랫폼만 고른다(같은 플랫폼은 수정으로). 수정: 플랫폼 고정, "If you change the account ID, it goes back to Not verified." 저장할 때마다 동의 체크(02 2.5 `p_consent`). 저장·삭제 후 화면을 다시 조회한다.
   - 삭제 확인: 마지막 계정이면 "This is your only account, so sharing turns off at every table.", 아니면 "It won't be shown at any table anymore."
   - 본인 인증: Phone, ID 상태와 "We don't store your ID details, only that you passed."
-  - **Verify 버튼은 아직 없다**(상태만 표시). 인증 시작은 JT-502(수동), JT-503(OAuth), JT-504(본인 인증)에서 붙인다.
+  - 수동 인증(JT-502, D-12, 02 2.15): 미인증 계정 행 아래에 "Verify" 버튼. 누르면 코드를 받아(이미 유효한 코드가 있으면 그 코드) 바텀시트 "Verify your {platform} account"를 연다.
+    - 시트: 코드(큰 글씨, "Copy code"), 단계 3개("Add this code to your {platform} bio for @{handle}." / "Make sure the account is public so we can see it." / "Then tap the button below. We usually check within a day."), "This code works until {날짜}.", "Once you're verified, you can remove the code from your bio." 하단 버튼 "I've added the code" → `submit_social_verification` → 토스트 "Thanks. We're checking your profile and will let you know."
+    - 확인 중(`pending`): 행에 "Checking" 알약(모래시계 아이콘)과 "See code". 시트는 같은 코드와 "We're checking @{handle}. Keep the code in your bio until we're done."(보낼 버튼 없음).
+    - 거절: "We couldn't verify this account: {사유}. You can try again." + Verify(새 코드). 사유 4종(코드 없음, 계정 없음, 비공개, 기타). 만료: "Your code expired. Get a new one to try again."
+    - LINE·KakaoTalk·WeChat: 버튼 없이 "{platform} accounts can't be verified here yet."(공개 프로필이 없어 운영자가 확인할 수 없음)
+    - 결과 알림은 인앱 + 이메일(S7). OAuth(JT-503)와 본인 인증(JT-504)은 아직 없다.
   - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/trust로), 오류(다시 시도). 개설 의도가 있으면 "Back to hosting"(JT-301).
 
 ### S7. 알림 (`/notifications`)
 
-- 이메일(JT-605): 확정, 자동 취소, 호스트 승계, 장소 요청 결과(승인·거절·만료)는 인앱과 같은 문구로 이메일도 보낸다(02 3.8). 제목은 알림 문구, 본문은 문구 + "Open JoinTable" 링크(알림의 이동 위치) + "Turn off email alerts in Me" + 원클릭 수신 거부. 사용자 앱 언어(`users.locale`), 없으면 영어. 하루 넘게 밀린 알림은 보내지 않는다.
+- 이메일(JT-605): 확정, 자동 취소, 호스트 승계, 장소 요청 결과(승인·거절·만료), SNS 인증 결과(JT-502)는 인앱과 같은 문구로 이메일도 보낸다(02 3.8). 제목은 알림 문구, 본문은 문구 + "Open JoinTable" 링크(알림의 이동 위치) + "Turn off email alerts in Me" + 원클릭 수신 거부. 사용자 앱 언어(`users.locale`), 없으면 영어. 하루 넘게 밀린 알림은 보내지 않는다.
 - Me 화면(로그인 시) "Email alerts" 카드: 스위치 "Email me about my tables"(기본 켜짐), 설명 "When a table is confirmed or cancelled, when you become the host, and when a place request is answered." 바꾸면 토스트 "Email alerts are on/off.", 실패하면 카드 아래 오류 문구. 응답 뒤에 값이 바뀐다.
 
 | 타입 | 문구 (en) | 이동 |
@@ -531,6 +536,8 @@
 | venue_request_approved | "Good news. {venue} confirmed your group. Host your table now." | My(요청 카드), S4 |
 | venue_request_rejected | "We couldn't get {place}. Here are other places." | My(요청 카드) |
 | venue_request_expired | "Your place request expired." | My(요청 카드) |
+| social_verification_approved | "Your {platform} account is verified. You can host tables now." (JT-502) | 신뢰 인증 `/me/trust` |
+| social_verification_rejected | "We couldn't verify your {platform} account. See what to fix." | 신뢰 인증 `/me/trust`(사유 표시) |
 
 읽지 않은 알림은 왼쪽에 `indigo-600` 점과 굵은 제목. 상단 "Mark all as read". 빈 상태: "No alerts yet. We'll tell you when a table is confirmed or changes."
 
@@ -579,7 +586,7 @@
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
-데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증 큐, `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증(`/admin/verifications`: 확인할 요청을 먼저 요청한 순으로, 요청 후 24시간이 지난 요청 강조. `/admin/verifications/[id]`: 공개 프로필 열기(새 탭), 찾을 코드, 승인("소개란에서 코드를 찾았어요" 확인 칸 필수), 거절(사유 4종). 첫 화면에 건수 요약, JT-806, D-12), `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
 
 ## 4. RPC 오류 코드와 사용자 문구
 

@@ -66,3 +66,7 @@ export const adminRotateHotelCode = (admin: Db, args: RpcArgs<"admin_rotate_hote
 
 export const adminSaveCuratedVenue = (admin: Db, args: RpcArgs<"admin_save_curated_venue">) =>
   callRpc(admin, "admin_save_curated_venue", args, curatedVenueSaveOk);
+
+/** admin_resolve_social_verification(JT-806): 운영자 승인·거절. 운영자 확인은 runOperatorAction이 먼저 한다 */
+export const adminResolveSocialVerification = (admin: Db, args: RpcArgs<"admin_resolve_social_verification">) =>
+  callRpc(admin, "admin_resolve_social_verification", args, emptyOk);

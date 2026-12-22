@@ -8,6 +8,7 @@ import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
+import { resolveVerification, type ResolveVerificationInput } from "./social-verifications";
 import type { ApproveRequestInput, CuratedVenueInput, RejectRequestInput } from "./request-fields";
 import {
   approveRequest,
@@ -109,4 +110,9 @@ export async function rejectRequestAction(input: RejectRequestInput): Promise<Op
 /** 비제휴 장소 만들기·고치기(JT-805). 운영자가 점포에 확인한 장소만 등록한다 */
 export async function saveCuratedVenueAction(input: CuratedVenueInput): Promise<OperatorActionResult<SaveCuratedVenueResult>> {
   return saveCuratedVenue(input);
+}
+
+/** SNS 수동 인증 요청 승인·거절(JT-806). 요청자에게 알림이 간다 */
+export async function resolveVerificationAction(input: ResolveVerificationInput): Promise<OperatorActionResult<Record<string, never>>> {
+  return resolveVerification(input);
 }

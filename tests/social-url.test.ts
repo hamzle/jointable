@@ -31,3 +31,17 @@ describe("socialLinkTarget", () => {
     expect(socialLinkTarget("tiktok", "")).toBeNull();
   });
 });
+
+// JT-502(D-12): 수동 인증은 운영자가 열 수 있는 공개 프로필이 있는 플랫폼만. DB 목록과 같아야 한다
+describe("canVerifyManually", () => {
+  it("matches manual_verification_platforms() in the migration", async () => {
+    const { readFileSync } = await import("node:fs");
+    const { join } = await import("node:path");
+    const { canVerifyManually } = await import("@/lib/social/url");
+    const sql = readFileSync(join(__dirname, "..", "supabase", "migrations", "20261229000000_social_verification.sql"), "utf8");
+    const list = /manual_verification_platforms\(\)[\s\S]*?ARRAY\[([^\]]+)\]/.exec(sql)?.[1] ?? "";
+    const db = [...list.matchAll(/'([a-z]+)'/g)].map((m) => m[1]);
+    expect(SOCIAL_PLATFORMS.filter(canVerifyManually)).toEqual(db);
+    expect(db).toEqual(["instagram", "facebook", "x", "threads", "tiktok"]);
+  });
+});

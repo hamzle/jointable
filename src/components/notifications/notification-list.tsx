@@ -77,6 +77,7 @@ function NotificationItem({ item, now, onError }: { item: NotificationView; now:
           n: v.n,
           venue: v.venue ?? t("somePlace"),
           place: v.place ?? t("somePlace"),
+          platform: v.platform,
         });
 
   const created = new Date(item.createdAt);

@@ -5,7 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
 import type { TrustAccount } from "@/lib/trust/status";
 
-const rpc = vi.hoisted(() => ({ upsertSocialLink: vi.fn(), removeSocialLink: vi.fn() }));
+const rpc = vi.hoisted(() => ({
+  upsertSocialLink: vi.fn(),
+  removeSocialLink: vi.fn(),
+  requestSocialVerification: vi.fn(),
+  submitSocialVerification: vi.fn(),
+}));
 vi.mock("@/lib/rpc/user", () => rpc);
 vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
 const refresh = vi.hoisted(() => vi.fn());
@@ -13,15 +18,18 @@ vi.mock("@/lib/i18n/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { SocialAccounts } from "@/components/trust/social-accounts";
+import { ToastProvider } from "@/components/ui/toast";
 
-const VERIFIED: TrustAccount = { platform: "instagram", handle: "anna.kr", verified: true };
-const UNVERIFIED: TrustAccount = { platform: "tiktok", handle: "anna", verified: false };
+const VERIFIED: TrustAccount = { platform: "instagram", handle: "anna.kr", verified: true, manual: { kind: "none" } };
+const UNVERIFIED: TrustAccount = { platform: "tiktok", handle: "anna", verified: false, manual: { kind: "none" } };
 
 function renderAccounts(accounts: TrustAccount[]) {
   return render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
       <OnlineStatusProvider>
-        <SocialAccounts accounts={accounts} />
+        <ToastProvider>
+          <SocialAccounts accounts={accounts} />
+        </ToastProvider>
       </OnlineStatusProvider>
     </NextIntlClientProvider>,
   );
@@ -36,6 +44,8 @@ async function click(element: Element) {
 beforeEach(() => {
   rpc.upsertSocialLink.mockReset();
   rpc.removeSocialLink.mockReset();
+  rpc.requestSocialVerification.mockReset();
+  rpc.submitSocialVerification.mockReset();
   refresh.mockReset();
 });
 afterEach(cleanup);
@@ -116,6 +126,63 @@ describe("SocialAccounts", () => {
     expect(screen.getByRole("dialog").textContent).toContain("It won't be shown at any table anymore.");
     await click(screen.getByRole("button", { name: "Keep it" }));
     expect(rpc.removeSocialLink).not.toHaveBeenCalled();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+});
+
+// JT-502(D-12): 코드 발급 → 소개란에 적기 → 확인 요청. 운영자 확인 전에는 "확인 중"
+describe("SocialAccounts manual verification", () => {
+  const REQUEST = "00000000-0000-4000-a000-0000000000c1";
+  const issued = { requestId: REQUEST, code: "JT-7KQ2MX", expiresAt: "2026-12-29T00:00:00Z", submitted: false };
+
+  it("gets a code, shows the steps and sends the request", async () => {
+    rpc.requestSocialVerification.mockResolvedValue({ ok: true, data: { ...issued, created: true } });
+    rpc.submitSocialVerification.mockResolvedValue({ ok: true, data: {} });
+    renderAccounts([UNVERIFIED]);
+    await click(screen.getByRole("button", { name: "Verify your TikTok account" }));
+    expect(rpc.requestSocialVerification).toHaveBeenCalledWith({}, { p_platform: "tiktok" });
+    const dialog = screen.getByRole("dialog", { name: "Verify your TikTok account" });
+    expect(screen.getByTestId("verify-code").textContent).toBe("JT-7KQ2MX");
+    expect(dialog.textContent).toContain("Add this code to your TikTok bio for @anna.");
+    expect(dialog.textContent).toContain("This code works until");
+    await click(screen.getByRole("button", { name: "I've added the code" }));
+    expect(rpc.submitSocialVerification).toHaveBeenCalledWith({}, { p_request_id: REQUEST });
+    expect(refresh).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it("reopens a code it already has without asking the server", async () => {
+    renderAccounts([{ ...UNVERIFIED, manual: { kind: "open", ...issued } }]);
+    await click(screen.getByRole("button", { name: "Verify your TikTok account" }));
+    expect(rpc.requestSocialVerification).not.toHaveBeenCalled();
+    expect(screen.getByTestId("verify-code").textContent).toBe("JT-7KQ2MX");
+  });
+
+  it("shows Checking and the code without a send button while the team checks", async () => {
+    renderAccounts([{ ...UNVERIFIED, manual: { kind: "open", ...issued, submitted: true } }]);
+    expect(screen.getByTestId("verify-checking").textContent).toBe("Checking");
+    await click(screen.getByRole("button", { name: "See your TikTok code" }));
+    expect(screen.getByRole("dialog").textContent).toContain("We're checking @anna.");
+    expect(screen.queryByRole("button", { name: "I've added the code" })).toBeNull();
+  });
+
+  it("explains a declined check and lets the person try again", () => {
+    renderAccounts([{ ...UNVERIFIED, manual: { kind: "rejected", reason: "private_account" } }]);
+    expect(screen.getByTestId("verify-rejected").textContent).toBe("We couldn't verify this account: the account is private. You can try again.");
+    expect(screen.getByRole("button", { name: "Verify your TikTok account" })).toBeTruthy();
+  });
+
+  it("has no Verify button for apps without a public profile or for verified accounts", () => {
+    renderAccounts([VERIFIED, { platform: "line", handle: "anna_line", verified: false, manual: { kind: "unavailable" } }]);
+    expect(screen.getByTestId("verify-unavailable-line").textContent).toBe("LINE accounts can't be verified here yet.");
+    expect(screen.queryByRole("button", { name: /^Verify your/ })).toBeNull();
+  });
+
+  it("shows a server error next to the button", async () => {
+    rpc.requestSocialVerification.mockResolvedValue({ ok: false, kind: "business", code: "ALREADY_VERIFIED", details: {} });
+    renderAccounts([UNVERIFIED]);
+    await click(screen.getByRole("button", { name: "Verify your TikTok account" }));
+    expect(screen.getByRole("alert").textContent).toBe("This account is already verified.");
     expect(screen.queryByRole("dialog")).toBeNull();
   });
 });

@@ -36,18 +36,17 @@
 | M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장만 03 수령 대기 |
 | M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
 | M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
-| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처(JT-502~504 Blocked) |
+| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, OAuth·본인 인증(JT-503·504)은 Blocked |
 | M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 완료(`m4-meet`, 혜택 사용 처리 JT-407 포함) |
 | M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트. 운영자 화면 처리는 JT-805 `admin-venue-requests`) |
-| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). 운영자 역할·가드(JT-801)·신고 큐(JT-802)·사용자 정지(JT-803)·모임 강제 취소(JT-804)·제휴 장소·혜택·QR 관리(JT-807)·숙소 등록·로비 QR(JT-809)·장소 요청 처리(JT-805) 완료. **운영자 화면 JT-806·808**, 9.4 체크리스트 남음 |
+| M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). 운영자 역할·가드(JT-801)·신고 큐(JT-802)·사용자 정지(JT-803)·모임 강제 취소(JT-804)·제휴 장소·혜택·QR 관리(JT-807)·숙소 등록·로비 QR(JT-809)·장소 요청 처리(JT-805)·SNS 수동 인증 큐(JT-806) 완료. **운영자 화면 JT-808**, 9.4 체크리스트 남음 |
 
 **남은 작업 (2026-12-26):** Ready 항목 없음. 나머지는 13절 결정을 기다린다. 파일럿 체크리스트 점검 결과는 `docs/10-pilot-readiness.md`.
 
 | 결정 | 풀리는 항목 |
 |---|---|
 | D-7 도보 시간 산출 방식 | JT-808 |
-| D-12 수동 인증 요청 저장 방식 | JT-502, JT-806(JT-801 완료) |
 | D-6 SNS OAuth 지원 플랫폼 | JT-503 |
 | D-5 본인 인증 사업자 | JT-504 |
 | `03-permissions.md` 수령(I-1) | JT-007 확장 |
@@ -421,10 +420,12 @@
 - **결정** Verify 버튼은 인증 흐름(JT-502~504)이 생길 때 붙이고, 이 항목에서는 상태만 표시한다.
 
 ### JT-502 SNS 수동 인증 요청
-- **상태** Blocked(D-12 수동 인증 요청 저장 방식) · **선행** JT-501 · **참조** docx 7-1, 04 S6
-- **범위** "Verify" → 앱이 안내 코드를 발급 → 사용자가 소개란에 잠시 기재 후 캡처 제출 → 운영자 큐(JT-806). 요청을 저장할 테이블·RPC가 현재 스키마에 없다(7절 I-6).
-- **인수 조건 (설계 확정 후 보강)**
-  - Given 요청 제출, When 운영자가 승인하면, Then 서버가 `mark_social_verified(..., 'verified_manual')`을 호출하고 화면이 "Verified"가 된다.
+- **상태** Done · **선행** JT-501 · **참조** docx 7-1, 04 S6, 02 2.15
+- **범위** "Verify" → 앱이 안내 코드를 발급 → 사용자가 소개란에 잠시 기재 → 확인 요청 → 운영자 큐(JT-806).
+- **결정(D-12, 사용자 확인)** 제출물은 코드뿐이고 운영자가 공개 프로필에서 직접 확인한다(캡처·파일 저장 없음). 코드는 7일 유효, 처리 목표는 확인 요청 후 24시간, 결과는 인앱 + 이메일(거절은 사유 코드). JT-806과 함께 구현.
+- **인수 조건**
+  - Given 요청 제출, When 운영자가 승인하면, Then 연결이 `verified_manual`이 되고 화면이 "Verified"와 호스트 자격 문구를 보인다.
+- **결과** 마이그레이션 `20261229000000_social_verification.sql`: 표 `social_verification_requests`(본인 SELECT만), `request_social_verification`·`submit_social_verification`(02 2.15), `upsert_social_link`가 계정 ID 변경 시 열린 요청을 취소, 새 알림 `social_verification_approved`·`_rejected`(이메일 포함). 공개 프로필 주소를 만들 수 없는 LINE·KakaoTalk·WeChat은 대상이 아니다(`UNSUPPORTED_PLATFORM`, 화면은 안내). `/me/trust` 계정 행에 Verify·Checking·거절 사유·만료 표시와 코드 시트(`src/components/trust/manual-verify.tsx`). 만료는 시각으로만 판단한다(크론 없음). 테스트: pgTAP `social_verification.test.sql`, Vitest `trust-status`·`social-accounts`·`notifications-view`·`social-url`, E2E `admin-social-verifications.spec.ts`(사용자 요청부터 운영자 승인·거절까지).
 
 ### JT-503 SNS OAuth 인증
 - **상태** Blocked(D-6 지원 플랫폼) · **선행** JT-501 · **참조** docx 7-1
@@ -556,7 +557,8 @@
 - **결과** 마이그레이션 `20261228000000_venue_request_admin.sql`: `resolve_venue_request`·`set_venue_request_contacting`이 DB에서도 활성 운영자를 확인(`NOT_OPERATOR`, G15 해소), 새 `admin_save_curated_venue`(유형은 비제휴 허용 카테고리의 `allowed_venue_types`에서 읽는다, 상시 허용이면 최대 인원 필수, QR 키 없음, 02 3.6). 운영자 메뉴 "Place requests"(`/admin/requests` 보기 7종, `/admin/requests/[id]` 확인 시작·승인·거절·확인된 장소 추가), 운영자 첫 화면 요약(처리할 요청, 12시간 지남, 점포에 알릴 취소). 감사 로그 `venue_request.*`·`venue.create_curated`·`venue.update_curated`(이름·주소·메모 없음). 테스트: pgTAP `venue_request_admin.test.sql`(시드 고정 장소 외에는 자체 데이터), `v2_2.test.sql`은 운영자 행을 넣어 호출하도록 고침, Vitest `admin-venue-requests.test.ts`, E2E `admin-venue-requests.spec.ts`(대기열 강조·순서, 확인 시작, 장소 추가 후 승인, 거절, 점포 통지 목록, axe). M6 시나리오의 서버 스크립트 승인도 운영자 행을 넣고 호출한다.
 
 ### JT-806 SNS 수동 인증 큐
-- **상태** Blocked(D-12) · **선행** JT-801, JT-502
+- **상태** Done · **선행** JT-801, JT-502 · **참조** 02 3.16, 09 14절
+- **결과** `admin_resolve_social_verification`(service role, 활성 운영자 재확인, 승인 시 `verified_manual`, 거절 시 사유 4종). 운영자 메뉴 "Social checks"(`/admin/verifications` 보기 4종, `/admin/verifications/[id]` 공개 프로필 열기·승인(확인 칸 필수)·거절), 운영자 첫 화면 요약(확인할 요청, 24시간 지남). 감사 로그 `social_verification.approve`·`.reject`(계정 ID·코드 없음). 테스트: pgTAP `social_verification.test.sql`, Vitest `admin-social-verifications.test.ts`, E2E `admin-social-verifications.spec.ts`(대기열 강조·순서, 승인 후 호스트 자격, 거절 사유와 재요청, 회원 403, axe).
 
 ### JT-807 제휴 매장·혜택·QR 관리
 - **상태** Done · **선행** JT-801, JT-402
@@ -684,7 +686,7 @@
 | D-9 | 시작 후 나가기 허용 여부(G8), 교체로 늦은 취소 회피(G7), 호스트 불참 시 `host_code` 슬롯 처리(G12), 체크인한 게스트만 남았을 때 호스트 이탈(G21, JT-902에서 발견) | 정책 결정. 구현된 동작은 01 7절 그대로(JT-210, JT-405, JT-902) | 01 7절 |
 | D-10 | **결정됨(JT-604)** 리뷰 RPC와 매너 점수 반영 규칙(G4). 패널티·가감 수치(G11)는 예시값으로 운영에서 확정 | JT-604 | 01 7절 |
 | D-11 | 법무 확인: 주류 혜택 표현, 호스트 역할, 개인정보 제3자 제공 문구 | 파일럿 | CLAUDE.md 14 |
-| D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) | JT-502, JT-806 | 14절 I-6 |
+| D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) — **결정: 코드만 제출, 운영자가 공개 프로필에서 확인(캡처 없음), 코드 7일, 처리 목표 24시간, 결과 인앱 + 이메일(JT-502·806, 09 14절)** | JT-502, JT-806 | 14절 I-6 |
 | D-13 | 장소 요청 운영 절차(담당, 점포 연락 채널, 처리 목표 시간) — **결정: 활성 운영자 누구나, 점포 확인은 앱 밖 전화(결과만 기록), 접수 후 12시간, 운영자 알림 없이 대기열(JT-805, 09 13절)** | JT-805 | CLAUDE.md 14 |
 | D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) — **결정: 참가자 화면에 직원이 PIN 입력(JT-407)** | JT-407 | 14절 I-8 |
 | D-15 | 오류 모니터링 도구 — **결정: 외부 도구 없이 구조화 로그(Vercel 로그), 서버만 수집(JT-906)** | JT-906 | docx 2.1 |
@@ -705,7 +707,7 @@
 | I-3 | 그룹 탭 노출: docx는 "enabled인 그룹만", 04는 "enabled 그룹이 2개 이상일 때만" | 04를 따름(Phase 1에서 탭 숨김) |
 | I-4 | CLAUDE.md 8절은 `host_code`를 "투어·공연"으로 적었지만, 01 BR-21은 비제휴 다이닝도 `host_code` | 01을 따름. CLAUDE.md 문구 수정 권장 |
 | I-5 | docx는 자동 취소를 "시작 1시간 전"으로만 설명, 01은 비제휴 3시간 전 | 01을 따름 |
-| I-6 | 04 S6의 "운영자 수동 확인 요청"을 저장할 테이블·RPC가 01·02에 없다 | JT-502를 Blocked(D-12)로 둠 |
+| I-6 | 04 S6의 "운영자 수동 확인 요청"을 저장할 테이블·RPC가 01·02에 없다 | 해소: D-12 결정, `social_verification_requests`와 02 2.15·3.16(JT-502·806) |
 | I-7 | 04 S7과 docx의 `reminder`(시작 2시간 전), "체크인 오픈" 알림을 만드는 서버 경로가 01·02에 없다(`slot_maintenance`에 없음) | JT-601은 표시만 맡음. 생성 경로를 정해야 함 |
 | I-8 | 혜택 직원 확인 흐름이 04("Show to staff" 전체 화면)와 02(앱 서버가 PIN 검증)에서 어디서 PIN을 넣는지 정해지지 않았다 | 해소: D-14 결정(참가자 화면에 직원이 PIN 입력), JT-407 Done |
 | I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체해 구현(`lib/social/url.ts`). 공개 링크 방식이 정해지면 그 파일만 바꾼다. 확인 필요 |

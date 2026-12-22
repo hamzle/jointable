@@ -91,7 +91,7 @@ stateDiagram-v2
 stateDiagram-v2
   [*] --> unverified: upsert_social_link (동의 필수)
   unverified --> verified_oauth: mark_social_verified (OAuth 콜백, 서버)
-  unverified --> verified_manual: mark_social_verified (운영자 확인, 서버)
+  unverified --> verified_manual: admin_resolve_social_verification (운영자 확인, 서버)
   verified_oauth --> unverified: 계정 ID 변경
   verified_manual --> unverified: 계정 ID 변경
   unverified --> [*]: remove_social_link
@@ -101,6 +101,7 @@ stateDiagram-v2
 
 - `unverified` 계정은 **호스트 자격으로 인정되지 않는다**(`is_trust_verified`).
 - 연결을 모두 삭제하면 사용자의 모든 참가 행에서 `share_social`이 `false`가 된다.
+- **수동 인증 요청(`social_verification_requests`, JT-502·806, D-12):** `issued`(코드 발급) → `pending`(사용자가 "코드를 적었어요") → `approved`(연결이 `verified_manual`) / `rejected`(사유) 또는 `cancelled`(계정 ID 변경, 같은 플랫폼 새 요청). 코드는 7일 유효하며 만료는 시각으로만 판단한다(크론 없음). 계정마다 열린 요청은 하나다. 운영자는 공개 프로필 소개란에서 코드를 확인하며 캡처를 받거나 저장하지 않는다. 공개 프로필 주소가 없는 LINE·KakaoTalk·WeChat은 대상이 아니다. 처리 목표는 확인 요청 후 24시간.
 
 ### 2.4 혜택 (`benefit_redemptions`)
 

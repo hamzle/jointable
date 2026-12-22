@@ -179,7 +179,11 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT admin_rotate_hotel_code(gen_random_uuid(), auth.uid())$$, 'admin_rotate_hotel_code(uuid, uuid)'),
   ($$SELECT new_hotel_code()$$, 'new_hotel_code()'),
   ($$SELECT admin_save_curated_venue(auth.uid(), 'x', NULL, 'restaurant', 'hongdae', 'x', 37.5, 126.9, NULL, false, NULL, true)$$,
-     'admin_save_curated_venue(uuid, text, text, text, text, text, double precision, double precision, text, boolean, integer, boolean, uuid)');
+     'admin_save_curated_venue(uuid, text, text, text, text, text, double precision, double precision, text, boolean, integer, boolean, uuid)'),
+  ($$SELECT admin_resolve_social_verification(gen_random_uuid(), auth.uid(), 'approve')$$,
+     'admin_resolve_social_verification(uuid, uuid, text, text)'),
+  ($$SELECT new_verification_code()$$, 'new_verification_code()'),
+  ($$SELECT manual_verification_platforms()$$, 'manual_verification_platforms()');
 
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
 SELECT throws_ok(stmt, '42501', NULL, 'authenticated: ' || split_part(sig, '(', 1) || ' 호출 불가') FROM server_only_calls;

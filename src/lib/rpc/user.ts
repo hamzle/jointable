@@ -4,7 +4,7 @@ import { callRowsRpc, callRpc, type Db, type RpcArgs } from "./call";
 import type { RpcOutcome } from "./result";
 import {
   checkedInOk, createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk, leaveSlotOk,
-  myBlocks, myReviewTargets, requestVenueSlotOk, slotSocialLinks, submitReviewOk,
+  myBlocks, myReviewTargets, requestVenueSlotOk, slotSocialLinks, socialVerificationOk, submitReviewOk,
   type MyBlock, type MyReviewTarget, type SlotSocialLink,
 } from "./schemas";
 
@@ -29,6 +29,14 @@ export const upsertSocialLink = (db: Db, args: RpcArgs<"upsert_social_link">) =>
 
 export const removeSocialLink = (db: Db, args: RpcArgs<"remove_social_link">) =>
   callRpc(db, "remove_social_link", args, emptyOk);
+
+/** request_social_verification(JT-502, D-12): 수동 인증 코드 발급(또는 유효한 코드 다시 받기) */
+export const requestSocialVerification = (db: Db, args: RpcArgs<"request_social_verification">) =>
+  callRpc(db, "request_social_verification", args, socialVerificationOk);
+
+/** submit_social_verification(JT-502): 소개란에 코드를 적었다. 운영자 확인을 기다린다 */
+export const submitSocialVerification = (db: Db, args: RpcArgs<"submit_social_verification">) =>
+  callRpc(db, "submit_social_verification", args, emptyOk);
 
 export const setSocialSharing = (db: Db, args: RpcArgs<"set_social_sharing">) =>
   callRpc(db, "set_social_sharing", args, emptyOk);

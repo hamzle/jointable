@@ -41,6 +41,23 @@ export const hotelSaveOk = z
   .looseObject({ hotel_id: z.guid(), created: z.boolean(), guests: z.number().int().min(0) })
   .transform(({ hotel_id, created, guests }) => ({ hotelId: hotel_id, created, guests }));
 
+// request_social_verification(JT-502): 소개란에 적을 코드. 유효한 요청이 있으면 그것을 돌려준다(created=false)
+export const socialVerificationOk = z
+  .looseObject({
+    request_id: z.guid(),
+    code: z.string().regex(/^JT-[A-Z0-9]{6}$/),
+    status: z.enum(["issued", "pending"]),
+    expires_at: z.string(),
+    created: z.boolean(),
+  })
+  .transform(({ request_id, code, status, expires_at, created }) => ({
+    requestId: request_id,
+    code,
+    submitted: status === "pending",
+    expiresAt: expires_at,
+    created,
+  }));
+
 // admin_save_curated_venue(JT-805): 저장한 비제휴 장소
 export const curatedVenueSaveOk = z
   .looseObject({ venue_id: z.guid(), created: z.boolean() })

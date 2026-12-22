@@ -14,6 +14,8 @@ export const NOTIFICATION_TYPES = [
   "venue_request_approved",
   "venue_request_rejected",
   "venue_request_expired",
+  "social_verification_approved",
+  "social_verification_rejected",
 ] as const;
 export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
 
@@ -34,13 +36,21 @@ export type NotificationContext = {
   requests: ReadonlyMap<string, string>;
 };
 
-export type NotificationHref = "/" | "/my" | "/slots/new" | `/slots/${string}`;
+export type NotificationHref = "/" | "/my" | "/me/trust" | "/slots/new" | `/slots/${string}`;
 
 export type NotificationView = {
   id: string;
   type: NotificationType | "unknown";
   /** 문구 값. title이 null이면 화면이 "your table/group"으로 대신한다(모임을 읽을 수 없을 때) */
-  values: { title: string | null; group: string; n: number; venue: string | null; place: string | null };
+  values: {
+    title: string | null;
+    group: string;
+    n: number;
+    venue: string | null;
+    place: string | null;
+    /** SNS 플랫폼 코드(JT-502). 문구가 select로 이름을 고른다. 모르면 "other" */
+    platform: string;
+  };
   href: NotificationHref | null;
   unread: boolean;
   createdAt: string;
@@ -50,6 +60,7 @@ const DEFAULT_GROUP = "dining";
 const slotPayload = z.object({ slot_id: z.guid() });
 const requestPayload = z.object({ request_id: z.guid() });
 const approvedPayload = z.object({ request_id: z.guid(), venue_id: z.guid() });
+const verificationPayload = z.object({ request_id: z.guid(), platform: z.string() });
 
 function isKnown(type: string): type is NotificationType {
   return (NOTIFICATION_TYPES as readonly string[]).includes(type);
@@ -63,8 +74,9 @@ export function referencedIds(rows: readonly Pick<NotificationRow, "payload">[])
   for (const row of rows) {
     const slot = slotPayload.safeParse(row.payload);
     if (slot.success) slots.add(slot.data.slot_id);
-    const request = requestPayload.safeParse(row.payload);
-    if (request.success) requests.add(request.data.request_id);
+    // SNS 인증 알림의 request_id는 장소 요청이 아니다
+    const request = verificationPayload.safeParse(row.payload).success ? null : requestPayload.safeParse(row.payload);
+    if (request?.success) requests.add(request.data.request_id);
     const approved = approvedPayload.safeParse(row.payload);
     if (approved.success) venues.add(approved.data.venue_id);
   }
@@ -77,7 +89,7 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
     unread: row.read_at === null,
     createdAt: row.created_at,
   };
-  const empty = { title: null, group: DEFAULT_GROUP, n: 0, venue: null, place: null };
+  const empty = { title: null, group: DEFAULT_GROUP, n: 0, venue: null, place: null, platform: "other" };
   const unknown: NotificationView = { ...base, type: "unknown", values: empty, href: null };
   if (!isKnown(row.type)) return unknown;
   const type = row.type;
@@ -115,6 +127,13 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
       const parsed = requestPayload.safeParse(row.payload);
       if (!parsed.success) return unknown;
       return { ...base, type, values: { ...empty, place: ctx.requests.get(parsed.data.request_id) ?? null }, href: "/my" };
+    }
+    case "social_verification_approved":
+    case "social_verification_rejected": {
+      // 결과와 다음 할 일(거절 사유, 다시 요청)은 신뢰 인증 화면이 보여 준다
+      const parsed = verificationPayload.safeParse(row.payload);
+      if (!parsed.success) return unknown;
+      return { ...base, type, values: { ...empty, platform: parsed.data.platform }, href: "/me/trust" };
     }
   }
 }

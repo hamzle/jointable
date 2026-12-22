@@ -20,7 +20,7 @@ const CONFIG = { resendApiKey: "re_test", from: "JoinTable <alerts@jointable.tes
 const view = (over: Partial<NotificationView> = {}): NotificationView => ({
   id: "n1",
   type: "slot_confirmed",
-  values: { title: "Samgyeopsal night", group: "dining", n: 1, venue: null, place: null },
+  values: { title: "Samgyeopsal night", group: "dining", n: 1, venue: null, place: null, platform: "other" },
   href: `/slots/${SLOT}`,
   unread: true,
   createdAt: "2026-12-19T09:00:00Z",
@@ -46,7 +46,7 @@ describe("emailContent", () => {
 
   it("escapes user text in HTML and falls back when the table can't be read", () => {
     const mail = emailContent({
-      view: view({ values: { title: '<b>"Hi"</b>', group: "dining", n: 1, venue: null, place: null } }),
+      view: view({ values: { title: '<b>"Hi"</b>', group: "dining", n: 1, venue: null, place: null, platform: "other" } }),
       locale: "en",
       messages: en,
       appUrl: APP,
@@ -57,7 +57,7 @@ describe("emailContent", () => {
     const unknown = emailContent({ view: view({ type: "unknown", href: null }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
     expect(unknown.subject).toBe("You have an update.");
     expect(unknown.text).toContain(`${APP}/notifications`);
-    const untitled = emailContent({ view: view({ values: { title: null, group: "tour", n: 1, venue: null, place: null } }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
+    const untitled = emailContent({ view: view({ values: { title: null, group: "tour", n: 1, venue: null, place: null, platform: "other" } }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
     expect(untitled.subject).toBe("Your group is confirmed: your group");
   });
 });

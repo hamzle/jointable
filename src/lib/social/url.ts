@@ -27,3 +27,11 @@ export function socialLinkTarget(platform: string, handle: string): SocialLinkTa
   const build = PROFILE_URL[platform];
   return build ? { kind: "url", url: build(encodeURIComponent(handle)) } : { kind: "copy", handle };
 }
+
+/**
+ * 운영자가 소개란을 열어 볼 수 있는(공개 프로필 주소가 있는) 플랫폼만 수동 인증할 수 있다(D-12, JT-502).
+ * DB의 manual_verification_platforms()와 같은 목록이다(tests/social-url.test.ts가 마이그레이션과 대조한다).
+ */
+export function canVerifyManually(platform: SocialPlatform): boolean {
+  return PROFILE_URL[platform] !== null;
+}

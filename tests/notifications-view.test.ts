@@ -29,11 +29,20 @@ describe("notificationView (04 S7 table)", () => {
     ["venue_request_approved", { request_id: REQUEST, venue_id: VENUE }, "/slots/new"],
     ["venue_request_rejected", { request_id: REQUEST, reason: "fully_booked" }, "/my"],
     ["venue_request_expired", { request_id: REQUEST }, "/my"],
+    ["social_verification_approved", { request_id: REQUEST, platform: "instagram" }, "/me/trust"],
+    ["social_verification_rejected", { request_id: REQUEST, platform: "tiktok", reason: "private_account" }, "/me/trust"],
   ])("%s links to %s", (type, payload, href) => {
     const view = notificationView(row(type, payload), ctx);
     expect(view.type).toBe(type);
     expect(view.href).toBe(href);
     expect(view.unread).toBe(true);
+  });
+
+  it("passes the platform for social account results and doesn't treat them as place requests (JT-502)", () => {
+    const view = notificationView(row("social_verification_approved", { request_id: REQUEST, platform: "instagram" }), ctx);
+    expect(view.values.platform).toBe("instagram");
+    expect(referencedIds([row("social_verification_rejected", { request_id: REQUEST, platform: "x", reason: "other" })]).requests).toEqual([]);
+    expect(notificationView(row("social_verification_approved", { request_id: REQUEST }), ctx).type).toBe("unknown");
   });
 
   it("fills the values each message needs", () => {

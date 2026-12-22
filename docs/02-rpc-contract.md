@@ -194,7 +194,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_consent` | boolean | ✓ | 수집·공개 범위 동의 |
 
 **검사 순서:** `AUTH_REQUIRED` → `CONSENT_REQUIRED` → `UNSUPPORTED_PLATFORM` → `INVALID_HANDLE`.
-**성공:** `{ ok: true }`. 같은 플랫폼이 이미 있으면 갱신하며, **계정 ID가 바뀌면 인증이 `unverified`로 초기화**된다. URL은 저장하지 않으며 앱이 플랫폼별로 만든다.
+**성공:** `{ ok: true }`. 같은 플랫폼이 이미 있으면 갱신하며, **계정 ID가 바뀌면 인증이 `unverified`로 초기화**되고 그 계정의 열린 수동 인증 요청(2.15)은 `cancelled`가 된다(JT-502). URL은 저장하지 않으며 앱이 플랫폼별로 만든다.
 
 ### 2.6 `remove_social_link`
 
@@ -313,6 +313,30 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 **반환 행:** `out_slot_id`, `out_user_id`, `out_first_name`(성 비노출, 없으면 `null`), `out_role`(`host`/`guest`). 최근 끝난 모임 순, 모임 안에서는 호스트 먼저.
 **대상:** 내가 체크인한, 취소되지 않은 모임 중 종료 후 7일 안인 것에서 체크인한 다른 참가자 가운데 아직 평가하지 않은 사람.
 
+### 2.15 `request_social_verification` / `submit_social_verification` (JT-502, D-12)
+
+SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의 소개란(bio)에 코드를 적은 뒤 확인을 요청한다. 운영자가 공개 프로필에서 코드를 직접 확인한다(3.16). **제출물은 코드뿐이며 캡처나 파일을 받지 않는다.** 마이그레이션 `20261229000000_social_verification.sql`.
+
+- **대상 플랫폼:** 공개 프로필 주소를 만들 수 있는 `instagram` `facebook` `x` `threads` `tiktok`(`manual_verification_platforms()`, 앱 `canVerifyManually`와 같은 목록, `tests/social-url.test.ts`가 비교). `line` `kakaotalk` `wechat`은 운영자가 열어 볼 프로필이 없어 `UNSUPPORTED_PLATFORM`(화면은 안내만).
+- **코드:** `JT-` + 6자(`ABCDEFGHJKMNPQRSTUVWXYZ23456789`, 헷갈리는 글자 제외. 내부 함수 `new_verification_code()`). 공개 소개란에 적는 값이라 비밀이 아니다. 유효 기간 7일(D-12).
+- **만료:** 저장된 상태를 바꾸는 크론은 없다. `issued`·`pending`인데 `expires_at`이 지나면 화면·RPC 모두 만료로 본다.
+
+`request_social_verification(p_platform)`
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_platform` | text | ✓ | 위 5개 중 하나 |
+
+**검사 순서:** `AUTH_REQUIRED` → `UNSUPPORTED_PLATFORM` → `LINK_NOT_FOUND`(그 플랫폼을 연결하지 않음) → `ALREADY_VERIFIED`.
+**성공:** `{ ok: true, request_id, code, status, expires_at, created }`. 같은 계정 ID로 만료 전인 열린 요청(`issued`/`pending`)이 있으면 그 요청을 그대로 돌려준다(`created: false`, 멱등). 없으면 그 플랫폼의 다른 열린 요청을 `cancelled`로 닫고 새로 만든다(`issued`).
+
+`submit_social_verification(p_request_id)`
+
+**검사 순서:** `AUTH_REQUIRED` → `REQUEST_NOT_FOUND`(본인 요청만) → `REQUEST_NOT_OPEN`(승인·거절·취소됨) → `CODE_EXPIRED` → `LINK_CHANGED`(그사이 계정 ID가 바뀜).
+**성공:** `{ ok: true, request_id, code, status: 'pending', expires_at }`. `issued` → `pending`, `submitted_at` 기록. 이미 `pending`이면 그대로 성공(멱등).
+
+**표:** `social_verification_requests`(id, user_id, social_link_id → `social_links` ON DELETE CASCADE, platform, handle(요청 당시 계정 ID), code, status `issued`/`pending`/`approved`/`rejected`/`cancelled`, expires_at, submitted_at, handled_by, resolved_at, reject_reason, created_at, updated_at). RLS 기본 거부 + 본인 행 SELECT만. 쓰기는 RPC만. 계정을 지우면 요청도 지워진다.
+
 ## 3. 서버 전용 RPC (service role)
 
 클라이언트에서 호출하면 권한 오류(시스템 오류)가 난다. Route Handler/Server Action에서 `lib/supabase/admin.ts`로만 호출한다.
@@ -367,6 +391,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 
 OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 **성공:** `{ ok: true }`. **실패:** `INVALID_METHOD`, `LINK_NOT_FOUND`.
+수동 확인은 요청 단위로 처리하는 `admin_resolve_social_verification`(3.16)을 쓴다. 이 함수는 OAuth 콜백(JT-503)용으로 남긴다.
 
 ### 3.4 `resolve_venue_request`
 
@@ -421,7 +446,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 ### 3.8 이메일 알림 발송 (JT-605, D-4)
 
-이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `slot_cancelled`(JT-804) `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired`(`email_notification_types()`). 리마인더와 확정 해제는 인앱만.
+이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `slot_cancelled`(JT-804) `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired` `social_verification_approved` `social_verification_rejected`(JT-502, `email_notification_types()`). 리마인더와 확정 해제는 인앱만.
 
 - **상태:** `notifications.email_state` = `none`(대상 아님) → `pending` → `sending` → `sent` / `skipped`(수신 끔, 주소 없음, 하루 지난 알림) / `failed`(3회 실패). 넣을 때 트리거가 정하고 클라이언트는 바꿀 수 없다. 배포 전에 있던 알림은 `none`이라 보내지 않는다.
 - `claim_email_notifications(p_limit)` (service role만): 받을 수 없는 행을 `skipped`로 닫고, `pending`(또는 10분 넘게 멈춘 `sending`) 행을 최대 100개 `sending`으로 바꿔 돌려준다(`out_id` `out_user_id` `out_type` `out_payload` `out_email` `out_locale` `out_created_at`). 주소는 `auth.users.email`을 우선한다. 언어는 `users.locale`, 없으면 `en`.
@@ -571,6 +596,15 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **앱 계층:** `/admin/hotels`(숙소 목록: 이름, 지역, 도보 시간이 있는 장소 수, 표시 상태. 최대 200곳) → `/admin/hotels/new` → `/admin/hotels/[id]`(정보 수정, 현재 숙소로 둔 사용자 수, 도보 시간 수, 로비 QR 미리 보기·링크·내려받기·인쇄·재발급(확인 칸 필수)). Server Action `saveHotelAction` `rotateHotelCodeAction` → `runOperatorAction`. 감사: `hotel.create`·`hotel.update`(대상 `hotel`, detail `{ active }`), `hotel.rotate_code`. 이름·주소는 감사 로그에 넣지 않는다. `src/lib/admin/hotels.ts`, 입력 규칙은 `src/lib/admin/hotel-fields.ts`. 도보 시간 입력은 JT-808(D-7)이다.
 
+### 3.16 SNS 수동 인증 처리 (JT-806, D-12)
+
+`admin_resolve_social_verification(p_request_id, p_operator, p_decision, p_reject_reason?)` (service role만). 활성 운영자 누구나 처리한다. 처리 목표는 **확인 요청(`submitted_at`) 후 24시간**이다(앱 `VERIFICATION_TARGET_HOURS`, 운영자 알림은 없고 대기열·첫 화면 요약에서 강조).
+
+**검사 순서:** `NOT_OPERATOR` → `INVALID_DECISION`(`approve`/`reject`) → `REQUEST_NOT_FOUND` → `REQUEST_NOT_OPEN`(`pending`이 아님: 코드만 받은 요청, 다른 운영자가 먼저 처리, 사용자가 다시 요청해 취소됨) → `CODE_EXPIRED` → 승인: `LINK_CHANGED`(계정 ID가 바뀜) / 거절: `INVALID_REASON`(`code_not_found` `account_not_found` `private_account` `other`).
+**성공:** `{ ok: true }`. 승인하면 `social_links.verification = 'verified_manual'`, `verified_at`을 기록해 호스트 자격(`is_trust_verified`)이 바로 생기고 알림 `social_verification_approved` `{ request_id, platform }`. 거절하면 알림 `social_verification_rejected` `{ request_id, platform, reason }`. 두 알림 모두 이메일로도 간다(3.8). 거절 후 사용자는 새 코드로 다시 요청할 수 있다.
+
+**앱 계층:** `/admin/verifications`(보기 `pending`(기본, 만료 전, 먼저 요청한 순) `approved` `rejected` `all`(코드만 받은 요청 제외), 최대 100건, 24시간 초과 강조) → `/admin/verifications/[id]`(계정, 찾을 코드, 요청자, 요청·답할 시한·코드 유효 기한, 공개 프로필 열기(새 탭, referrer 없음), 승인(“소개란에서 코드를 찾았어요” 확인 칸 필수)·거절(사유)). 첫 화면(`/admin`)에 확인할 건수와 24시간 초과 건수. Server Action `resolveVerificationAction` → `runOperatorAction`. 감사: `social_verification.approve`(detail `{}`), `social_verification.reject`(detail `{ reason }`), 대상 `social_verification`. **계정 ID와 코드는 감사 로그에 넣지 않는다.** 운영자는 캡처를 저장하지 않는다(09 14절). `src/lib/admin/social-verifications.ts`.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -602,7 +636,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `SLOT_FULL` | `join_slot` | 정원 마감 | | 다른 모임 안내 |
 | `ALREADY_JOINED` | `join_slot` | 이미 참여 중 | | 상세 새로고침 |
 | `NOT_JOINED` | `leave_slot` `perform_check_in` | 참여 중이 아니거나 체크인 후 취소 시도 | | 상태 새로고침 |
-| `UNSUPPORTED_PLATFORM` | `upsert_social_link` | 미지원 플랫폼 | | 플랫폼 재선택 |
+| `UNSUPPORTED_PLATFORM` | `upsert_social_link` `request_social_verification` | 미지원 플랫폼(수동 인증은 공개 프로필이 없는 플랫폼 포함) | | 플랫폼 재선택 |
 | `INVALID_HANDLE` | `upsert_social_link` | 계정 ID 형식 오류 | | 입력 옆 문구 |
 | `NO_SOCIAL_LINK` | `set_social_sharing` | 연결된 SNS 없음 | | SNS 추가 유도 |
 | `NOT_JOINED_OR_STARTED` | `set_social_sharing` | 참가 중이 아니거나 시작 후 공개 켜기 | | 안내 문구 |
@@ -613,20 +647,23 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `INVALID_CODE` | `check_in_with_code` | 코드 오류·만료 | | 재입력 / 새 코드 요청 |
 | `ALREADY_REDEEMED_OR_INVALID` | `redeem_benefit` | 사용 완료 또는 무효(앱 계층은 내 미사용 발급 행이 없을 때도) | | 안내 문구 |
 | `INVALID_METHOD` | `mark_social_verified` | 잘못된 인증 방식 | | 서버 로그 |
-| `LINK_NOT_FOUND` | `mark_social_verified` | 연결 없음 | | 서버 로그 |
+| `LINK_NOT_FOUND` | `mark_social_verified` `request_social_verification` | 연결 없음 | | 서버 로그 / 계정 추가 안내 |
+| `ALREADY_VERIFIED` | `request_social_verification` | 이미 인증된 계정 | | 오류 문구(새로고침) |
+| `CODE_EXPIRED` | `submit_social_verification` `admin_resolve_social_verification` | 코드 유효 기간(7일) 지남 | | 새 코드 받기 안내 |
+| `LINK_CHANGED` | `submit_social_verification` `admin_resolve_social_verification` | 요청 후 계정 ID가 바뀜 | | 새 ID로 다시 요청 안내 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
 | `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
-| `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` | 요청 없음 | | 목록 새로고침 |
+| `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
-| `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
-| `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
+| `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
+| `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` `admin_resolve_social_verification`(`WINDOW` 제외) | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
 | `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -650,7 +687,8 @@ export type RpcErrorCode =
   | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
   | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED'
-  | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND';
+  | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
+  | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED';
 ```
 
 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
@@ -729,7 +767,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
-| 내 인증 | `social_links`, `identity_verifications` (본인 행) | |
+| 내 인증 | `social_links`, `identity_verifications`, `social_verification_requests` (본인 행) | 수동 인증 요청은 최근 50건(`src/lib/trust/load.ts`). 계정마다 같은 계정 ID로 만든 가장 최근 요청으로 상태(코드 대기, 확인 중, 거절 사유, 만료)를 정한다 |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
 | 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다. 신고자는 본인 신고의 처리 칸(`handled_by` `handled_at` `resolution_note`)을 읽을 수 없다(칸 단위 SELECT, JT-802) |
@@ -741,6 +779,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |
+| SNS 인증 요청 (JT-806) | `social_verification_requests`(코드만 받은 `issued` 제외) + 요청자·처리자 `users.display_name` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.16). 프로필 주소는 앱이 만든다 |
 | 운영 기록 (JT-801) | `admin_audit_log` 최근 50건 + 운영자 `users.display_name` | 운영자 화면(`/admin`)에서만, 가드를 통과한 뒤 service role로 읽는다(`src/lib/admin/audit.ts`). 클라이언트는 읽을 수 없다 |
 | 실시간 | `slots`(좌석 수·상태·체크인 인원 `checked_in_count`), `notifications` 구독 | `participants`는 RLS상 타인 행이 보이지 않으므로 구독하지 않는다 |
 

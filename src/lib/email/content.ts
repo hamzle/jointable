@@ -44,6 +44,7 @@ export function emailContent({
           n: v.n,
           venue: v.venue ?? tn("somePlace"),
           place: v.place ?? tn("somePlace"),
+          platform: v.platform,
         });
   const subject = line.length > SUBJECT_MAX ? `${line.slice(0, SUBJECT_MAX - 1)}…` : line;
   const openUrl = `${appUrl}${view.href ?? "/notifications"}`;

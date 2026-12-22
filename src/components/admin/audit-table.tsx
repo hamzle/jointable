@@ -9,13 +9,14 @@ import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 
 // 행동 코드 → 문구 키(점 대신 밑줄). 새 운영자 행동을 만들면 여기와 messages에 함께 더한다
 /** 감사 대상 종류별 운영자 화면 주소 */
-const TARGET_PATHS: Partial<Record<string, "/admin/reports" | "/admin/users" | "/admin/tables" | "/admin/venues" | "/admin/hotels" | "/admin/requests">> = {
+const TARGET_PATHS: Partial<Record<string, "/admin/reports" | "/admin/users" | "/admin/tables" | "/admin/venues" | "/admin/hotels" | "/admin/requests" | "/admin/verifications">> = {
   report: "/admin/reports",
   user: "/admin/users",
   slot: "/admin/tables",
   venue: "/admin/venues",
   hotel: "/admin/hotels",
   venue_request: "/admin/requests",
+  social_verification: "/admin/verifications",
 };
 
 const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["actions"]>> = {
@@ -38,6 +39,8 @@ const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["acti
   "venue_request.reject": "venue_request_reject",
   "venue.create_curated": "venue_create_curated",
   "venue.update_curated": "venue_update_curated",
+  "social_verification.approve": "social_verification_approve",
+  "social_verification.reject": "social_verification_reject",
 };
 
 /**

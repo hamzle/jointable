@@ -27,7 +27,7 @@ import { NotificationList } from "@/components/notifications/notification-list";
 
 const USER = "00000000-0000-4000-a000-0000000000a1";
 const NOW = "2026-12-19T10:00:00Z";
-const values = { title: "Samgyeopsal night", group: "dining", n: 2, venue: "Yeonnam Hansang", place: "Mangwon Noodle House" };
+const values = { title: "Samgyeopsal night", group: "dining", n: 2, venue: "Yeonnam Hansang", place: "Mangwon Noodle House", platform: "instagram" };
 const item = (over: Partial<NotificationView>): NotificationView => ({
   id: "n1",
   type: "slot_confirmed",

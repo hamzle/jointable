@@ -5,15 +5,17 @@ import { Suspense } from "react";
 import { AuditTable } from "@/components/admin/audit-table";
 import { ForbiddenState } from "@/components/admin/forbidden-state";
 import { RequestSummaryCard } from "@/components/admin/request-summary";
+import { VerificationSummaryCard } from "@/components/admin/verification-summary";
 import { ADMIN_MFA_PATH } from "@/lib/admin/access";
 import { AuditLoadError, loadRecentAudit, type AuditRow } from "@/lib/admin/audit";
 import { operatorSession } from "@/lib/admin/guard";
+import { loadVerificationSummary, VerificationLoadError, type VerificationSummary } from "@/lib/admin/social-verifications";
 import { loadRequestSummary, RequestLoadError, type RequestSummary } from "@/lib/admin/venue-requests";
 import { redirect } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { log } from "@/lib/log";
 
-// 운영자 화면 첫 페이지(JT-801): 장소 요청 요약(JT-805)과 최근 운영 기록(감사 로그).
+// 운영자 화면 첫 페이지(JT-801): 장소 요청(JT-805)·SNS 인증 요청(JT-806) 요약과 최근 운영 기록(감사 로그).
 export default async function AdminHomePage({ params }: PageProps<"/[locale]/admin">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
@@ -38,10 +40,13 @@ async function AdminHomeContent({ locale }: { locale: Locale }) {
   if (session.access === "mfa_required") redirect({ href: ADMIN_MFA_PATH, locale });
   if (session.access !== "ok") return <ForbiddenState />;
 
-  const [rows, summary] = await Promise.all([loadAudit(), loadSummary()]);
+  const [rows, summary, verifications] = await Promise.all([loadAudit(), loadSummary(), loadVerifications()]);
   return (
     <>
-      <RequestSummaryCard summary={summary} />
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-4 md:grid-cols-2">
+        <RequestSummaryCard summary={summary} />
+        <VerificationSummaryCard summary={verifications} />
+      </div>
       <AuditTable rows={rows} locale={locale} />
     </>
   );
@@ -66,6 +71,18 @@ async function loadSummary(): Promise<RequestSummary | null> {
     log.error("admin", "request summary load failed", {
       step: error instanceof RequestLoadError ? error.step : "thrown",
       code: error instanceof RequestLoadError ? error.code : undefined,
+    });
+    return null;
+  }
+}
+
+async function loadVerifications(): Promise<VerificationSummary | null> {
+  try {
+    return await loadVerificationSummary();
+  } catch (error) {
+    log.error("admin", "verification summary load failed", {
+      step: error instanceof VerificationLoadError ? error.step : "thrown",
+      code: error instanceof VerificationLoadError ? error.code : undefined,
     });
     return null;
   }
