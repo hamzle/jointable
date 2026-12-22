@@ -7,6 +7,7 @@ import { Link } from "@/lib/i18n/navigation";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { ReportStatusPill } from "./report-status-pill";
+import { PersonName } from "./person-name";
 
 const ID_PREFIX = 8;
 
@@ -28,7 +29,7 @@ async function PersonCell({ person, view }: { person: PersonRef; view: ReportVie
         className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
         data-testid="report-person"
       >
-        <span>{name}</span>
+        <PersonName person={person} fallback={t("unknownPerson")} />
         <span className="text-caption text-muted-foreground tabular-nums">{person.id.slice(0, ID_PREFIX)}</span>
         <span className="sr-only">{t("personFilterHint")}</span>
       </Link>

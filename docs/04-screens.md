@@ -602,6 +602,7 @@
   - 실패: "We couldn't finish deleting your account. Try again."(다시 눌러도 안전). 정지된 계정: `ACCOUNT_SUSPENDED` 문구 + "Email support"(`SUPPORT_EMAIL`이 있을 때, 제목 "JoinTable account deletion").
   - 다른 사람 화면에서 탈퇴한 사람은 이름 없는 "Traveler"(국적·연령대·성별·배지 없음)로 보이고 리뷰 대상에서 빠진다.
   - 운영자 사용자 상세(S9 `/admin/users/[id]`)는 "Deleted" 상태 알약, "Deleted their account on {date}", 정지 폼 대신 "Account deleted" 안내를 보인다.
+  - 운영자 신고 큐·신고 상세·모임 목록·모임 상세(호스트, 참가자 목록)는 탈퇴한 사람의 이름 옆에 "Deleted" 꼬리표를 붙인다(`PersonName`).
 
 ### S9. 관리자 (`/admin`, 운영자만)
 

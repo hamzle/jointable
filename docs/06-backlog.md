@@ -673,7 +673,7 @@
   - Given 정지된 사용자, When 탈퇴하면, Then `ACCOUNT_SUSPENDED` 문구와 고객지원 링크, 아무것도 바뀌지 않는다.
   - Given 클라이언트(`anon`·`authenticated`), When `delete_account`를 부르면, Then 권한 오류(service role만).
 - **결과** 마이그레이션 `20270102000000_account_deletion.sql`(`users.deleted_at`, `delete_account`, `list_my_review_targets`에서 탈퇴자 제외). pgTAP `account_deletion.test.sql`. 앱 `src/lib/account/`, `src/components/me/delete-account.tsx`. 처리방침 초안의 "Your choices"·"How long we keep it"에 탈퇴를 적었다(법무 검토 전, 버전은 그대로).
-- **후속(운영자 표시)** 운영자 사용자 상세에 "Deleted" 상태·탈퇴일, 정지 폼 대신 안내. 탈퇴한 계정 정지는 DB가 `ACCOUNT_DELETED`로 막는다(마이그레이션 `20270103000000_suspension_deleted_guard.sql`, 02 3.12).
+- **후속(운영자 표시)** 운영자 사용자 상세에 "Deleted" 상태·탈퇴일, 정지 폼 대신 안내. 탈퇴한 계정 정지는 DB가 `ACCOUNT_DELETED`로 막는다(마이그레이션 `20270103000000_suspension_deleted_guard.sql`, 02 3.12). 신고 큐·상세와 모임 목록·상세는 탈퇴한 사람의 이름 옆에 "Deleted" 꼬리표(`src/components/admin/person-name.tsx`). 장소 요청·SNS 인증 큐는 탈퇴 때 요청이 취소·삭제되므로 넣지 않았다.
 
 ### 9.4 파일럿 출시 체크리스트 (M7 완료 조건)
 

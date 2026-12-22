@@ -3,7 +3,15 @@ import { expect, test } from "@playwright/test";
 import { hideDevOverlay, setLocaleCookie, translator } from "./scenarios/support";
 import { expectAccessible } from "./support/a11y";
 import { grantOperator, signInOperatorContext } from "./support/operator";
-import { adminClient, createTestUser, deleteTestUser, markOnboarded, signInContext } from "./support/supabase";
+import {
+  adminClient,
+  createSlotFixture,
+  createTestUser,
+  deleteSlotFixture,
+  deleteTestUser,
+  markOnboarded,
+  signInContext,
+} from "./support/supabase";
 
 // JT-802: 신고 큐. 운영자는 처리할 신고를 보고, 사람별로 거르고, 상태와 메모를 바꾼다. 바꾸면 감사 로그가 남는다.
 test.describe.configure({ mode: "serial" });
@@ -132,4 +140,43 @@ test("closed reports leave the open view and can be reopened (ko)", async ({ pag
   await form.getByRole("button", { name: ko("admin.reports.form.submit") }).click();
   await expect(page.locator("h1 + [data-status]")).toHaveAttribute("data-status", "reviewing");
   await expectAccessible(page, "admin report detail", "ko");
+});
+
+test("people who deleted their account carry a Deleted tag in reports and tables", async ({ page, context, baseURL }) => {
+  const gone = await createTestUser();
+  await markOnboarded(gone.id);
+  let reportId = "";
+  let tableId = "";
+  try {
+    tableId = await createSlotFixture({ hostId: other.id, guestIds: [gone.id], max: 6, title: "Deleted guest table" });
+    const { data } = await adminClient()
+      .from("reports")
+      .insert({ reporter_id: reporter.id, target_user_id: gone.id, reason: "spam" })
+      .select("id")
+      .single()
+      .throwOnError();
+    reportId = data!.id;
+    await adminClient().rpc("delete_account", { p_user: gone.id }).throwOnError();
+
+    await hideDevOverlay(page);
+    await signInOperatorContext(context, baseURL!, operator);
+    await page.goto("/admin/reports");
+    const row = page.locator(`[data-report-id="${reportId}"]`);
+    await expect(row.getByTestId("person-deleted")).toHaveCount(1);
+    await expect(row.getByTestId("person-deleted")).toHaveText(t("admin.people.deleted"));
+    // 신고자는 탈퇴하지 않았다
+    await expect(page.locator(`[data-report-id="${reportA}"]`).getByTestId("person-deleted")).toHaveCount(0);
+
+    await page.goto(`/admin/reports/${reportId}`);
+    await expect(page.getByTestId("person-deleted")).toHaveCount(1);
+    await expectAccessible(page, "admin report with deleted person", "en");
+
+    // 탈퇴로 빠진 참가자도 모임 상세 참가자 목록에서 꼬리표가 붙는다
+    await page.goto(`/admin/tables/${tableId}`);
+    await expect(page.getByTestId("table-roster").getByTestId("person-deleted")).toHaveCount(1);
+  } finally {
+    if (reportId) await adminClient().from("reports").delete().eq("id", reportId);
+    if (tableId) await deleteSlotFixture(tableId);
+    await deleteTestUser(gone.id);
+  }
 });

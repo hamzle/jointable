@@ -10,6 +10,7 @@ import { CancelSlotForm } from "./cancel-slot-form";
 import { reasonLabel } from "./report-queue";
 import { ReportStatusPill } from "./report-status-pill";
 import { TableStatusPill } from "./table-status-pill";
+import { PersonName } from "./person-name";
 
 const isReportStatus = (value: string): value is ReportStatus => (REPORT_STATUSES as readonly string[]).includes(value);
 
@@ -52,7 +53,7 @@ export async function TableDetailView({ table, locale, reportId }: { table: Admi
             <dt className="text-label text-muted-foreground">{t("fields.host")}</dt>
             <dd>
               <Link href={`/admin/users/${table.host.id}`} className={linkClass}>
-                {table.host.name ?? t("unknownPerson")}
+                <PersonName person={table.host} fallback={t("unknownPerson")} />
               </Link>
             </dd>
 
@@ -110,7 +111,7 @@ export async function TableDetailView({ table, locale, reportId }: { table: Admi
                 {table.roster.map((row) => (
                   <li key={row.user.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-4 py-2" data-status={row.status}>
                     <Link href={`/admin/users/${row.user.id}`} className={linkClass}>
-                      {row.user.name ?? t("unknownPerson")}
+                      <PersonName person={row.user} fallback={t("unknownPerson")} />
                     </Link>
                     <span className="text-body-sm text-ink">
                       {row.role === "host" ? t("roster.host") : t("roster.guest")}, {t(`roster.status.${row.status}`)}
