@@ -64,6 +64,7 @@
 
 - 무작위 문자열은 예: `openssl rand -base64 48`. 스테이징과 운영은 서로 다른 값을 쓴다.
 - 이메일 값이 하나라도 비면 메일을 보내지 않는다. `APP_URL`이 없으면 로비 QR을 만들 수 없다.
+- [ ] Resend 요금제의 발송 한도(하루·월)를 확인한다. 확정 모임 참가자는 확정, 리마인더(I-7) 등 모임당 2~3통을 받는다. 보내는 도메인 인증(SPF·DKIM)도 확인한다.
 - [ ] 배포할 커밋의 CI(`.github/workflows/ci.yml`: lint, typecheck, Vitest, build, 번들 검사, pgTAP 시드 있음·없음, 타입 최신 여부)가 통과했는지 GitHub Actions에서 확인한다. E2E는 CI에 없으므로 로컬에서 `pnpm test:e2e`를 한 번 돌린다.
 
 ---
