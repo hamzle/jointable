@@ -1,7 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
 
-import { fakeCamera, venuePayload } from "./support/check-in";
+import { fakeCamera, setStaffPin, venuePayload } from "./support/check-in";
 import { skipIntro, waitForHydration } from "./support/page";
 import {
   adminClient,
@@ -20,6 +20,9 @@ test.describe.configure({ mode: "serial" });
 const VENUE = "00000000-0000-4000-8000-000000000203";
 const BENEFIT = "Free side dish for the table";
 const MIN = 60_000;
+const PIN = "482915";
+const WRONG = "482916";
+let restorePin: (() => Promise<void>) | null = null;
 
 type User = { id: string; email: string; password: string };
 const users: User[] = [];
@@ -54,9 +57,11 @@ test.beforeAll(async () => {
   // 호스트와 게스트 b는 먼저 체크인(2명)
   await checkIn(host!.id);
   await checkIn(b!.id);
+  restorePin = await setStaffPin(VENUE, PIN);
 });
 
 test.afterAll(async () => {
+  await restorePin?.();
   await deleteSlotFixture(slot);
   for (const user of users) await deleteTestUser(user.id);
 });
@@ -99,6 +104,68 @@ test("after scanning, the count updates live and the benefit unlocks", async ({ 
   expect(staffAxe.violations).toEqual([]);
   await staff.getByRole("button", { name: "Close" }).click();
   await expect(staff).toHaveCount(0);
+});
+
+async function redeemedAt(userId: string) {
+  const admin = adminClient();
+  const { data: part } = await admin.from("participants").select("id").eq("slot_id", slot).eq("user_id", userId).single().throwOnError();
+  const { data } = await admin.from("benefit_redemptions").select("redeemed_at").eq("participant_id", part.id).single().throwOnError();
+  return data.redeemed_at;
+}
+
+// JT-407(D-14): 직원이 참가자 화면에서 장소 PIN을 넣어 사용 처리한다
+test("staff confirm with the place PIN; a second open view then says it was used", async ({ context, baseURL }) => {
+  await signInContext(context, baseURL!, me);
+  const [first, second] = [await context.newPage(), await context.newPage()];
+  for (const page of [first, second]) {
+    await skipIntro(page);
+    await page.goto(`/slots/${slot}/check-in`);
+    await waitForHydration(page);
+    await page.getByRole("main").getByRole("button", { name: "Show to staff" }).click();
+  }
+
+  const staff = first.getByRole("dialog", { name: "Show this screen to the staff" });
+  const pin = staff.getByLabel(/Staff PIN/);
+  await expect(pin).toHaveAttribute("type", "password");
+  await pin.fill(WRONG);
+  await staff.getByRole("button", { name: "Confirm" }).click();
+  await expect(staff.getByRole("alert")).toHaveText("That PIN isn't right. Staff can try again.");
+  expect(await redeemedAt(me.id)).toBeNull();
+  expect((await new AxeBuilder({ page: first }).analyze()).violations).toEqual([]);
+
+  await pin.fill(PIN);
+  await staff.getByRole("button", { name: "Confirm" }).click();
+  await expect(staff.getByTestId("staff-confirmed")).toHaveText("Confirmed. This benefit is now used.");
+  expect(await redeemedAt(me.id)).not.toBeNull();
+  await staff.getByRole("button", { name: "Done" }).click();
+  await expect(first.getByRole("main").getByTestId("benefit-card")).toHaveAttribute("data-state", "used");
+
+  // 다른 탭에 열려 있던 같은 혜택을 다시 확인하면 이미 사용됨
+  const again = second.getByRole("dialog", { name: "Show this screen to the staff" });
+  await again.getByLabel(/Staff PIN/).fill(PIN);
+  await again.getByRole("button", { name: "Confirm" }).click();
+  await expect(again.getByRole("alert")).toHaveText("This benefit was already used or isn't valid.");
+});
+
+test("wrong PINs in a row lock the staff check for a while", async ({ page, context, baseURL }) => {
+  const guest = users[3]!;
+  await signInContext(context, baseURL!, guest);
+  await page.goto(`/slots/${slot}/check-in`);
+  await waitForHydration(page);
+  await page.getByRole("main").getByRole("button", { name: "Show to staff" }).click();
+  const staff = page.getByRole("dialog", { name: "Show this screen to the staff" });
+  const pin = staff.getByLabel(/Staff PIN/);
+  for (let i = 0; i < 5; i++) {
+    await pin.fill(`10000${i}`);
+    await staff.getByRole("button", { name: "Confirm" }).click();
+    await expect(staff.getByRole("alert")).toHaveText("That PIN isn't right. Staff can try again.");
+    await expect(pin).toHaveValue("");
+  }
+  // 한도를 넘으면 맞는 PIN도 잠시 받지 않는다
+  await pin.fill(PIN);
+  await staff.getByRole("button", { name: "Confirm" }).click();
+  await expect(staff.getByRole("alert")).toHaveText("Too many tries. Wait a few minutes and try again.");
+  expect(await redeemedAt(guest.id)).toBeNull();
 });
 
 test("a used benefit shows when it was used and no Show to staff", async ({ page, context, baseURL }) => {

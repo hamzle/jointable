@@ -653,7 +653,19 @@
       "staffTitle": "직원에게 이 화면을 보여 주세요",
       "clock": "현재 시각 {time}",
       "staffHint": "지금 열어 둔 화면임을 알 수 있도록 시각이 초 단위로 바뀌어요.",
-      "close": "닫기"
+      "close": "닫기",
+      "pinTitle": "직원 확인",
+      "pinLabel": "직원 PIN",
+      "pinHint": "직원분: 매장의 6자리 PIN을 입력하면 혜택이 사용 처리돼요. 손님은 PIN을 몰라도 돼요.",
+      "confirm": "확인",
+      "confirmed": "확인됐어요. 이 혜택은 사용 처리됐어요.",
+      "done": "완료",
+      "errors": {
+        "PIN_FORMAT": "6자리 PIN을 입력하세요.",
+        "WRONG_PIN": "PIN이 맞지 않아요. 직원분이 다시 입력할 수 있어요.",
+        "PIN_NOT_SET": "이 매장은 아직 직원 PIN이 없어 여기서 사용 처리를 할 수 없어요. 직원분이 JoinTable에 문의해 주세요.",
+        "RATE_LIMITED": "시도가 너무 많아요. 몇 분 뒤에 다시 해 주세요."
+      }
     }
   },
   "notifications": {

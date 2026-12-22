@@ -653,7 +653,19 @@
       "staffTitle": "Show this screen to the staff",
       "clock": "Time now {time}",
       "staffHint": "The clock moves every second so staff can tell this screen is live.",
-      "close": "Close"
+      "close": "Close",
+      "pinTitle": "For staff",
+      "pinLabel": "Staff PIN",
+      "pinHint": "Staff: enter this place's 6-digit PIN to mark the benefit as used. Guests don't need to know it.",
+      "confirm": "Confirm",
+      "confirmed": "Confirmed. This benefit is now used.",
+      "done": "Done",
+      "errors": {
+        "PIN_FORMAT": "Enter the 6-digit PIN.",
+        "WRONG_PIN": "That PIN isn't right. Staff can try again.",
+        "PIN_NOT_SET": "This place hasn't set up a staff PIN yet, so the benefit can't be marked as used here. Staff can contact JoinTable.",
+        "RATE_LIMITED": "Too many tries. Wait a few minutes and try again."
+      }
     }
   },
   "notifications": {

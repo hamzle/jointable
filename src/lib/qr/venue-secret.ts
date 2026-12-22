@@ -41,3 +41,17 @@ export async function loadStaffPinVenueIds(venueIds: string[]): Promise<Set<stri
   if (error) throw new VenueSecretError();
   return new Set(data.map((row) => row.venue_id));
 }
+
+/**
+ * 혜택 사용 처리의 직원 PIN 해시(JT-407). 없으면 null(운영자가 아직 PIN을 정하지 않음).
+ * 해시는 서버에서 비교에만 쓰고 바깥으로 내보내거나 로그에 남기지 않는다.
+ */
+export async function loadStaffPinHash(venueId: string): Promise<string | null> {
+  const { data, error } = await createAdminClient()
+    .from("venue_secrets")
+    .select("staff_pin_hash")
+    .eq("venue_id", venueId)
+    .maybeSingle();
+  if (error) throw new VenueSecretError();
+  return data?.staff_pin_hash ?? null;
+}

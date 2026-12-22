@@ -77,6 +77,14 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
       log.error("check-in", "benefits load failed", { code: error instanceof CheckInLoadError ? error.code : "thrown" });
       return <MyError />;
     }
+    // 직원이 넣는 PIN 칸은 화면 언어와 함께 한국어로도 보인다(직원 확인, JT-407)
+    const staffKo =
+      locale === "ko"
+        ? null
+        : await getTranslations({ locale: "ko", namespace: "checkIn.benefit" }).then((ko) => ({
+            pinLabel: ko("pinLabel"),
+            pinHint: ko("pinHint"),
+          }));
     return (
       <>
         {heading}
@@ -87,6 +95,7 @@ export async function CheckInScreen({ slotId, locale }: { slotId: string; locale
           total={target.joinedCount}
           visitThreshold={target.checkinMethod === "venue_qr" ? null : target.min}
           benefits={benefits}
+          staffKo={staffKo}
         />
       </>
     );

@@ -473,6 +473,12 @@
   - 기준을 넘었는데 내 발급 행이 없는 혜택(체크인 뒤에 생긴 혜택 등)과 유효 기간 밖의 잠긴 혜택은 보이지 않는다. 발급된 혜택은 기간이 끝나도 보인다(사용 가능 여부는 직원 확인 때 서버가 판단, JT-407).
   - "Show to staff": 전체 화면(포커스 트랩, Esc·닫기 버튼)에 장소 이름, 혜택 문구, 초 단위 현재 시각(`text-code`, 1초 갱신)과 "The clock moves every second so staff can tell this screen is live." 사용 처리는 JT-407(직원 확인 후 서버).
 
+- 구현 메모(JT-407, 직원 확인. D-14: 참가자 화면에 직원이 PIN 입력)
+  - "Show to staff" 화면 아래에 "For staff" 칸: "Staff PIN" 입력(가린 숫자 6자리, `inputMode=numeric`, 자동 완성 끔)과 "Confirm". 화면 언어가 한국어가 아니면 라벨과 안내("Staff: enter this place's 6-digit PIN …")를 한국어로 한 줄 더 보인다(직원용).
+  - 성공: "Confirmed. This benefit is now used." + "Done". 닫으면 화면을 다시 조회해 카드가 used("Used at 19:12")로 바뀐다.
+  - 실패 문구(입력은 비우고 다시 포커스): 형식 "Enter the 6-digit PIN." / 틀림 "That PIN isn't right. Staff can try again." / 장소 PIN 없음 "This place hasn't set up a staff PIN yet …" / 한도 초과 "Too many tries. Wait a few minutes and try again." / 이미 사용 `errors.rpc.ALREADY_REDEEMED_OR_INVALID`.
+  - 화면은 보조 수단이고 판단은 서버(02 3.2 앱 계층)가 한다.
+
 ### S6. 신뢰 인증 (`/me/trust`)
 
 ```

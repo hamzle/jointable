@@ -347,6 +347,16 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 직원 PIN 검증(`venue_secrets.staff_pin_hash`)은 **앱 서버가 먼저** 수행한다.
 **성공:** `{ ok: true }`. **실패:** `ALREADY_REDEEMED_OR_INVALID`(이미 사용했거나 존재하지 않음).
 
+**앱 계층(JT-407, D-14: 참가자 화면에 직원이 PIN 입력).** 서버 액션 `redeemBenefitAction(slotId, benefitId, pin)` → `src/lib/check-in/redeem.ts`(server-only). 순서:
+1. 로그인(`AUTH_REQUIRED`). PIN이 숫자 6자리가 아니면 `PIN_FORMAT`(시도로 세지 않음).
+2. 사용자 세션(RLS)으로 내 참가가 `checked_in`이고 장소가 있는지, 그 참가에 발급된 이 혜택의 미사용 행(`benefit_redemptions`)이 있는지 본다. 없거나 사용됐으면 `ALREADY_REDEEMED_OR_INVALID`(시도로 세지 않음). 남의 발급 행은 RLS로 보이지 않아 쓸 수 없다.
+3. rate limit(3.7): `benefit:pin:<user_id>:<venue_id>` 5분 5회, `benefit:pin-venue:<venue_id>` 10분 30회(여러 계정으로 같은 장소 PIN을 맞히는 것을 막는다). 넘으면 `RATE_LIMITED`, 저장소 오류면 거부(`DEFAULT`). 맞는 PIN도 시도로 센다.
+4. 장소의 PIN 해시(`src/lib/qr/venue-secret.ts`의 `loadStaffPinHash`, service role). 없으면 `PIN_NOT_SET`.
+5. `verifyStaffPin`(scrypt, 상수 시간 비교). 틀리면 `WRONG_PIN`.
+6. `redeem_benefit`(service role). 동시에 두 번 확인하면 하나만 성공하고 나머지는 `ALREADY_REDEEMED_OR_INVALID`.
+
+`PIN_FORMAT` `WRONG_PIN` `PIN_NOT_SET` `RATE_LIMITED`는 RPC 코드가 아니라 앱 코드이며 문구는 `checkIn.benefit.errors.*`에 있다. PIN·해시·사용자 ID는 로그에 남기지 않는다(단계만).
+
 ### 3.3 `mark_social_verified`
 
 | 인자 | 타입 | 설명 |
@@ -388,7 +398,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 | 인자 | 타입 |
 |---|---|
-| `p_key` | text (1~200자, 개인정보 없이 UUID 등으로: `checkin:qr:<user_id>:<slot_id>`) |
+| `p_key` | text (1~200자, 개인정보 없이 UUID 등으로: `checkin:qr:<user_id>:<slot_id>`, `benefit:pin:<user_id>:<venue_id>`) |
 | `p_max` | int (≥ 1) |
 | `p_window_seconds` | int (1~86400) |
 
@@ -599,7 +609,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `SLOT_NOT_CONFIRMED` | `perform_check_in` | 확정 전 | | 확정 후 가능 안내 |
 | `ALREADY_CHECKED_IN` | `perform_check_in` | 이미 체크인 | | 성공 화면으로 |
 | `INVALID_CODE` | `check_in_with_code` | 코드 오류·만료 | | 재입력 / 새 코드 요청 |
-| `ALREADY_REDEEMED_OR_INVALID` | `redeem_benefit` | 사용 완료 또는 무효 | | 안내 문구 |
+| `ALREADY_REDEEMED_OR_INVALID` | `redeem_benefit` | 사용 완료 또는 무효(앱 계층은 내 미사용 발급 행이 없을 때도) | | 안내 문구 |
 | `INVALID_METHOD` | `mark_social_verified` | 잘못된 인증 방식 | | 서버 로그 |
 | `LINK_NOT_FOUND` | `mark_social_verified` | 연결 없음 | | 서버 로그 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |

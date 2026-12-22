@@ -13,6 +13,9 @@ export const RATE_LIMITS = {
   codeCheckIn: { name: "checkin:code", max: 5, windowSeconds: 60 },
   // 운영자 2단계 인증 코드(JT-801). 6자리 TOTP라 5분에 5회로 묶는다
   adminMfa: { name: "admin:mfa", max: 5, windowSeconds: 300 },
+  // 혜택 사용 처리의 직원 PIN(JT-407). 6자리라 사용자·장소별 5분 5회, 여러 계정을 막으려고 장소별 10분 30회를 함께 본다
+  staffPin: { name: "benefit:pin", max: 5, windowSeconds: 300 },
+  staffPinVenue: { name: "benefit:pin-venue", max: 30, windowSeconds: 600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number } | { error: true };

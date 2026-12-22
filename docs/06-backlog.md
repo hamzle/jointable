@@ -37,7 +37,7 @@
 | M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
 | M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
 | M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처(JT-502~504 Blocked) |
-| M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 체크인·혜택 발급 완료(`m4-meet`). **혜택 사용은 JT-407(D-14)** |
+| M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 완료(`m4-meet`, 혜택 사용 처리 JT-407 포함) |
 | M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트) |
 | M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). 운영자 역할·가드(JT-801)·신고 큐(JT-802)·사용자 정지(JT-803)·모임 강제 취소(JT-804)·제휴 장소·혜택·QR 관리(JT-807)·숙소 등록·로비 QR(JT-809) 완료. **운영자 화면 JT-805·806·808**, 9.4 체크리스트 남음 |
@@ -48,7 +48,6 @@
 |---|---|
 | D-13 장소 요청 처리 운영 절차 | JT-805 |
 | D-7 도보 시간 산출 방식 | JT-808 |
-| D-14 직원 확인 방식 | JT-407 → M4 시나리오에 혜택 사용 단계 추가 |
 | D-12 수동 인증 요청 저장 방식 | JT-502, JT-806(JT-801 완료) |
 | D-6 SNS OAuth 지원 플랫폼 | JT-503 |
 | D-5 본인 인증 사업자 | JT-504 |
@@ -399,13 +398,15 @@
 - **결정** 체크인 인원 실시간 갱신은 `slots.checked_in_count`(새 마이그레이션, 트리거가 갱신) + 기존 slots Realtime 구독. 주기적 재조회는 쓰지 않는다.
 
 ### JT-407 직원 확인과 혜택 사용 처리
-- **상태** Blocked(D-14 직원 확인 방식) · **선행** JT-406 · **참조** 02 3.2, docx Step 5
+- **상태** Done · **선행** JT-406 · **참조** 02 3.2, docx Step 5
 - **범위** 직원 PIN 검증(`venue_secrets.staff_pin_hash`, 서버) → `redeem_benefit`(service role). PIN 시도 rate limit.
 - **인수 조건**
   - Given 올바른 PIN, When 확인하면, Then `redeemed_at`이 기록되고 화면이 used로 바뀐다.
   - Given 같은 혜택, When 다시 확인하면, Then `ALREADY_REDEEMED_OR_INVALID` 문구가 보인다.
   - Given 틀린 PIN 연속 입력, When 한도를 넘으면, Then 잠시 잠긴다.
 - **메모** 구현하면 JT-903의 M4 시나리오(`e2e/scenarios/m4-meet.spec.ts`)에 혜택 사용 처리 단계를 이어 붙인다.
+- **결정** D-14: 참가자 화면("Show to staff")에 직원이 장소 PIN을 입력한다(별도 직원용 화면·계정 없음).
+- **결과** 서버 액션 `redeemBenefitAction` → `src/lib/check-in/redeem.ts`(내 미사용 발급 행 확인 → rate limit → PIN 해시 비교 → `redeem_benefit`, 02 3.2 앱 계층). PIN 해시는 `loadStaffPinHash`(`venue-secret.ts`, service role)로만 읽는다. rate limit 사용자·장소별 5분 5회 + 장소별 10분 30회(`RATE_LIMITS.staffPin` `staffPinVenue`, 시작값). 화면은 04 S5 JT-407 메모. 마이그레이션 없음. 테스트: Vitest `redeem-benefit.test.ts`(흐름·잠금·로그에 PIN 없음), `check-in-success.test.tsx`(PIN 칸·문구), E2E `check-in-success.spec.ts`(성공·다른 탭 재확인·연속 오입력 잠금), M4 시나리오에 사용 처리 단계.
 
 ---
 
@@ -560,7 +561,7 @@
 - **상태** Done · **선행** JT-801, JT-402
 - **범위** 제휴 장소·혜택(다국어 JSONB) CRUD, `max_concurrent_slots`, 직원 PIN 설정(해시 저장), 테이블 QR 인쇄용 이미지·PDF 생성.
 - **결정(사용자 확인)** 쓰기는 운영자용 DB 함수(`admin_*`, 활성 운영자 재확인)로 한다. 삭제는 없고 장소·혜택은 비활성화로 숨긴다. QR 서명 키 재발급을 두되 이전 인쇄물이 무효가 된다는 확인 칸을 거친다. 직원 PIN은 숫자 6자리(반복·연속 거부), Node 내장 scrypt 해시만 저장한다. QR 이미지는 `qrcode-generator`(의존성 없음, MIT)로 SVG를 만들고, PDF는 인쇄 화면에서 브라우저의 'PDF로 저장'으로 만든다(PDF 라이브러리 없음).
-- **결과** 마이그레이션 `20261226000000_venue_admin.sql`(`admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit`, 02 3.14), 운영자 메뉴 "Places"(`/admin/venues`, `/admin/venues/new`, `/admin/venues/[id]`, 인쇄 `/admin/venues/[id]/qr`), 내려받기 `GET /api/admin/venues/[id]/qr`. 대상은 제휴 장소만이다(비제휴 등록은 JT-805). 숨긴 장소에는 새 모임을 열 수 없고 잡힌 모임은 진행된다. 혜택 기간은 서울 날짜(종료일 포함). 감사 로그 `venue.*`·`benefit.*`(이름·문구·PIN 없음). 테스트: pgTAP `venue_admin.test.sql`, Vitest `admin-venues.test.ts`(생성한 QR을 jsQR로 읽어 서명 페이로드와 대조), E2E `admin-venues.spec.ts`. PIN 검증 함수(`verifyStaffPin`)는 만들어 두었고 실제 사용·시도 제한은 JT-407(D-14).
+- **결과** 마이그레이션 `20261226000000_venue_admin.sql`(`admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit`, 02 3.14), 운영자 메뉴 "Places"(`/admin/venues`, `/admin/venues/new`, `/admin/venues/[id]`, 인쇄 `/admin/venues/[id]/qr`), 내려받기 `GET /api/admin/venues/[id]/qr`. 대상은 제휴 장소만이다(비제휴 등록은 JT-805). 숨긴 장소에는 새 모임을 열 수 없고 잡힌 모임은 진행된다. 혜택 기간은 서울 날짜(종료일 포함). 감사 로그 `venue.*`·`benefit.*`(이름·문구·PIN 없음). 테스트: pgTAP `venue_admin.test.sql`, Vitest `admin-venues.test.ts`(생성한 QR을 jsQR로 읽어 서명 페이로드와 대조), E2E `admin-venues.spec.ts`. PIN 검증 함수(`verifyStaffPin`)의 실제 사용·시도 제한은 JT-407(완료).
 
 ### JT-809 숙소 등록·로비 QR
 - **상태** Done · **선행** JT-801, JT-101 · **참조** 02 3.15, 09 12절, 10 1절
@@ -605,7 +606,7 @@
   - M1 호텔 QR → 소개 → 피드 맥락(쿠키) → 이메일 OTP 로그인 → 온보딩 → My. 진입 후 로그인한 사용자의 `current_hotel_id`는 채우지 않는다(02 7절 그대로).
   - M2 실시간 좌석 표시 → 합류(안전 안내) → 시간 겹침 교체 → 상세에서 나가기.
   - M3 개설 5단계 → 다른 사용자 합류 → 호스트 화면 실시간 확정, 확정 알림 2건.
-  - M4 QR 체크인으로 혜택 기준 도달 → 혜택 카드 발급(사용 처리는 JT-407에서 추가), 호스트 코드 체크인.
+  - M4 QR 체크인으로 혜택 기준 도달 → 혜택 카드 발급 → 직원 PIN(틀림 → 맞음)으로 사용 처리, 호스트 코드 체크인.
   - M5 실시간 알림 배지 → 알림에서 상세 → 신고·차단 → 차단한 호스트 모임 합류 `NOT_AVAILABLE` → 차단 해제.
   - M6 장소 요청 → 운영자 승인 → My 요청 카드로 개설(호스트 코드, 1회용) → 요청 사용됨.
   - 시나리오가 찾은 결함: 개설 화면을 본 뒤 My 요청 카드의 "Host a table here"로 들어오면 앞 화면 상태(요청 탭)가 남아 있었다. `?request=`마다 단계를 새로 시작하도록 고침(`new-slot.tsx`).
@@ -638,7 +639,7 @@
 
 점검 결과(2026-12-26, 근거와 남은 일): `docs/10-pilot-readiness.md`.
 
-- [ ] 제휴 매장 지역당 5곳 이상 시드, 혜택·PIN·테이블 QR 배치 — 부분(관리 화면 JT-807, 숙소·로비 QR JT-809 완료. 실제 매장·숙소 데이터, 혜택 사용 JT-407 남음)
+- [ ] 제휴 매장 지역당 5곳 이상 시드, 혜택·PIN·테이블 QR 배치 — 부분(관리 화면 JT-807, 숙소·로비 QR JT-809 완료. 실제 매장·숙소 데이터 남음. 혜택 사용 JT-407 완료)
 - [ ] 13절의 Phase 1 필수 결정(D-1, D-2, D-8, D-11, 법무 항목) 확정 — 미충족
 - [ ] 약관·개인정보 처리방침·안전 고지 문구 en·ko 확정 — 미충족(약관·방침 본문과 화면 없음)
 - [ ] 크론 감시, 오류 모니터링, DB 백업 확인 — 부분(코드 완료, 배포 설정 남음)
@@ -679,7 +680,7 @@
 | D-11 | 법무 확인: 주류 혜택 표현, 호스트 역할, 개인정보 제3자 제공 문구 | 파일럿 | CLAUDE.md 14 |
 | D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) | JT-502, JT-806 | 14절 I-6 |
 | D-13 | 장소 요청 운영 절차(담당, 점포 연락 채널, 처리 목표 시간) | JT-805 | CLAUDE.md 14 |
-| D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) | JT-407 | 14절 I-8 |
+| D-14 | 직원 확인 방식(참가자 화면에 직원이 PIN 입력 / 직원용 화면) — **결정: 참가자 화면에 직원이 PIN 입력(JT-407)** | JT-407 | 14절 I-8 |
 | D-15 | 오류 모니터링 도구 — **결정: 외부 도구 없이 구조화 로그(Vercel 로그), 서버만 수집(JT-906)** | JT-906 | docx 2.1 |
 | D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) — **결정: Postgres `rate_limits` + `hit_rate_limit`(service role), 새 라이브러리 없음(JT-403)** | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
 | D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
@@ -700,7 +701,7 @@
 | I-5 | docx는 자동 취소를 "시작 1시간 전"으로만 설명, 01은 비제휴 3시간 전 | 01을 따름 |
 | I-6 | 04 S6의 "운영자 수동 확인 요청"을 저장할 테이블·RPC가 01·02에 없다 | JT-502를 Blocked(D-12)로 둠 |
 | I-7 | 04 S7과 docx의 `reminder`(시작 2시간 전), "체크인 오픈" 알림을 만드는 서버 경로가 01·02에 없다(`slot_maintenance`에 없음) | JT-601은 표시만 맡음. 생성 경로를 정해야 함 |
-| I-8 | 혜택 직원 확인 흐름이 04("Show to staff" 전체 화면)와 02(앱 서버가 PIN 검증)에서 어디서 PIN을 넣는지 정해지지 않았다 | JT-407을 Blocked(D-14)로 둠 |
+| I-8 | 혜택 직원 확인 흐름이 04("Show to staff" 전체 화면)와 02(앱 서버가 PIN 검증)에서 어디서 PIN을 넣는지 정해지지 않았다 | 해소: D-14 결정(참가자 화면에 직원이 PIN 입력), JT-407 Done |
 | I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체해 구현(`lib/social/url.ts`). 공개 링크 방식이 정해지면 그 파일만 바꾼다. 확인 필요 |
 | I-10 | 04 S2 카드 와이어프레임은 영어 문구 "3 of 6 seats taken"을, 05 6.1은 한국어 문구를 예시로 든다. 두 언어 키를 모두 만드는 것으로 해석 | JT-201에서 en·ko 둘 다 정의 |
 | I-11 | 05 6.4 ProfileChip 예시 "방문 인증 4회" vs 04 S3 "4 verified visits": 같은 키의 en·ko로 해석 | 같음 |

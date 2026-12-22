@@ -8,6 +8,7 @@ import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { createClient } from "@/lib/supabase/server";
 import { runCodeCheckIn, type CodeCheckInResult } from "./code-flow";
 import { runIssueCodeFlow, type IssueCodeResult } from "./issue-code";
+import { runRedeemBenefit, type RedeemResult } from "./redeem";
 
 const slotIdSchema = z.guid();
 
@@ -32,4 +33,16 @@ export async function checkInWithCodeAction(slotId: string, code: string): Promi
   }
   const db = await createClient();
   return runCodeCheckIn(db, { slotId: parsed.data, code: code.trim(), locale });
+}
+
+/**
+ * 혜택 사용 처리(JT-407, D-14). 참가자 화면의 "Show to staff"에서 직원이 장소 PIN을 넣는다.
+ * PIN 검증·rate limit·redeem_benefit은 서버 흐름이 한다. PIN은 저장하거나 로그에 남기지 않는다.
+ */
+export async function redeemBenefitAction(slotId: string, benefitId: string, pin: string): Promise<RedeemResult> {
+  if (!slotIdSchema.safeParse(slotId).success || !slotIdSchema.safeParse(benefitId).success || typeof pin !== "string") {
+    return { kind: "failed", reason: "DEFAULT" };
+  }
+  const db = await createClient();
+  return runRedeemBenefit(db, { slotId, benefitId, pin: pin.trim() });
 }
