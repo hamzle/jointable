@@ -275,7 +275,7 @@ stateDiagram-v2
 | G2 | **수정됨** | 자동 취소된 슬롯의 참가자가 `joined`로 남아 그 시간대에 개설·합류가 막힘 | `slot_maintenance`가 참가자도 `cancelled`로 정리 |
 | G3 | **구현됨** | DB에 관리자 역할이 없었다 | JT-801(D-3): `operators` 표(단일 역할), TOTP 2단계 인증 필수, 감사 로그 `admin_audit_log`(02 3.10) |
 | G4 | **구현됨** | 리뷰 작성 RPC가 없어 `reviews`와 매너 점수 반영 경로가 없었다 | JT-604: `submit_review`, `list_my_review_targets`(BR-24) |
-| G5 | 해결 | 탈퇴 익명화(`delete_account`, 02 3.18). 남은 한계: 운영자 사용자 화면은 탈퇴 여부를 따로 표시하지 않는다(이름이 Traveler, 온보딩 전으로 보인다) | D-19 |
+| G5 | 해결 | 탈퇴 익명화(`delete_account`, 02 3.18). 운영자 사용자 화면은 "Deleted" 상태와 탈퇴일을 보이고 정지 폼을 숨기며, DB도 탈퇴한 계정의 정지를 `ACCOUNT_DELETED`로 막는다(02 3.12) | D-19 |
 | G6 | 검토 | `create_slot`/`join_slot`은 `share_social=true`인데 SNS 연결이 없어도 막지 않는다(열람 결과가 비어 있을 뿐). `set_social_sharing`만 `NO_SOCIAL_LINK` 반환 | UI는 토글을 비활성으로 두고, 서버 보강 여부 결정 |
 | G7 | 결정 필요 | 교체로 나가는 취소는 늦은 취소로 기록하지 않음. 마감 이후 교체로 패널티를 피할 수 있음 | 정책 결정 |
 | G8 | 결정 필요 | 시작 이후에도 체크인 전까지 `leave_slot` 가능(늦은 취소로 처리) | 시작 후 취소를 막을지 결정 |

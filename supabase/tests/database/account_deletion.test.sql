@@ -172,10 +172,27 @@ SELECT is(delete_account('00000000-0000-4000-a000-0000000009d6')->>'ok', 'true',
 SELECT tests.act_as('postgres');
 SELECT ok((SELECT revoked_at IS NOT NULL FROM operators WHERE user_id = '00000000-0000-4000-a000-0000000009d6'), '운영자 권한 회수, 행 유지');
 
--- 6. 권한
+-- 6. 탈퇴한 계정은 정지할 수 없다(해제는 본체로 넘어간다)
+INSERT INTO auth.users (id, aud, role, email)
+VALUES ('00000000-0000-4000-a000-0000000009d7', 'authenticated', 'authenticated', 'd7@test.local');
+INSERT INTO operators (user_id) VALUES ('00000000-0000-4000-a000-0000000009d7');
+SELECT tests.act_as('service_role');
+SELECT is(admin_set_user_suspension('00000000-0000-4000-a000-0000000009d1', '00000000-0000-4000-a000-0000000009d7', true, 'x')->>'code',
+          'ACCOUNT_DELETED', '탈퇴한 계정 정지 → ACCOUNT_DELETED');
+SELECT is(admin_set_user_suspension('00000000-0000-4000-a000-0000000009d1', '00000000-0000-4000-a000-0000000009d2', true, 'x')->>'code',
+          'NOT_OPERATOR', '운영자가 아니면 먼저 NOT_OPERATOR');
+SELECT is(admin_set_user_suspension('00000000-0000-4000-a000-0000000009d1', '00000000-0000-4000-a000-0000000009d7', false, 'x')->>'code',
+          'NOT_SUSPENDED', '해제는 본체 검사(NOT_SUSPENDED)');
+SELECT is(admin_set_user_suspension('00000000-0000-4000-a000-0000000009d2', '00000000-0000-4000-a000-0000000009d7', true, 'x')->>'ok',
+          'true', '탈퇴하지 않은 사람은 그대로 정지된다');
+SELECT tests.act_as('postgres');
+SELECT ok((SELECT NOT is_suspended FROM users WHERE id = '00000000-0000-4000-a000-0000000009d1'), '탈퇴한 계정은 정지되지 않음');
+
+-- 7. 권한
 SELECT ok(has_function_privilege('service_role', 'delete_account(uuid)', 'EXECUTE'), 'service_role 실행 가능');
 SELECT ok(NOT has_function_privilege('authenticated', 'delete_account(uuid)', 'EXECUTE'), 'authenticated 실행 불가');
 SELECT ok(NOT has_function_privilege('anon', 'delete_account(uuid)', 'EXECUTE'), 'anon 실행 불가');
+SELECT ok(NOT has_function_privilege('service_role', 'admin_set_user_suspension_core(uuid, uuid, boolean, text, uuid)', 'EXECUTE'), '정지 본체는 직접 실행 불가');
 
 SELECT * FROM finish();
 ROLLBACK;

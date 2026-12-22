@@ -86,6 +86,11 @@ describe("setUserSuspension", () => {
     state.response = { data: { ok: false, code: "ALREADY_SUSPENDED" }, error: null };
     expect(await setUserSuspension(input)).toEqual({ ok: false, code: "ALREADY_SUSPENDED" });
     expect(state.rpc).toHaveBeenLastCalledWith("log_admin_action", expect.objectContaining({ p_result: "ALREADY_SUSPENDED" }));
+
+    // 탈퇴한 계정(D-19): DB가 막고 그 코드를 그대로 돌려준다
+    state.response = { data: { ok: false, code: "ACCOUNT_DELETED" }, error: null };
+    expect(await setUserSuspension(input)).toEqual({ ok: false, code: "ACCOUNT_DELETED" });
+    expect(state.rpc).toHaveBeenLastCalledWith("log_admin_action", expect.objectContaining({ p_result: "ACCOUNT_DELETED" }));
   });
 
   it("maps DB errors to SYSTEM", async () => {

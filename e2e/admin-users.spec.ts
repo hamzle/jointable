@@ -170,3 +170,22 @@ test("an operator can't suspend themselves", async ({ page, context, baseURL }) 
   await expect(form.getByTestId("suspension-effect")).toHaveText(t("admin.users.form.selfHint"));
   await expect(form.getByRole("button", { name: t("admin.users.form.submitSuspend") })).toBeDisabled();
 });
+
+test("a deleted account shows as deleted, without the suspension form", async ({ page, context, baseURL }) => {
+  const gone = await createTestUser();
+  await markOnboarded(gone.id);
+  try {
+    await adminClient().rpc("delete_account", { p_user: gone.id }).throwOnError();
+    await hideDevOverlay(page);
+    await signInOperatorContext(context, baseURL!, operator);
+    await page.goto(`/admin/users/${gone.id}`);
+    await expect(page.getByTestId("user-status")).toHaveAttribute("data-state", "deleted");
+    await expect(page.getByTestId("user-status")).toHaveText(t("admin.users.status.deleted"));
+    await expect(page.getByTestId("user-profile-state")).toContainText("Deleted their account on");
+    await expect(page.getByTestId("user-deleted-note")).toContainText(t("admin.users.deleted.title"));
+    await expect(page.getByTestId("suspension-form")).toHaveCount(0);
+    await expectAccessible(page, "admin deleted user", "en");
+  } finally {
+    await deleteTestUser(gone.id);
+  }
+});

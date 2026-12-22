@@ -94,7 +94,8 @@
       "CODE_EXPIRED": "This code expired. Get a new code and try again.",
       "LINK_CHANGED": "The account ID changed. Get a new code for the new ID.",
       "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue.",
-      "ACCOUNT_SUSPENDED": "Your account is suspended, so it can't be deleted here. Contact support to delete it."
+      "ACCOUNT_SUSPENDED": "Your account is suspended, so it can't be deleted here. Contact support to delete it.",
+      "ACCOUNT_DELETED": "This person deleted their account, so they can't be suspended. Refresh to see the latest."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -1099,11 +1100,13 @@
       },
       "status": {
         "suspended": "Suspended",
-        "active": "Active"
+        "active": "Active",
+        "deleted": "Deleted"
       },
       "profile": {
         "complete": "Onboarded",
-        "incomplete": "Hasn't finished onboarding"
+        "incomplete": "Hasn't finished onboarding",
+        "deleted": "Deleted their account on {date}"
       },
       "reportCount": "{count, plural, =0 {None} one {# report} other {# reports}}",
       "seeReports": "See reports involving this person",
@@ -1138,6 +1141,10 @@
         "submitUnsuspend": "Lift suspension",
         "doneSuspend": "Suspended. Removed from {left, plural, =0 {no tables} one {# table} other {# tables}}.",
         "doneUnsuspend": "Suspension lifted."
+      },
+      "deleted": {
+        "title": "Account deleted",
+        "body": "This person deleted their account. Their name and profile are gone and they can't sign in, so there's nothing to suspend. Past tables, reviews and reports stay."
       }
     },
     "tables": {

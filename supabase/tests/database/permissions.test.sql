@@ -188,6 +188,8 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT manual_verification_platforms()$$, 'manual_verification_platforms()'),
   ($$SELECT legal_consent_outdated(auth.uid())$$, 'legal_consent_outdated(uuid)'),
   ($$SELECT delete_account(auth.uid())$$, 'delete_account(uuid)'),
+  ($$SELECT admin_set_user_suspension_core(gen_random_uuid(), auth.uid(), true, 'x')$$,
+     'admin_set_user_suspension_core(uuid, uuid, boolean, text, uuid)'),
   ($$SELECT join_slot_core(gen_random_uuid(), false, false)$$, 'join_slot_core(uuid, boolean, boolean)'),
   ($$SELECT create_slot_core('dining_meal', gen_random_uuid(), 't', NULL, NOW(), 120, 4, 6, false, false, 'en', NULL, '{}', false)$$,
      'create_slot_core(text, uuid, text, text, timestamp with time zone, integer, integer, integer, boolean, boolean, text, text, jsonb, boolean)'),

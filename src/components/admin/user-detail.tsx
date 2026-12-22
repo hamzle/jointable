@@ -1,4 +1,4 @@
-import { CircleCheck, CircleSlash } from "lucide-react";
+import { CircleCheck, CircleSlash, UserX } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 
 import { ICON_PROPS } from "@/components/ui/icon";
@@ -8,21 +8,23 @@ import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 import { cn } from "@/lib/utils";
 import { SuspensionForm } from "./suspension-form";
 
-/** 정지 상태 알약. 색만으로 구분하지 않도록 아이콘과 문구가 다르다 */
-async function UserStatusPill({ suspended }: { suspended: boolean }) {
+/** 상태 알약(정지, 탈퇴, 활동). 색만으로 구분하지 않도록 아이콘과 문구가 다르다. 탈퇴가 정지보다 앞선다 */
+async function UserStatusPill({ suspended, deleted }: { suspended: boolean; deleted: boolean }) {
   const t = await getTranslations("admin.users.status");
-  const Icon = suspended ? CircleSlash : CircleCheck;
+  const state = deleted ? "deleted" : suspended ? "suspended" : "active";
+  const Icon = { deleted: UserX, suspended: CircleSlash, active: CircleCheck }[state];
   return (
     <span
       data-testid="user-status"
       data-suspended={suspended}
+      data-state={state}
       className={cn(
         "inline-flex shrink-0 items-center gap-1 rounded-chip px-2.5 py-1 text-caption whitespace-nowrap",
-        suspended ? "bg-ember-100 text-ember-text" : "bg-soju-100 text-soju-700",
+        { deleted: "bg-surface-sunken text-muted-foreground", suspended: "bg-ember-100 text-ember-text", active: "bg-soju-100 text-soju-700" }[state],
       )}
     >
       <Icon {...ICON_PROPS} className="size-4" />
-      {suspended ? t("suspended") : t("active")}
+      {t(state)}
     </span>
   );
 }
@@ -51,7 +53,7 @@ export async function UserDetailView({
     <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center gap-3">
         <h1 className="text-title-lg text-ink">{user.name}</h1>
-        <UserStatusPill suspended={user.suspended} />
+        <UserStatusPill suspended={user.suspended} deleted={user.deletedAt !== null} />
       </div>
       <p className="-mt-4 text-caption break-all text-muted-foreground tabular-nums">{user.id}</p>
 
@@ -62,7 +64,13 @@ export async function UserDetailView({
             <dd className="text-body text-ink">{date.format(new Date(user.createdAt))}</dd>
 
             <dt className="text-label text-muted-foreground">{t("fields.profile")}</dt>
-            <dd className="text-body text-ink">{user.onboarded ? t("profile.complete") : t("profile.incomplete")}</dd>
+            <dd className="text-body text-ink" data-testid="user-profile-state">
+              {user.deletedAt
+                ? t("profile.deleted", { date: date.format(new Date(user.deletedAt)) })
+                : user.onboarded
+                  ? t("profile.complete")
+                  : t("profile.incomplete")}
+            </dd>
 
             <dt className="text-label text-muted-foreground">{t("fields.reportsAbout")}</dt>
             <dd className="text-body text-ink" data-testid="user-reports-about">
@@ -138,6 +146,12 @@ export async function UserDetailView({
           </section>
         </div>
 
+        {user.deletedAt && !user.suspended ? (
+          <section className="flex flex-col gap-2 self-start rounded-card border border-border bg-surface p-4" data-testid="user-deleted-note">
+            <h2 className="text-title text-ink">{t("deleted.title")}</h2>
+            <p className="text-body text-muted-foreground">{t("deleted.body")}</p>
+          </section>
+        ) : (
         <SuspensionForm
           key={`${user.suspended}:${user.history[0]?.id ?? 0}`}
           userId={user.id}
@@ -147,6 +161,7 @@ export async function UserDetailView({
           isSelf={user.id === operatorId}
           noteMax={SUSPENSION_NOTE_MAX}
         />
+        )}
       </div>
     </div>
   );

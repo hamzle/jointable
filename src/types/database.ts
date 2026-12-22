@@ -794,6 +794,9 @@ isOneToOne: false
 "admin_set_user_suspension":
 { Args: { "p_note": string,"p_operator": string,"p_report_id"?: string,"p_suspend": boolean,"p_user_id": string }; Returns: Json
                            },
+"admin_set_user_suspension_core":
+{ Args: { "p_note": string,"p_operator": string,"p_report_id"?: string,"p_suspend": boolean,"p_user_id": string }; Returns: Json
+                           },
 "am_i_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean
                            },

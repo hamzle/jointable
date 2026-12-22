@@ -34,6 +34,8 @@ export type AdminUser = {
   createdAt: string;
   onboarded: boolean;
   suspended: boolean;
+  /** 탈퇴 시각(D-19). 있으면 이름·프로필은 익명이고 로그인할 수 없다 */
+  deletedAt: string | null;
   reportsAbout: number;
   reportsBy: number;
   /** 정지하면 빠지는 모임: joined이고 아직 시작하지 않은 open/confirmed/full (DB 함수와 같은 조건) */
@@ -123,7 +125,7 @@ export async function loadAdminUser(id: string, now: Date = new Date()): Promise
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("users")
-    .select("id, display_name, created_at, is_onboarded, is_suspended")
+    .select("id, display_name, created_at, is_onboarded, is_suspended, deleted_at")
     .eq("id", id)
     .maybeSingle();
   if (error) throw new UserLoadError("user", error.code || "unknown");
@@ -141,6 +143,7 @@ export async function loadAdminUser(id: string, now: Date = new Date()): Promise
     createdAt: data.created_at,
     onboarded: data.is_onboarded,
     suspended: data.is_suspended,
+    deletedAt: data.deleted_at,
     reportsAbout,
     reportsBy,
     upcoming,

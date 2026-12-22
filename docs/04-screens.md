@@ -601,6 +601,7 @@
   - 성공: 같은 시트가 "Your account is deleted" + "You're signed out on this device."로 바뀌고 OK(또는 닫기)를 누르면 첫 화면을 새로 연다.
   - 실패: "We couldn't finish deleting your account. Try again."(다시 눌러도 안전). 정지된 계정: `ACCOUNT_SUSPENDED` 문구 + "Email support"(`SUPPORT_EMAIL`이 있을 때, 제목 "JoinTable account deletion").
   - 다른 사람 화면에서 탈퇴한 사람은 이름 없는 "Traveler"(국적·연령대·성별·배지 없음)로 보이고 리뷰 대상에서 빠진다.
+  - 운영자 사용자 상세(S9 `/admin/users/[id]`)는 "Deleted" 상태 알약, "Deleted their account on {date}", 정지 폼 대신 "Account deleted" 안내를 보인다.
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
@@ -654,6 +655,7 @@
 | CONSENT_REQUIRED | Please accept to continue. | 계속하려면 동의가 필요해요. |
 | TERMS_UPDATED | We updated our Terms and Privacy Policy. Please review and accept them to continue. | 이용약관과 개인정보 처리방침이 바뀌었어요. 확인하고 동의하면 계속할 수 있어요. |
 | ACCOUNT_SUSPENDED | Your account is suspended, so it can't be deleted here. Contact support to delete it. | 정지된 계정이라 여기서 탈퇴할 수 없어요. 탈퇴하려면 고객지원에 문의하세요. |
+| ACCOUNT_DELETED | This person deleted their account, so they can't be suspended. Refresh to see the latest. | 탈퇴한 계정이라 정지할 수 없어요. 새로고침해서 최신 상태를 확인하세요. |
 | ALREADY_ONBOARDED | Your profile is already set up. | 이미 프로필 설정을 마쳤어요. |
 | UNSUPPORTED_PLATFORM | We don't support that platform yet. | 아직 지원하지 않는 플랫폼이에요. |
 | INVALID_HANDLE | Use letters, numbers, dots, underscores or hyphens (up to 64). | 영문, 숫자, 점, 밑줄, 하이픈만 쓸 수 있어요(최대 64자). |

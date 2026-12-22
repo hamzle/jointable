@@ -553,6 +553,8 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | 4 | 사용자가 있다(행 잠금) | `USER_NOT_FOUND` |
 | 5 | 상태가 바뀐다(정지 중인 사람을 다시 정지하거나 정지되지 않은 사람을 해제하지 않는다. 다른 운영자가 먼저 처리한 경우도 여기서 막힌다) | `ALREADY_SUSPENDED` / `NOT_SUSPENDED` |
 
+탈퇴한 계정(3.18)은 정지할 수 없다: 활성 운영자가 `p_suspend=true`로 `deleted_at`이 있는 사용자를 정지하면 `ACCOUNT_DELETED`(마이그레이션 `20270103000000_suspension_deleted_guard.sql`. 본체를 `admin_set_user_suspension_core`로 이름을 바꾸고 같은 이름의 바깥 함수가 먼저 확인한다. 해제는 막지 않는다). 운영자 화면은 탈퇴한 사람에게 "Deleted" 알약, 프로필 칸 "Deleted their account on {date}", 정지 폼 대신 "Account deleted" 안내를 보인다.
+
 정지하면 그 사용자의 `joined` 참가 중 모임이 `open`·`confirmed`·`full`이고 아직 시작하지 않은 것을 모두 정리한다(모임 id 순으로 잠금). 참가는 `cancelled`(늦은 취소 아님, 매너 점수 차감 없음). 호스트였으면 `leave_slot`과 같이 가장 먼저 합류한 `joined` 게스트에게 승계(`host_promoted` 알림)하고, 없으면 모임을 취소한다. 그 밖에는 `refresh_slot_status`로 좌석·상태를 다시 계산한다(확정 해제 알림 포함). 정지 대상에게는 알림을 보내지 않는다. 이미 시작한 모임은 건드리지 않는다. 해제는 플래그만 되돌린다(빠진 모임은 복구하지 않는다). 성공하면 이력 한 행을 남기고 `{ ok: true, suspended, left_tables, cancelled_tables }`.
 
 **앱 계층:** `/admin/users`(사용자 id로 열기: GET `?id=<uuid>`면 상세로, 아니면 입력 오류. 정지 중인 사용자 최근 순 최대 100명) → `/admin/users/[id]`(상태, 가입일, 신고 수, 예정 모임 최대 20개, 정지 이력 최근 20건, 정지·해제 폼). 신고 큐·상세의 사람 옆 "Manage user"로 들어오며, 신고 상세의 신고 대상에서 들어오면 `?report=<신고 id>`로 그 신고를 이력에 연결한다. Server Action `setUserSuspensionAction` → `runOperatorAction`(감사 `user.suspend`|`user.unsuspend`, 대상 `user`, detail `{ has_report }`, 사유 내용은 넣지 않는다). `src/lib/admin/users.ts`.
@@ -709,7 +711,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` `admin_resolve_social_verification`(`WINDOW` 제외) | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
-| `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
+| `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `ACCOUNT_DELETED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 / 탈퇴한 계정 | | 운영자 화면 오류 표시, 새로고침 |
 | `ACCOUNT_SUSPENDED` | `delete_account` | 정지된 계정의 탈퇴(3.18) | | 탈퇴 시트에 문구 + 고객지원 링크(`SUPPORT_EMAIL`이 있을 때) |
 | `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
@@ -736,7 +738,7 @@ export type RpcErrorCode =
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
   | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
-  | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED'
+  | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DELETED'
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
   | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED';
 ```
@@ -798,6 +800,7 @@ type MyBlock = {
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
 | `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
 | `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
+| `admin_set_user_suspension_core` | 탈퇴 확인 전의 정지·해제 본체(3.12). 어떤 역할도 직접 실행할 수 없다 |
 | `join_slot_core` `create_slot_core` `request_venue_slot_core` | 약관 확인 전의 원래 합류·개설·장소 요청 본체. 같은 이름의 바깥 함수가 `TERMS_UPDATED`를 확인한 뒤 부른다. 어떤 역할도 직접 실행할 수 없다(service role 포함) |
 | `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |
 | `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
@@ -829,7 +832,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 모임 관리 (JT-804) | `slots` + `activity_categories`(이름) + `venues`(이름) + `participants`(모든 상태) + 참가자·호스트 `users.display_name` + `slot_cancellations` + 그 모임의 `reports` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.13). 참가자는 표시 이름·역할·상태만 |
 | 제휴 장소 관리 (JT-807) | `venues`(제휴만) + `areas` + `venue_benefits`(전부) + `benefit_redemptions`(혜택별 발급·사용 수) + 끝나지 않은 `slots` 수 + `venue_secrets`(PIN 설정 여부만, QR 키는 서명에만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.14). 비밀 값은 화면으로 보내지 않는다 |
 | 숙소 관리 (JT-809, JT-808) | `hotels`(숨긴 숙소 포함) + `areas` + `venue_walk_times`(숙소별 개수, 상세에서는 행과 장소 이름) + 양식용 같은 지역 `venues` + `users`(`current_hotel_id`별 개수만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.15). 로비 코드는 공개 값이라 화면에 보인다 |
-| 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
+| 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended` `deleted_at`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
 | 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |
 | 차단 | `blocks` INSERT/DELETE (본인 `blocker_id`) | 나 자신은 CHECK 제약으로 막힌다. 화면은 Server Action(`src/lib/block/`)이 사용자 세션으로 쓴다. 이미 차단했으면(중복 키) 성공으로 본다. 목록은 `list_my_blocks`(2.8a). 합류 차단은 `join_slot`의 `NOT_AVAILABLE`, SNS 열람 제외는 `get_slot_social_links`가 한다(01 BR-10) |

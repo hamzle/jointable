@@ -94,7 +94,8 @@
       "CODE_EXPIRED": "코드가 만료됐어요. 새 코드를 받아 다시 시도해 주세요.",
       "LINK_CHANGED": "계정 ID가 바뀌었어요. 새 ID로 코드를 다시 받아 주세요.",
       "TERMS_UPDATED": "이용약관과 개인정보 처리방침이 바뀌었어요. 확인하고 동의하면 계속할 수 있어요.",
-      "ACCOUNT_SUSPENDED": "정지된 계정이라 여기서 탈퇴할 수 없어요. 탈퇴하려면 고객지원에 문의하세요."
+      "ACCOUNT_SUSPENDED": "정지된 계정이라 여기서 탈퇴할 수 없어요. 탈퇴하려면 고객지원에 문의하세요.",
+      "ACCOUNT_DELETED": "탈퇴한 계정이라 정지할 수 없어요. 새로고침해서 최신 상태를 확인하세요."
     },
     "accountRestricted": {
       "title": "지금은 모임을 열 수 없어요",
@@ -1099,11 +1100,13 @@
       },
       "status": {
         "suspended": "정지",
-        "active": "정상"
+        "active": "정상",
+        "deleted": "탈퇴"
       },
       "profile": {
         "complete": "온보딩 완료",
-        "incomplete": "온보딩 전"
+        "incomplete": "온보딩 전",
+        "deleted": "{date}에 탈퇴함"
       },
       "reportCount": "{count, plural, =0 {없음} other {#건}}",
       "seeReports": "이 사람 관련 신고 보기",
@@ -1138,6 +1141,10 @@
         "submitUnsuspend": "정지 해제",
         "doneSuspend": "정지했어요. 모임 {left}개에서 뺐어요.",
         "doneUnsuspend": "정지를 해제했어요."
+      },
+      "deleted": {
+        "title": "탈퇴한 계정",
+        "body": "이 사람은 탈퇴했어요. 이름과 프로필이 지워졌고 로그인할 수 없어서 정지할 필요가 없어요. 지난 모임, 리뷰, 신고 기록은 남아 있어요."
       }
     },
     "tables": {

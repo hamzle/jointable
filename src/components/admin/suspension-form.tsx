@@ -15,6 +15,7 @@ const RPC_MESSAGE_CODES = [
   "USER_NOT_FOUND",
   "ALREADY_SUSPENDED",
   "NOT_SUSPENDED",
+  "ACCOUNT_DELETED",
 ] as const;
 type RpcMessageCode = (typeof RPC_MESSAGE_CODES)[number];
 const isRpcMessageCode = (code: string): code is RpcMessageCode => (RPC_MESSAGE_CODES as readonly string[]).includes(code);
