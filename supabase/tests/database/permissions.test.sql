@@ -137,7 +137,7 @@ SELECT throws_ok(format('UPDATE users SET %s WHERE id = auth.uid()', s), '42501'
   FROM unnest(ARRAY[
     $$gender = 'male'$$, $$nationality = 'KR'$$, $$age_group = '20s'$$,
     $$verified_visits = 99$$, $$manner_score = 99$$, $$is_suspended = FALSE$$, $$is_onboarded = TRUE$$,
-    $$adult_confirmed_at = NOW()$$, $$legal_version = 'x'$$, $$terms_accepted_at = NOW()$$
+    $$adult_confirmed_at = NOW()$$, $$legal_version = 'x'$$, $$terms_accepted_at = NOW()$$, $$deleted_at = NOW()$$
   ]) s;
 -- 대조군: 허용된 컬럼은 본인 행만 바뀐다
 SELECT lives_ok($$UPDATE users SET display_name = 'Alex' WHERE id IS NOT NULL$$, 'display_name 수정 가능');
@@ -187,6 +187,7 @@ INSERT INTO server_only_calls VALUES
   ($$SELECT new_verification_code()$$, 'new_verification_code()'),
   ($$SELECT manual_verification_platforms()$$, 'manual_verification_platforms()'),
   ($$SELECT legal_consent_outdated(auth.uid())$$, 'legal_consent_outdated(uuid)'),
+  ($$SELECT delete_account(auth.uid())$$, 'delete_account(uuid)'),
   ($$SELECT join_slot_core(gen_random_uuid(), false, false)$$, 'join_slot_core(uuid, boolean, boolean)'),
   ($$SELECT create_slot_core('dining_meal', gen_random_uuid(), 't', NULL, NOW(), 120, 4, 6, false, false, 'en', NULL, '{}', false)$$,
      'create_slot_core(text, uuid, text, text, timestamp with time zone, integer, integer, integer, boolean, boolean, text, text, jsonb, boolean)'),

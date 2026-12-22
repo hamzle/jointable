@@ -575,14 +575,14 @@ isOneToOne: false
                   ]
                 },"users": {
                   Row: {
-                    "adult_confirmed_at": string | null,"age_group": string | null,"avatar_url": string | null,"created_at": string,"current_hotel_id": string | null,"display_name": string,"email": string | null,"email_notifications": boolean,"gender": string | null,"id": string,"is_onboarded": boolean,"is_suspended": boolean,"languages": (string)[],"legal_version": string | null,"locale": string | null,"manner_score": number,"nationality": string | null,"privacy_accepted_at": string | null,"terms_accepted_at": string | null,"verified_visits": number
+                    "adult_confirmed_at": string | null,"age_group": string | null,"avatar_url": string | null,"created_at": string,"current_hotel_id": string | null,"deleted_at": string | null,"display_name": string,"email": string | null,"email_notifications": boolean,"gender": string | null,"id": string,"is_onboarded": boolean,"is_suspended": boolean,"languages": (string)[],"legal_version": string | null,"locale": string | null,"manner_score": number,"nationality": string | null,"privacy_accepted_at": string | null,"terms_accepted_at": string | null,"verified_visits": number
                   }
                   ComputedFields: never
                   Insert: {
-                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id": string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"legal_version"?: string | null,"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
+                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"deleted_at"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id": string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"legal_version"?: string | null,"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
                   }
                   Update: {
-                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id"?: string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"legal_version"?: string | null,"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
+                    "adult_confirmed_at"?: string | null,"age_group"?: string | null,"avatar_url"?: string | null,"created_at"?: string,"current_hotel_id"?: string | null,"deleted_at"?: string | null,"display_name"?: string,"email"?: string | null,"email_notifications"?: boolean,"gender"?: string | null,"id"?: string,"is_onboarded"?: boolean,"is_suspended"?: boolean,"languages"?: (string)[],"legal_version"?: string | null,"locale"?: string | null,"manner_score"?: number,"nationality"?: string | null,"privacy_accepted_at"?: string | null,"terms_accepted_at"?: string | null,"verified_visits"?: number
                   }
                   Relationships: [
                     {
@@ -824,6 +824,9 @@ isOneToOne: false
 { Args: Record<PropertyKey, never>; Returns: {
               "active": boolean,"healthy": boolean,"job_name": string,"last_run_at": string,"last_status": string,"last_success_at": string
             }[]
+                           },
+"delete_account":
+{ Args: { "p_user": string }; Returns: Json
                            },
 "disable_email_notifications":
 { Args: { "p_user_id": string }; Returns: undefined

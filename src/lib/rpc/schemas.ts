@@ -12,6 +12,20 @@ export const REPORT_STATUSES = ["new", "reviewing", "resolved", "dismissed"] as 
 export const reportStatusOk = z.looseObject({ status: z.enum(REPORT_STATUSES) }).transform(({ status }) => ({ status }));
 
 // admin_set_user_suspension(JT-803): 정지 여부와 정리한 모임 수
+export const accountDeleteOk = z
+  .looseObject({
+    left_tables: z.number().int().min(0),
+    cancelled_tables: z.number().int().min(0),
+    cancelled_requests: z.number().int().min(0),
+    already_deleted: z.boolean(),
+  })
+  .transform(({ left_tables, cancelled_tables, cancelled_requests, already_deleted }) => ({
+    leftTables: left_tables,
+    cancelledTables: cancelled_tables,
+    cancelledRequests: cancelled_requests,
+    alreadyDeleted: already_deleted,
+  }));
+
 export const userSuspensionOk = z
   .looseObject({ suspended: z.boolean(), left_tables: z.number().int().min(0), cancelled_tables: z.number().int().min(0) })
   .transform(({ suspended, left_tables, cancelled_tables }) => ({ suspended, leftTables: left_tables, cancelledTables: cancelled_tables }));

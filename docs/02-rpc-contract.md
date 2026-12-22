@@ -327,7 +327,7 @@ UI는 슬롯이 확정된 경우에만 버튼을 보여준다(`01-domain-rules.m
 내가 아직 평가하지 않은 사람(내 일정의 "Rate people"). **업무 오류 코드는 없고**, 인자도 없다. `anon`은 실행할 수 없다.
 
 **반환 행:** `out_slot_id`, `out_user_id`, `out_first_name`(성 비노출, 없으면 `null`), `out_role`(`host`/`guest`). 최근 끝난 모임 순, 모임 안에서는 호스트 먼저.
-**대상:** 내가 체크인한, 취소되지 않은 모임 중 종료 후 7일 안인 것에서 체크인한 다른 참가자 가운데 아직 평가하지 않은 사람.
+**대상:** 내가 체크인한, 취소되지 않은 모임 중 종료 후 7일 안인 것에서 체크인한 다른 참가자 가운데 아직 평가하지 않은 사람. 탈퇴한 사람은 뺀다(3.18).
 
 ### 2.15 `request_social_verification` / `submit_social_verification` (JT-502, D-12)
 
@@ -634,6 +634,25 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **앱 계층:** `/admin/hotels/[id]`의 "Walk times": 지금 값(가까운 순), 양식 내려받기 `GET /api/admin/hotels/<id>/walk-times`(운영자·2단계 인증 재확인, 아니면 401/403, `private, no-store`, CSV 첨부, UTF-8 BOM. 열 `hotel_id,venue_id,minutes,venue_name,area`: 지금 값이 있는 장소 + 숙소와 같은 지역의 표시 중인 확인된 장소(값 비움). 이름은 스프레드시트 수식이 되지 않게 `'`를 붙인다), 파일 고르기 → "Check file"(미리 보기: 추가·변경·삭제·그대로, 감사 기록 없음) → 저장. Server Action `previewWalkTimesAction` `replaceWalkTimesAction`(저장 때 파일을 다시 확인) → `runOperatorAction`. 감사: `hotel.walk_times`(대상 `hotel`, detail `{ added, updated, removed, total }`, 장소 이름 없음). 저장하면 피드 도보 시간 캐시 태그 `master:walk`를 바로 비운다. `src/lib/admin/walk-times.ts`.
 
+### 3.18 탈퇴 (01 BR-14, D-19)
+
+마이그레이션 `20270102000000_account_deletion.sql`. **결정(D-19):** Me 화면의 버튼으로 본인이 바로 탈퇴한다. 행을 지우지 않고 익명화한다. 같은 이메일로 다시 가입하면 새 계정이다. 정지된 계정은 앱에서 탈퇴할 수 없다(지원 문의).
+
+`delete_account(p_user)` (service role만). 사용자가 직접 부르지 못하게 해 "프로필만 지워지고 로그인은 남은" 상태를 클라이언트가 만들 수 없다.
+
+| 순서 | 검사 | 실패 코드 |
+|---|---|---|
+| 1 | `p_user`가 있다 | `INVALID_INPUT` |
+| 2 | 사용자가 있다(행 잠금) | `USER_NOT_FOUND` |
+| 3 | 이미 탈퇴했으면 정리 없이 `{ ok: true, already_deleted: true }`(Auth 단계 재시도용) | |
+| 4 | 정지 중이 아니다 | `ACCOUNT_SUSPENDED` |
+
+**정리(한 트랜잭션):** ① 시작 전 `joined` 참가에서 빠진다(3.12 정지와 같은 규칙: 늦은 취소 아님, 호스트면 가장 먼저 합류한 게스트가 승계하고 `host_promoted` 알림, 없으면 모임 취소). ② 처리 중이거나 승인 후 쓰지 않은 장소 요청을 취소(`cancel_venue_request`와 같은 조건. 승인 뒤 취소는 운영자 목록에 표시된다). ③ 지운다: `social_verification_requests` `social_links` `identity_verifications` `notifications` `blocks`(양방향). ④ 운영자였다면 `operators.revoked_at`을 채운다(행은 남김). ⑤ `users`: `email` `avatar_url` `nationality` `age_group` `gender` `current_hotel_id` `locale`을 NULL, `display_name='Traveler'`, `languages='{}'`, `email_notifications=false`, `is_onboarded=false`, `deleted_at=NOW()`.
+**남기는 것:** 지난 참가·체크인, 리뷰(쓴 것·받은 것), 신고, 정지 이력, 혜택 사용, 감사 기록, 지난 모임. 다른 사람에게는 이름 없는 "Traveler"로 보이고(로스터 국적·연령대·성별 없음, 인증 배지 없음), 리뷰 대상 목록(`list_my_review_targets`)에서 빠진다.
+**성공:** `{ ok: true, left_tables, cancelled_tables, cancelled_requests, already_deleted }`.
+
+**앱 계층:** Server Action `deleteAccountAction` → `runDeleteAccount`(`src/lib/account/delete.ts`): 로그인 세션의 id로 `delete_account`를 부르고, 이어서 Auth Admin API `deleteUser(id, true)`(soft delete: Auth 사용자 행은 남고 이메일·로그인 수단이 지워져 로그인할 수 없고, 같은 이메일로 새 가입이 된다). Auth 단계가 실패하면 오류를 보이고 다시 누르면 된다(`is_onboarded=false`라 그 사이 개설·합류는 `PROFILE_INCOMPLETE`). 성공하면 브라우저는 세션 쿠키만 지운다(`signOut({ scope: "local" })`). 로그에는 사용자 id·이메일을 남기지 않는다.
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -691,6 +710,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` `admin_resolve_social_verification`(`WINDOW` 제외) | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
+| `ACCOUNT_SUSPENDED` | `delete_account` | 정지된 계정의 탈퇴(3.18) | | 탈퇴 시트에 문구 + 고객지원 링크(`SUPPORT_EMAIL`이 있을 때) |
 | `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
@@ -716,7 +736,7 @@ export type RpcErrorCode =
   | 'INVALID_DECISION' | 'INVALID_REASON' | 'INVALID_WINDOW'
   | 'RATE_LIMITED' | 'REVIEW_CLOSED' | 'ALREADY_REVIEWED' | 'NOT_OPERATOR'
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
-  | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED'
+  | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED'
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
   | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED';
 ```
@@ -803,7 +823,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
 | 내 인증 | `social_links`, `identity_verifications`, `social_verification_requests` (본인 행) | 수동 인증 요청은 최근 50건(`src/lib/trust/load.ts`). 계정마다 같은 계정 ID로 만든 가장 최근 요청으로 상태(코드 대기, 확인 중, 거절 사유, 만료)를 정한다 |
 | 알림 | `notifications` (본인), `read_at`만 갱신 | 알림 센터(JT-601, `src/lib/notifications/`): 최근 50개 + 문구용 `slots`·`venues`·`venue_requests` 조회. 읽음은 `read_at IS NULL`인 본인 행만 갱신 |
-| 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
+| 프로필 | `users` (본인 행), `display_name` `avatar_url` `languages` `current_hotel_id` `email_notifications` `locale`만 수정 | `gender` `nationality` `age_group` `deleted_at`은 수정 불가. `email_notifications`(기본 켜짐)와 `locale`(`en` `ko` `ja` `zh`, 이메일 언어)은 Server Action(`src/lib/profile/`)이 쓴다. 언어는 로그인 직후와 언어를 바꿀 때 저장한다(JT-605). Me 화면(JT-505)의 `display_name`·`languages`도 같은 Server Action이 한 칸씩 update한다. `display_name`은 앞뒤 공백 없이 1~30자, 제어 문자 없음(CHECK `users_display_name_valid`, 위반 23514는 입력 오류로 안내). 가입 시 이름은 `normalize_display_name()`으로 정리하고 없으면 `Traveler`. `languages`는 온보딩 칩 값 1개 이상, 중복 없음 |
 | 신고 | `reports` INSERT (본인 `reporter_id`) | 사유는 CHECK 제약 값. 클라이언트가 넣을 수 있는 칸은 `reporter_id` `target_user_id` `slot_id` `reason` `detail`뿐이고(칸 단위 GRANT, JT-602) `status`는 항상 `new`. `detail`은 500자 이하. 화면은 Server Action(`src/lib/report/`)이 사용자 세션으로 넣는다. 신고자는 본인 신고의 처리 칸(`handled_by` `handled_at` `resolution_note`)을 읽을 수 없다(칸 단위 SELECT, JT-802) |
 | 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
 | 모임 관리 (JT-804) | `slots` + `activity_categories`(이름) + `venues`(이름) + `participants`(모든 상태) + 참가자·호스트 `users.display_name` + `slot_cancellations` + 그 모임의 `reports` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.13). 참가자는 표시 이름·역할·상태만 |

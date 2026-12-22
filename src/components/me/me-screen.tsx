@@ -8,6 +8,7 @@ import { loadMyProfile } from "@/lib/profile/flow";
 import { createClient } from "@/lib/supabase/server";
 import { supportMailto } from "@/lib/support";
 import { EmailAlerts } from "./email-alerts";
+import { DeleteAccount } from "./delete-account";
 import { MeError, MeSignedOut } from "./me-states";
 import { ProfileAbout } from "./profile-about";
 import { ProfileLanguages } from "./profile-languages";
@@ -17,7 +18,7 @@ import { SignOutButton } from "./sign-out-button";
 /**
  * Me 화면 본문(04 1절, JT-505). 요청 시점에 세션으로 내 행을 읽는다.
  * 표시 이름·사용 언어는 수정, 성별·국적·연령대는 읽기 전용(고객지원으로 변경).
- * 신뢰 인증·차단 목록 링크, 앱 언어, 이메일 알림, 로그아웃.
+ * 신뢰 인증·차단 목록 링크, 앱 언어, 이메일 알림, 로그아웃, 탈퇴.
  */
 export async function MeScreen() {
   const result = await loadMyProfile(await createClient());
@@ -43,6 +44,7 @@ export async function MeScreen() {
       </div>
       <EmailAlerts />
       <SignOutButton />
+      <DeleteAccount supportHref={supportMailto(t("deleteSupportSubject"))} />
     </div>
   );
 }

@@ -123,6 +123,9 @@ stateDiagram-v2
   가입직후 --> 온보딩완료: complete_onboarding (19+·약관·개인정보 동의)
   온보딩완료 --> 정지: 운영자가 is_suspended=true
   정지 --> 온보딩완료: 운영자가 해제
+  온보딩완료 --> 탈퇴: delete_account (본인, Me)
+  가입직후 --> 탈퇴: delete_account (본인, Me)
+  탈퇴 --> [*]: Auth soft delete (로그인 불가, 행은 익명으로 남음)
 ```
 
 - 가입 직후(`is_onboarded=false`)에는 개설·합류가 `PROFILE_INCOMPLETE`로 막힌다.
@@ -217,7 +220,7 @@ stateDiagram-v2
 | BR-11 | **성인 확인:** 카테고리 `min_age`가 19 이상이면 `adult_confirmed_at`이 없는 사용자는 개설·합류 불가 (현재 전 카테고리 19) | `join_slot`, `create_slot` |
 | BR-12 | **장소 수용량:** 같은 장소에서 시간이 겹치는 활성 슬롯 수는 `venues.max_concurrent_slots` 미만이어야 개설 가능. **비제휴 장소는 동시에 1개만** | `create_slot` |
 | BR-13 | **시간대:** 저장 UTC(`TIMESTAMPTZ`), 표시·종료 상한 판정은 `Asia/Seoul` | 앱 + DB |
-| BR-14 | **탈퇴:** 삭제가 아니라 익명화. 미래 호스트 슬롯은 취소·승계. **아직 구현되지 않음**(G5) | 후속 |
+| BR-14 | **탈퇴:** 삭제가 아니라 익명화. 본인이 Me에서 바로 한다(정지 중이면 불가). 시작 전 모임에서 빠지고(늦은 취소 아님) 호스트 모임은 승계·취소. 개인정보 칸과 SNS·인증·알림·차단 행을 지우고 지난 기록은 이름 없이 남긴다. 로그인 수단은 Auth soft delete로 없애고 같은 이메일은 새 계정이 된다(D-19, 02 3.18) | `delete_account` + 앱 서버 |
 | BR-15 | **호스트 신뢰 인증:** `host_trust_required` 카테고리는 SNS 인증(`verified_*`) 또는 본인 인증이 1건 이상이어야 개설 가능. 게스트에게는 요구하지 않는다 | `create_slot`, `is_trust_verified` |
 | BR-16 | **SNS 공개:** 기본 비공개, 모임별 동의. 열람은 `get_slot_social_links`만 사용. 호스트가 공개하면 로그인 사용자는 합류 전에도 호스트 계정 열람 가능, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우). Women Only 슬롯은 비참가 비여성에게 비공개 | `get_slot_social_links` |
 | BR-17 | **SNS 변경·삭제:** 계정 ID가 바뀌면 인증 초기화, 연결이 모두 사라지면 모든 모임 공개 해제 | `upsert_social_link`, `remove_social_link` |
@@ -272,7 +275,7 @@ stateDiagram-v2
 | G2 | **수정됨** | 자동 취소된 슬롯의 참가자가 `joined`로 남아 그 시간대에 개설·합류가 막힘 | `slot_maintenance`가 참가자도 `cancelled`로 정리 |
 | G3 | **구현됨** | DB에 관리자 역할이 없었다 | JT-801(D-3): `operators` 표(단일 역할), TOTP 2단계 인증 필수, 감사 로그 `admin_audit_log`(02 3.10) |
 | G4 | **구현됨** | 리뷰 작성 RPC가 없어 `reviews`와 매너 점수 반영 경로가 없었다 | JT-604: `submit_review`, `list_my_review_targets`(BR-24) |
-| G5 | 미구현 | 탈퇴 익명화 RPC 없음 | 후속 |
+| G5 | 해결 | 탈퇴 익명화(`delete_account`, 02 3.18). 남은 한계: 운영자 사용자 화면은 탈퇴 여부를 따로 표시하지 않는다(이름이 Traveler, 온보딩 전으로 보인다) | D-19 |
 | G6 | 검토 | `create_slot`/`join_slot`은 `share_social=true`인데 SNS 연결이 없어도 막지 않는다(열람 결과가 비어 있을 뿐). `set_social_sharing`만 `NO_SOCIAL_LINK` 반환 | UI는 토글을 비활성으로 두고, 서버 보강 여부 결정 |
 | G7 | 결정 필요 | 교체로 나가는 취소는 늦은 취소로 기록하지 않음. 마감 이후 교체로 패널티를 피할 수 있음 | 정책 결정 |
 | G8 | 결정 필요 | 시작 이후에도 체크인 전까지 `leave_slot` 가능(늦은 취소로 처리) | 시작 후 취소를 막을지 결정 |

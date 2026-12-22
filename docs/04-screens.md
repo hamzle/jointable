@@ -588,13 +588,19 @@
 ### S10. 내 프로필 (`/me`)
 
 - 구현 메모(JT-505)
-  - 순서: 표시 이름 카드 → 사용 언어 카드 → "About you"(읽기 전용) → 링크(Verification `/me/trust`, Blocked people `/me/blocks`) → App language → 이메일 알림(JT-605) → Sign out.
+  - 순서: 표시 이름 카드 → 사용 언어 카드 → "About you"(읽기 전용) → 링크(Verification `/me/trust`, Blocked people `/me/blocks`) → App language → 이메일 알림(JT-605) → Sign out → Delete account.
   - 표시 이름: 라벨 "Display name", 안내 "Others see only your first name. Up to 30 characters." 앞뒤 공백을 지우고 저장한다. 바뀌지 않았으면 Save 비활성(aria-disabled). 오류: "Enter a name." / "Use 30 characters or fewer." / "Line breaks and tabs can't be used." 저장되면 토스트 "Your name is saved."
   - 사용 언어: 온보딩과 같은 칩. 하나도 없으면 "Choose at least one language."와 함께 "Save languages" 비활성. 토스트 "Your languages are saved."
   - About you: Country(국기 + 이름 + 코드), Age group, Gender. 수정 컨트롤 없이 "To change these, contact support." 서버 환경변수 `SUPPORT_EMAIL`이 있으면 "Email support"(mailto, 제목 "JoinTable profile change"만, 개인정보 없음). 없으면 문구만.
   - App language: 머리글과 같은 언어 선택(스크린리더 이름 "App language"). 계정에도 저장(JT-605).
   - Sign out: 세션을 끝내고 Tables(`/`)로 간다. 실패하면 "We couldn't sign you out. Try again."
   - 상태: 로딩(카드 스켈레톤), 비로그인("Sign in to see your profile" + 로그인 시트, 로그인 후 /me), 오류(다시 시도). 저장 실패는 카드 아래 "We couldn't save this. Try again."
+- 탈퇴(D-19, 02 3.18)
+  - 맨 아래 보조 버튼 "Delete account"(위험 색). 시트 "Delete your account?": 지워지는 것(이름, 이메일, 국적, 연령대, 성별, 언어, SNS 계정, 인증, 알림, 차단 목록), 시작 전 모임에서 빠짐(호스트면 먼저 합류한 게스트가 승계, 없으면 취소, 늦은 취소 아님), 지난 모임·리뷰·신고는 이름 없이 남음, 같은 이메일로 다시 가입하면 새 계정.
+  - 확인 체크 "I understand this can't be undone."를 켜야 "Delete my account"가 활성(이유 문구). "Keep my account"로 닫는다.
+  - 성공: 같은 시트가 "Your account is deleted" + "You're signed out on this device."로 바뀌고 OK(또는 닫기)를 누르면 첫 화면을 새로 연다.
+  - 실패: "We couldn't finish deleting your account. Try again."(다시 눌러도 안전). 정지된 계정: `ACCOUNT_SUSPENDED` 문구 + "Email support"(`SUPPORT_EMAIL`이 있을 때, 제목 "JoinTable account deletion").
+  - 다른 사람 화면에서 탈퇴한 사람은 이름 없는 "Traveler"(국적·연령대·성별·배지 없음)로 보이고 리뷰 대상에서 빠진다.
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
@@ -647,6 +653,7 @@
 | HOST_ONLY | Only the host can do this. | 호스트만 할 수 있어요. |
 | CONSENT_REQUIRED | Please accept to continue. | 계속하려면 동의가 필요해요. |
 | TERMS_UPDATED | We updated our Terms and Privacy Policy. Please review and accept them to continue. | 이용약관과 개인정보 처리방침이 바뀌었어요. 확인하고 동의하면 계속할 수 있어요. |
+| ACCOUNT_SUSPENDED | Your account is suspended, so it can't be deleted here. Contact support to delete it. | 정지된 계정이라 여기서 탈퇴할 수 없어요. 탈퇴하려면 고객지원에 문의하세요. |
 | ALREADY_ONBOARDED | Your profile is already set up. | 이미 프로필 설정을 마쳤어요. |
 | UNSUPPORTED_PLATFORM | We don't support that platform yet. | 아직 지원하지 않는 플랫폼이에요. |
 | INVALID_HANDLE | Use letters, numbers, dots, underscores or hyphens (up to 64). | 영문, 숫자, 점, 밑줄, 하이픈만 쓸 수 있어요(최대 64자). |

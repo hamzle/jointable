@@ -3,6 +3,7 @@ import "server-only";
 // 호출 전에 권한 검증(QR 서명, 직원 PIN, 운영자 권한 등)을 마쳐야 한다.
 import { callRpc, type Db, type RpcArgs } from "./call";
 import {
+  accountDeleteOk,
   auditLogOk,
   benefitSaveOk,
   curatedVenueSaveOk,
@@ -16,6 +17,10 @@ import {
   venueSaveOk,
   walkTimesReplaceOk,
 } from "./schemas";
+
+/** 탈퇴(익명화). 앱 서버가 로그인 세션으로 본인을 확인한 뒤에만 부른다 */
+export const deleteAccount = (admin: Db, args: RpcArgs<"delete_account">) =>
+  callRpc(admin, "delete_account", args, accountDeleteOk);
 
 export const performCheckIn = (admin: Db, args: RpcArgs<"perform_check_in">) =>
   callRpc(admin, "perform_check_in", args, checkedInOk);

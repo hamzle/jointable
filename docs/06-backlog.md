@@ -664,6 +664,16 @@
 - **결과** 마이그레이션 `20270101000000_legal_consent.sql`(`users.legal_version`, `legal_version()`, `accept_legal`, `legal_consent_outdated`, 세 RPC를 `*_core`로 이름을 바꾸고 같은 이름의 바깥 함수가 확인). pgTAP `legal_consent.test.sql`. 앱 `src/lib/legal/`, `src/components/legal/`, `/terms` `/privacy`. 기존 테스트 픽스처(온보딩 직접 설정)는 현재 버전을 함께 넣는다.
 - **함께 고침** 바텀시트가 닫히며 부른 뒤로가기가 끝나기 전에 다른 시트가 열리면(첫 참여 안내 → 다른 시트) 새 시트가 닫히거나, 새 시트를 닫을 때 페이지를 벗어나던 문제. 닫히며 부른 뒤로가기가 끝난 뒤 새 시트가 기록을 쌓는다(`src/components/ui/bottom-sheet.tsx`).
 
+### 탈퇴(익명화) (01 BR-14, G5, D-19)
+- **상태** Done · **참조** 02 3.18, 04 S10
+- **결정(사용자 확인)** Me 화면의 버튼으로 본인이 바로 탈퇴. 시작 전 모임은 BR-14대로 자동 정리(게스트 참가 취소, 호스트 모임 승계 또는 취소, 늦은 취소 아님, 처리 중 장소 요청 취소). 개인정보는 지우고 지난 참가·리뷰·신고·정지·감사 기록은 이름 없이 남긴다. 같은 이메일로 다시 가입하면 새 계정. 정지 중에는 앱에서 탈퇴할 수 없다(지원 문의).
+- **인수 조건**
+  - Given 로그인 사용자, When Me에서 확인 체크 후 "Delete my account", Then 개인정보 칸이 비고(`display_name='Traveler'`, `deleted_at`), 시작 전 모임에서 빠지고, 이 기기에서 로그아웃되며 다시 로그인할 수 없다.
+  - Given 탈퇴한 사람의 이메일, When 다시 가입하면, Then 새 id의 계정이 생긴다.
+  - Given 정지된 사용자, When 탈퇴하면, Then `ACCOUNT_SUSPENDED` 문구와 고객지원 링크, 아무것도 바뀌지 않는다.
+  - Given 클라이언트(`anon`·`authenticated`), When `delete_account`를 부르면, Then 권한 오류(service role만).
+- **결과** 마이그레이션 `20270102000000_account_deletion.sql`(`users.deleted_at`, `delete_account`, `list_my_review_targets`에서 탈퇴자 제외). pgTAP `account_deletion.test.sql`. 앱 `src/lib/account/`, `src/components/me/delete-account.tsx`. 처리방침 초안의 "Your choices"·"How long we keep it"에 탈퇴를 적었다(법무 검토 전, 버전은 그대로).
+
 ### 9.4 파일럿 출시 체크리스트 (M7 완료 조건)
 
 점검 결과(첫 점검 `bcdd6c3`, 재점검 2026-12-22 `57cca0a`. 근거와 담당별 남은 일): `docs/10-pilot-readiness.md`. 다섯 항목 모두 부분이다.
@@ -680,7 +690,6 @@
 
 | 항목 | 근거 |
 |---|---|
-| 탈퇴 익명화 RPC (BR-14, G5) | 오픈 전 결정(docx 10장 #11). 처리방침의 이용자 권리(삭제 요청)와 이어져 10 2절에서 출시 전 결정 항목으로 올림 |
 | 대기 알림(정원 찬 모임에 자리 생김, G13) | 검토 |
 | 지인 공유·SOS (Phase 1.5) | docx 7-4 |
 | 투어·공연 전용 화면, 집결지 지도 핀, 카테고리별 `details` 폼 | Phase 2~4, `enabled` 전까지 금지 |
@@ -713,6 +722,7 @@
 | D-15 | 오류 모니터링 도구 — **결정: 외부 도구 없이 구조화 로그(Vercel 로그), 서버만 수집(JT-906)** | JT-906 | docx 2.1 |
 | D-16 | 서버 rate limit 저장소(새 라이브러리·서비스 필요 여부) — **결정: Postgres `rate_limits` + `hit_rate_limit`(service role), 새 라이브러리 없음(JT-403)** | JT-403, JT-405, JT-407 | G10, CLAUDE.md 11 |
 | D-17 | pnpm, Vitest, Playwright 확정 — **Vitest·Playwright 채택(JT-008)**, pnpm은 JT-001부터 사용 중 | JT-001 | CLAUDE.md 2 |
+| D-19 | 탈퇴 방식 — **결정: Me 버튼으로 본인이 바로, 시작 전 모임은 BR-14대로 정리, 개인정보 삭제·기록은 익명, 같은 이메일은 새 계정, 정지 중엔 불가(지원 문의)** | 탈퇴(아래 항목) | 01 BR-14, G5 |
 | D-18 | 성능 목표 수치 — **결정: 모바일 4G 프로파일에서 첫 카드 2.5초, LCP 2.5초, CLS 0.1 이하(JT-905)** | JT-905 | docx 8.1 |
 
 ---

@@ -93,7 +93,8 @@
       "ALREADY_VERIFIED": "This account is already verified.",
       "CODE_EXPIRED": "This code expired. Get a new code and try again.",
       "LINK_CHANGED": "The account ID changed. Get a new code for the new ID.",
-      "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue."
+      "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue.",
+      "ACCOUNT_SUSPENDED": "Your account is suspended, so it can't be deleted here. Contact support to delete it."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -856,7 +857,25 @@
     "signedOutTitle": "Sign in to see your profile",
     "signedOutBody": "Your name, languages and settings are kept with your account.",
     "signIn": "Sign in",
-    "error": "We couldn't load your profile. Try again."
+    "error": "We couldn't load your profile. Try again.",
+    "delete": {
+      "open": "Delete account",
+      "title": "Delete your account?",
+      "removed": "Your name, email, country, age group, gender, languages, social accounts, verification, alerts and blocked list are removed.",
+      "tables": "You leave tables that haven't started. If you're hosting one, the guest who joined first becomes the host. If no one else has joined, it's cancelled. Late-cancel rules don't apply.",
+      "kept": "Past tables, reviews and reports stay, without your name.",
+      "again": "You can sign up again with the same email. It will be a new account.",
+      "confirm": "I understand this can't be undone.",
+      "reason": "Check the box to delete your account.",
+      "submit": "Delete my account",
+      "keep": "Keep my account",
+      "error": "We couldn't finish deleting your account. Try again.",
+      "support": "Email support",
+      "doneTitle": "Your account is deleted",
+      "doneBody": "Thanks for joining tables with us. You're signed out on this device.",
+      "ok": "OK"
+    },
+    "deleteSupportSubject": "JoinTable account deletion"
   },
   "placeRequests": {
     "title": "Place requests",
@@ -1738,11 +1757,11 @@
         },
         "retention": {
           "title": "How long we keep it",
-          "body": "[To be added after legal review]"
+          "body": "When you delete your account, we remove your name, email, profile details, social accounts, verification results, alerts and blocked list right away. Records of past tables, reviews and reports stay without your name. [To be added after legal review]"
         },
         "rights": {
           "title": "Your choices",
-          "body": "You can change your profile and social accounts in Me, turn off email alerts in Me or from any alert email, and stop sharing your social accounts for a table. [To be added after legal review]"
+          "body": "You can change your profile and social accounts in Me, turn off email alerts in Me or from any alert email, stop sharing your social accounts for a table, and delete your account in Me. [To be added after legal review]"
         },
         "changes": {
           "title": "Changes to this policy",
