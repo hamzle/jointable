@@ -720,7 +720,7 @@
       "slot_auto_cancelled": "{title} was cancelled because not enough people joined.",
       "slot_cancelled": "{title} was cancelled. Sorry for the change of plans. Find another {group, select, dining {table} other {group}}.",
       "host_promoted": "You're now the host of {title}.",
-      "reminder": "{title} starts in 2 hours.",
+      "reminder": "{time, select, none {{title} starts soon.} other {{title} starts at {time}.}} Check in at the place from 30 minutes before.",
       "venue_request_approved": "Good news. {venue} confirmed your group. Host your table now.",
       "venue_request_rejected": "We couldn't get {place}. Here are other places.",
       "venue_request_expired": "Your place request expired.",

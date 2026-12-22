@@ -446,7 +446,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 ### 3.8 이메일 알림 발송 (JT-605, D-4)
 
-이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `slot_cancelled`(JT-804) `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired` `social_verification_approved` `social_verification_rejected`(JT-502, `email_notification_types()`). 리마인더와 확정 해제는 인앱만.
+이메일로도 보내는 알림: `slot_confirmed` `slot_auto_cancelled` `slot_cancelled`(JT-804) `host_promoted` `venue_request_approved` `venue_request_rejected` `venue_request_expired` `social_verification_approved` `social_verification_rejected`(JT-502) `reminder`(I-7, `email_notification_types()`). 확정 해제만 인앱만.
 
 - **상태:** `notifications.email_state` = `none`(대상 아님) → `pending` → `sending` → `sent` / `skipped`(수신 끔, 주소 없음, 하루 지난 알림) / `failed`(3회 실패). 넣을 때 트리거가 정하고 클라이언트는 바꿀 수 없다. 배포 전에 있던 알림은 `none`이라 보내지 않는다.
 - `claim_email_notifications(p_limit)` (service role만): 받을 수 없는 행을 `skipped`로 닫고, `pending`(또는 10분 넘게 멈춘 `sending`) 행을 최대 100개 `sending`으로 바꿔 돌려준다(`out_id` `out_user_id` `out_type` `out_payload` `out_email` `out_locale` `out_created_at`). 주소는 `auth.users.email`을 우선한다. 언어는 `users.locale`, 없으면 `en`.
@@ -757,7 +757,8 @@ type MyBlock = {
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
-| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 노쇼(매너 점수 차감) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) 순서로 처리. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
+| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 노쇼(매너 점수 차감) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
+| `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
 | `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |
 | `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
 | `email_notification_types()` / `notifications_set_email_state()` | 이메일 대상 알림 종류와, 알림을 넣을 때 발송 상태를 정하는 트리거(JT-605). 클라이언트 실행 권한 없음 |

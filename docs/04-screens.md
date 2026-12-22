@@ -532,7 +532,7 @@
 | slot_auto_cancelled | "{title} was cancelled because not enough people joined." | 피드 |
 | slot_cancelled | "{title} was cancelled. Sorry for the change of plans. Find another table." (운영자 강제 취소 JT-804, 사유는 알리지 않는다) | 피드 |
 | host_promoted | "You're now the host of {title}." | 상세 |
-| reminder | "{title} starts in 2 hours." | My |
+| reminder | "{title} starts at {time}. Check in at the place from 30 minutes before." `{time}`은 서울 시각 "18:30". 모임을 읽을 수 없으면 "{title} starts soon." 확정 모임에만 시작 2시간 전에 한 번(I-7, 인앱 + 이메일) | My |
 | venue_request_approved | "Good news. {venue} confirmed your group. Host your table now." | My(요청 카드), S4 |
 | venue_request_rejected | "We couldn't get {place}. Here are other places." | My(요청 카드) |
 | venue_request_expired | "Your place request expired." | My(요청 카드) |

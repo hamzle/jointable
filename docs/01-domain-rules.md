@@ -211,7 +211,7 @@ stateDiagram-v2
 | BR-06 | **취소·노쇼:** `cancel_deadline` 이후 취소는 늦은 취소로 기록하고 매너 점수를 차감한다(예시 −0.5). 종료 후까지 체크인하지 않으면 `no_show`(예시 −1.0). 수치는 운영 정책으로 확정 | `leave_slot`, `slot_maintenance` |
 | BR-07 | **체크인:** 확정된 슬롯의 `joined` 참가자만, 체크인 창 안에서, 1회. `verified_visits`는 서버 함수에서만 증가하며 `host_code` 슬롯은 체크인 인원이 `min` 이상일 때만 인정한다(BR-22). `host_code` 슬롯의 호스트는 체크인 코드를 받는 순간 체크인한다(JT-404b) | `perform_check_in`, `issue_checkin_code` |
 | BR-08 | **혜택:** 체크인 인원이 `min_checked_in` 이상이면 체크인한 전원에게 1인 1회 발급. 사용은 서버가 기록 | `perform_check_in`, `redeem_benefit` |
-| BR-09 | **자동 처리(5분 주기):** ① `confirm_deadline`까지 `open`이면 슬롯 취소 + 참가자 취소 + 알림 ② 종료 후 `joined`는 `no_show` ③ `confirmed`/`full` 슬롯은 `completed` ④ 장소 요청 만료 + 알림 | `slot_maintenance` |
+| BR-09 | **자동 처리(5분 주기):** ① `confirm_deadline`까지 `open`이면 슬롯 취소 + 참가자 취소 + 알림 ② 종료 후 `joined`는 `no_show` ③ `confirmed`/`full` 슬롯은 `completed` ④ 장소 요청 만료 + 알림 ⑤ 리마인더: `confirmed`/`full` 모임의 `joined` 참가자(호스트 포함)에게 시작 2시간 전(`reminder_lead()`)부터 시작 전까지 한 번(`reminder`, 인앱 + 이메일, I-7). 보낸 리마인더는 취소·나가기 뒤에도 남는다 | `slot_maintenance` |
 | BR-10 | **차단:** 차단 관계(방향 무관)의 사용자가 활성 참가 중인 슬롯에는 합류할 수 없다. 사유는 노출하지 않는다(`NOT_AVAILABLE`) | `join_slot` |
 | BR-11 | **성인 확인:** 카테고리 `min_age`가 19 이상이면 `adult_confirmed_at`이 없는 사용자는 개설·합류 불가 (현재 전 카테고리 19) | `join_slot`, `create_slot` |
 | BR-12 | **장소 수용량:** 같은 장소에서 시간이 겹치는 활성 슬롯 수는 `venues.max_concurrent_slots` 미만이어야 개설 가능. **비제휴 장소는 동시에 1개만** | `create_slot` |

@@ -20,7 +20,7 @@ const CONFIG = { resendApiKey: "re_test", from: "JoinTable <alerts@jointable.tes
 const view = (over: Partial<NotificationView> = {}): NotificationView => ({
   id: "n1",
   type: "slot_confirmed",
-  values: { title: "Samgyeopsal night", group: "dining", n: 1, venue: null, place: null, platform: "other" },
+  values: { title: "Samgyeopsal night", group: "dining", n: 1, venue: null, place: null, platform: "other", start: null },
   href: `/slots/${SLOT}`,
   unread: true,
   createdAt: "2026-12-19T09:00:00Z",
@@ -46,7 +46,7 @@ describe("emailContent", () => {
 
   it("escapes user text in HTML and falls back when the table can't be read", () => {
     const mail = emailContent({
-      view: view({ values: { title: '<b>"Hi"</b>', group: "dining", n: 1, venue: null, place: null, platform: "other" } }),
+      view: view({ values: { title: '<b>"Hi"</b>', group: "dining", n: 1, venue: null, place: null, platform: "other", start: null } }),
       locale: "en",
       messages: en,
       appUrl: APP,
@@ -57,8 +57,35 @@ describe("emailContent", () => {
     const unknown = emailContent({ view: view({ type: "unknown", href: null }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
     expect(unknown.subject).toBe("You have an update.");
     expect(unknown.text).toContain(`${APP}/notifications`);
-    const untitled = emailContent({ view: view({ values: { title: null, group: "tour", n: 1, venue: null, place: null, platform: "other" } }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
+    const untitled = emailContent({ view: view({ values: { title: null, group: "tour", n: 1, venue: null, place: null, platform: "other", start: null } }), locale: "en", messages: en, appUrl: APP, unsubscribeUrl: "u" });
     expect(untitled.subject).toBe("Your group is confirmed: your group");
+  });
+});
+
+describe("reminder email (I-7)", () => {
+  it("says the start time in Seoul and how to check in", () => {
+    const mail = emailContent({
+      view: view({ type: "reminder", href: "/my", values: { title: "Samgyeopsal night", group: "dining", n: 1, venue: null, place: null, platform: "other", start: "2026-12-19T09:30:00Z" } }),
+      locale: "en",
+      messages: en,
+      appUrl: APP,
+      unsubscribeUrl: `${APP}/u`,
+    });
+    expect(mail.text).toContain("Samgyeopsal night starts at 18:30. Check in at the place from 30 minutes before.");
+    expect(mail.text).toContain(`${APP}/my`);
+  });
+
+  it("falls back to 'soon' when the table can't be read", async () => {
+    const ko = await loadMessages("ko");
+    const mail = emailContent({
+      view: view({ type: "reminder", href: "/my", values: { title: null, group: "dining", n: 1, venue: null, place: null, platform: "other", start: null } }),
+      locale: "ko",
+      messages: ko,
+      appUrl: APP,
+      unsubscribeUrl: `${APP}/u`,
+    });
+    expect(mail.text).toContain("곧 시작해요");
+    expect(mail.text).not.toContain("none");
   });
 });
 

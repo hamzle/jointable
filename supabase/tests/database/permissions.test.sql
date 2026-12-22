@@ -178,6 +178,7 @@ INSERT INTO server_only_calls VALUES
      'admin_save_hotel(uuid, text, text, text, double precision, double precision, boolean, uuid)'),
   ($$SELECT admin_rotate_hotel_code(gen_random_uuid(), auth.uid())$$, 'admin_rotate_hotel_code(uuid, uuid)'),
   ($$SELECT admin_replace_walk_times(gen_random_uuid(), auth.uid(), '[]'::jsonb)$$, 'admin_replace_walk_times(uuid, uuid, jsonb)'),
+  ($$SELECT reminder_lead()$$, 'reminder_lead()'),
   ($$SELECT new_hotel_code()$$, 'new_hotel_code()'),
   ($$SELECT admin_save_curated_venue(auth.uid(), 'x', NULL, 'restaurant', 'hongdae', 'x', 37.5, 126.9, NULL, false, NULL, true)$$,
      'admin_save_curated_venue(uuid, text, text, text, text, text, double precision, double precision, text, boolean, integer, boolean, uuid)'),

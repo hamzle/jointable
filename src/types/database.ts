@@ -885,6 +885,9 @@ isOneToOne: false
 "refresh_slot_status":
 { Args: { "p_slot_id": string }; Returns: undefined
                            },
+"reminder_lead":
+{ Args: Record<PropertyKey, never>; Returns: string
+                           },
 "remove_social_link":
 { Args: { "p_platform": string }; Returns: Json
                            },

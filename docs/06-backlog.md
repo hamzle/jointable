@@ -453,7 +453,7 @@
   - Given 04 S7 표의 8개 타입, When 각각 렌더링하면, Then 문구와 이동 경로가 표와 같다. 알 수 없는 타입은 일반 문구로 표시되고 화면이 깨지지 않는다.
   - Given 모임이 확정되면, When 알림 화면을 열어 두고 있으면, Then 새 알림이 실시간으로 맨 위에 나타난다.
   - Given "Mark all as read", When 누르면, Then 내 알림의 `read_at`만 채워진다.
-- **확인 필요** `reminder` 알림을 만드는 서버 경로가 문서에 없다(7절 I-7). 이 항목은 표시만 맡는다(payload는 `slot_id`로 가정).
+- **해소(I-7)** `reminder`는 `slot_maintenance` 5단계가 만든다(아래 I-7 리마인더).
 - **결정(구현 중 기본안)** `venue_request_approved`는 `/slots/new`로 이동. `slot_unconfirmed`의 인원은 현재 모임 값으로 계산. 최근 50개만 표시.
 
 ### JT-602 신고
@@ -478,6 +478,15 @@
 - **상태** Done · **선행** JT-401
 - **범위** 종료 후 "How was your table?" 별점 + 태그, 참가자별, 건너뛰기. 매너 점수 반영 규칙 포함.
 - **결정(D-10)** 체크인한 사람끼리 종료 후 7일 안에, 대상마다 1회. 매너 점수는 별점별 소폭 가감(5 +0.2 ~ 1 −0.5, 예시값). 태그는 긍정 5 + 부정 3. 개별 리뷰는 작성자만 읽는다(받은 사람이 읽던 RLS를 좁힘). 마이그레이션 `20261219000300_reviews.sql`, pgTAP `reviews.test.sql`, 01 BR-24, 02 2.13·2.14.
+
+### I-7 리마인더
+- **상태** Done · **선행** JT-601, JT-605, JT-901 · **참조** 01 BR-09, 02 3.8·6절, 04 S7
+- **결정(사용자 확인)** 확정(`confirmed`/`full`) 모임의 참여 중(`joined`) 참가자(호스트 포함)에게 시작 2시간 전에 한 번. 2시간 전이 지난 뒤 확정·합류해도 시작 전이면 보낸다. 미확정 모임에는 보내지 않는다(자동 취소될 수 있음). 인앱 + 이메일. "체크인 오픈" 알림은 만들지 않고 리마인더 문구에 체크인 안내를 넣는다. 보낸 리마인더는 모임이 취소되거나 나가도 그대로 두고, 링크는 My.
+- **인수 조건**
+  - Given 90분 뒤 시작하는 확정 모임, When 크론이 돌면, Then `joined`인 호스트·게스트만 `reminder`를 받는다(체크인한 사람, 취소한 사람 제외). 3시간 뒤 시작, 미확정, 이미 시작한 모임은 받지 않는다.
+  - Given 이미 리마인더를 받은 사람, When 크론이 다시 돌거나 나갔다가 다시 합류하면, Then 두 번 받지 않는다.
+  - Given 리마인더, When 알림 화면이나 메일로 보면, Then "{title} starts at 18:30. Check in at the place from 30 minutes before."(서울 시각)가 보이고 My로 이동한다.
+- **결과** 마이그레이션 `20261231000000_slot_reminders.sql`(`reminder_lead()`, `notifications_reminder_once`, `slot_maintenance` 5단계, `email_notification_types()`에 `reminder`). pgTAP `slot_reminders.test.sql`. 문구는 `notifications.types.reminder`(시작 시각은 `values.start`).
 
 ### JT-605 이메일 알림
 - **상태** Done · **선행** JT-601
@@ -709,7 +718,7 @@
 | I-4 | CLAUDE.md 8절은 `host_code`를 "투어·공연"으로 적었지만, 01 BR-21은 비제휴 다이닝도 `host_code` | 01을 따름. CLAUDE.md 문구 수정 권장 |
 | I-5 | docx는 자동 취소를 "시작 1시간 전"으로만 설명, 01은 비제휴 3시간 전 | 01을 따름 |
 | I-6 | 04 S6의 "운영자 수동 확인 요청"을 저장할 테이블·RPC가 01·02에 없다 | 해소: D-12 결정, `social_verification_requests`와 02 2.15·3.16(JT-502·806) |
-| I-7 | 04 S7과 docx의 `reminder`(시작 2시간 전), "체크인 오픈" 알림을 만드는 서버 경로가 01·02에 없다(`slot_maintenance`에 없음) | JT-601은 표시만 맡음. 생성 경로를 정해야 함 |
+| I-7 | 04 S7과 docx의 `reminder`(시작 2시간 전), "체크인 오픈" 알림을 만드는 서버 경로가 01·02에 없다(`slot_maintenance`에 없음) | **해소**: `slot_maintenance` 5단계(확정 모임, 시작 2시간 전, 인앱 + 이메일). 체크인 오픈 알림은 만들지 않고 리마인더 문구에 안내(6절 I-7 리마인더) |
 | I-8 | 혜택 직원 확인 흐름이 04("Show to staff" 전체 화면)와 02(앱 서버가 PIN 검증)에서 어디서 PIN을 넣는지 정해지지 않았다 | 해소: D-14 결정(참가자 화면에 직원이 PIN 입력), JT-407 Done |
 | I-9 | SNS 링크를 앱이 생성한다고 했지만 LINE, KakaoTalk, WeChat은 ID만으로 공개 프로필 URL을 만들 수 없는 경우가 있다 | JT-211에서 ID 복사로 대체해 구현(`lib/social/url.ts`). 공개 링크 방식이 정해지면 그 파일만 바꾼다. 확인 필요 |
 | I-10 | 04 S2 카드 와이어프레임은 영어 문구 "3 of 6 seats taken"을, 05 6.1은 한국어 문구를 예시로 든다. 두 언어 키를 모두 만드는 것으로 해석 | JT-201에서 en·ko 둘 다 정의 |

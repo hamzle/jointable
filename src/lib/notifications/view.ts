@@ -27,7 +27,7 @@ export type NotificationRow = {
   created_at: string;
 };
 
-export type SlotInfo = { title: string; min: number; joined: number; group: string };
+export type SlotInfo = { title: string; min: number; joined: number; group: string; start: string };
 
 export type NotificationContext = {
   slots: ReadonlyMap<string, SlotInfo>;
@@ -50,6 +50,8 @@ export type NotificationView = {
     place: string | null;
     /** SNS 플랫폼 코드(JT-502). 문구가 select로 이름을 고른다. 모르면 "other" */
     platform: string;
+    /** 모임 시작 시각(ISO). 리마인더(I-7) 문구가 서울 시각 "18:30"으로 보인다. 모임을 읽을 수 없으면 null */
+    start: string | null;
   };
   href: NotificationHref | null;
   unread: boolean;
@@ -89,7 +91,7 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
     unread: row.read_at === null,
     createdAt: row.created_at,
   };
-  const empty = { title: null, group: DEFAULT_GROUP, n: 0, venue: null, place: null, platform: "other" };
+  const empty = { title: null, group: DEFAULT_GROUP, n: 0, venue: null, place: null, platform: "other", start: null };
   const unknown: NotificationView = { ...base, type: "unknown", values: empty, href: null };
   if (!isKnown(row.type)) return unknown;
   const type = row.type;
@@ -113,7 +115,7 @@ export function notificationView(row: NotificationRow, ctx: NotificationContext)
       return {
         ...base,
         type,
-        values: { ...empty, title: slot?.title ?? null, group: slot?.group ?? DEFAULT_GROUP, n },
+        values: { ...empty, title: slot?.title ?? null, group: slot?.group ?? DEFAULT_GROUP, n, start: slot?.start ?? null },
         href,
       };
     }

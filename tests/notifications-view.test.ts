@@ -6,7 +6,7 @@ const SLOT = "00000000-0000-4000-8000-00000000c001";
 const VENUE = "00000000-0000-4000-8000-000000000201";
 const REQUEST = "00000000-0000-4000-8000-00000000e001";
 const ctx: NotificationContext = {
-  slots: new Map([[SLOT, { title: "Samgyeopsal night", min: 4, joined: 3, group: "dining" }]]),
+  slots: new Map([[SLOT, { title: "Samgyeopsal night", min: 4, joined: 3, group: "dining", start: "2026-12-19T11:30:00Z" }]]),
   venues: new Map([[VENUE, "Yeonnam Hansang"]]),
   requests: new Map([[REQUEST, "Mangwon Noodle House"]]),
 };
@@ -57,6 +57,12 @@ describe("notificationView (04 S7 table)", () => {
     expect(notificationView(row("venue_request_rejected", { request_id: REQUEST }), ctx).values.place).toBe(
       "Mangwon Noodle House",
     );
+  });
+
+  it("passes the table's start time for reminders, or null when the table can't be read (I-7)", () => {
+    expect(notificationView(row("reminder", { slot_id: SLOT }), ctx).values.start).toBe("2026-12-19T11:30:00Z");
+    const other = "00000000-0000-4000-8000-00000000c002";
+    expect(notificationView(row("reminder", { slot_id: other }), ctx).values).toMatchObject({ title: null, start: null });
   });
 
   it("leaves the title empty when the table can't be read, and needs at least one more", () => {

@@ -29,7 +29,7 @@ UPDATE notifications SET email_state = 'none' WHERE email_state IN ('pending','s
 -- 1. 이메일 대상 종류만 pending
 INSERT INTO notifications (id, user_id, type, payload) VALUES
   ('00000000-0000-4000-9000-0000000000e1', '00000000-0000-4000-a000-0000000000d1', 'slot_confirmed', '{"slot_id":"00000000-0000-4000-8000-000000000001"}'),
-  ('00000000-0000-4000-9000-0000000000e2', '00000000-0000-4000-a000-0000000000d1', 'reminder', '{}'),
+  ('00000000-0000-4000-9000-0000000000e2', '00000000-0000-4000-a000-0000000000d1', 'slot_unconfirmed', '{}'),  -- 인앱만(리마인더는 I-7부터 이메일 대상)
   ('00000000-0000-4000-9000-0000000000e3', '00000000-0000-4000-a000-0000000000d2', 'host_promoted', '{}'),
   ('00000000-0000-4000-9000-0000000000e4', '00000000-0000-4000-a000-0000000000d3', 'host_promoted', '{}');
 INSERT INTO notifications (id, user_id, type, payload, created_at, email_state) VALUES

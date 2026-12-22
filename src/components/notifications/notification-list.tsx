@@ -78,6 +78,8 @@ function NotificationItem({ item, now, onError }: { item: NotificationView; now:
           venue: v.venue ?? t("somePlace"),
           place: v.place ?? t("somePlace"),
           platform: v.platform,
+          // 리마인더(I-7): 시작 시각(서울). 모임을 읽을 수 없으면 "곧" 문구
+          time: v.start ? timeLabel(new Date(v.start), locale) : "none",
         });
 
   const created = new Date(item.createdAt);

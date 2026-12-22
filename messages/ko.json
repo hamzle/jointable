@@ -720,7 +720,7 @@
       "slot_auto_cancelled": "인원이 모이지 않아 {title}이(가) 취소됐어요.",
       "slot_cancelled": "{title}이(가) 취소됐어요. 계획이 바뀌어 죄송해요. 다른 모임을 찾아보세요.",
       "host_promoted": "이제 {title}의 호스트예요.",
-      "reminder": "{title}이(가) 2시간 뒤에 시작해요.",
+      "reminder": "{time, select, none {{title}이(가) 곧 시작해요.} other {{title}이(가) {time}에 시작해요.}} 시작 30분 전부터 장소에서 체크인하세요.",
       "venue_request_approved": "좋은 소식이에요. {venue}에서 예약을 확인해 줬어요. 지금 테이블을 열어 보세요.",
       "venue_request_rejected": "{place}은(는) 어렵다고 해요. 다른 장소를 찾아보세요.",
       "venue_request_expired": "장소 요청이 만료됐어요.",

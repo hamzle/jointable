@@ -5,6 +5,7 @@ import { createTranslator } from "next-intl";
 import type { Messages } from "@/lib/i18n/messages";
 import type { Locale } from "@/lib/i18n/routing";
 import type { NotificationView } from "@/lib/notifications/view";
+import { timeLabel } from "@/lib/slot/when";
 
 export type EmailContent = { subject: string; text: string; html: string };
 
@@ -45,6 +46,7 @@ export function emailContent({
           venue: v.venue ?? tn("somePlace"),
           place: v.place ?? tn("somePlace"),
           platform: v.platform,
+          time: v.start ? timeLabel(new Date(v.start), locale) : "none",
         });
   const subject = line.length > SUBJECT_MAX ? `${line.slice(0, SUBJECT_MAX - 1)}…` : line;
   const openUrl = `${appUrl}${view.href ?? "/notifications"}`;

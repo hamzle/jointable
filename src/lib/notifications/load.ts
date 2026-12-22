@@ -50,7 +50,7 @@ export async function loadNotificationContext(
     ids.slots.length
       ? db
           .from("slots")
-          .select("id, title, min_participants, joined_count, activity_categories(group_code)")
+          .select("id, title, min_participants, joined_count, start_time, activity_categories(group_code)")
           .in("id", ids.slots)
       : null,
     ids.venues.length ? db.from("venues").select("id, name_ko, name_en").in("id", ids.venues) : null,
@@ -62,7 +62,13 @@ export async function loadNotificationContext(
     slots: new Map(
       (slots?.data ?? []).map((s): [string, SlotInfo] => [
         s.id,
-        { title: s.title, min: s.min_participants, joined: s.joined_count, group: s.activity_categories?.group_code ?? DEFAULT_GROUP },
+        {
+          title: s.title,
+          min: s.min_participants,
+          joined: s.joined_count,
+          group: s.activity_categories?.group_code ?? DEFAULT_GROUP,
+          start: s.start_time,
+        },
       ]),
     ),
     venues: new Map((venues?.data ?? []).map((v) => [v.id, locale === "ko" ? v.name_ko : (v.name_en ?? v.name_ko)])),

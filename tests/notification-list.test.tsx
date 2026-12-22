@@ -27,7 +27,7 @@ import { NotificationList } from "@/components/notifications/notification-list";
 
 const USER = "00000000-0000-4000-a000-0000000000a1";
 const NOW = "2026-12-19T10:00:00Z";
-const values = { title: "Samgyeopsal night", group: "dining", n: 2, venue: "Yeonnam Hansang", place: "Mangwon Noodle House", platform: "instagram" };
+const values = { title: "Samgyeopsal night", group: "dining", n: 2, venue: "Yeonnam Hansang", place: "Mangwon Noodle House", platform: "instagram", start: "2026-12-19T11:30:00Z" };
 const item = (over: Partial<NotificationView>): NotificationView => ({
   id: "n1",
   type: "slot_confirmed",
@@ -63,7 +63,7 @@ describe("NotificationList", () => {
       ["slot_auto_cancelled", "Samgyeopsal night was cancelled because not enough people joined.", "/"],
       ["slot_cancelled", "Samgyeopsal night was cancelled. Sorry for the change of plans. Find another table.", "/"],
       ["host_promoted", "You're now the host of Samgyeopsal night.", "/slots/s1"],
-      ["reminder", "Samgyeopsal night starts in 2 hours.", "/my"],
+      ["reminder", "Samgyeopsal night starts at 20:30. Check in at the place from 30 minutes before.", "/my"],
       ["venue_request_approved", "Good news. Yeonnam Hansang confirmed your group. Host your table now.", "/slots/new"],
       ["venue_request_rejected", "We couldn't get Mangwon Noodle House. Here are other places.", "/my"],
       ["venue_request_expired", "Your place request expired.", "/my"],
