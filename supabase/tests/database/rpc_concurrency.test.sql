@@ -2,6 +2,8 @@
 -- 서로 다른 DB 연결 두 개(a, b)가 같은 모임의 마지막 자리에 join_slot을 부른다.
 -- 다른 연결이 보려면 픽스처가 커밋되어야 하므로 setup 연결로 넣고 마지막에 지운다(시작할 때도 지운다).
 -- 연결 주소는 pg_prove가 접속한 주소(inet_server_addr)이고, 비밀번호는 로컬 Supabase 기본값이다.
+-- 시드에 의존하지 않는다: 커밋하는 픽스처에 전용 장소(…c000-0000000009c0)를 직접 넣고 지운다(공용 픽스처는 트랜잭션 안이라
+-- 다른 연결에서 보이지 않는다). 그 비밀번호로 접속할 수 없는 DB(스테이징 등)에서는 실패 대신 건너뛰었다고 보고한다.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
 CREATE EXTENSION IF NOT EXISTS dblink WITH SCHEMA extensions;
@@ -12,16 +14,25 @@ SELECT no_plan();
 CREATE SCHEMA tests;
 \ir ../helpers/invariants.psql
 
--- 픽스처 id: 사용자 …0000009a0~9a3, 모임 …0000009b0~9b5
-CREATE FUNCTION tests.conn(p_name TEXT) RETURNS TEXT LANGUAGE sql AS $$
-  SELECT dblink_connect(p_name, format('host=%s port=%s dbname=%s user=postgres password=postgres',
-                                       host(inet_server_addr()), inet_server_port(), current_database()))
-$$;
+-- 픽스처 id: 사용자 …0000009a0~9a3, 모임 …0000009b0~9b5, 장소 …0000009c0
+-- 접속에 성공하면 true. 실패(비밀번호가 다른 DB, 소켓 접속 등)하면 false
+CREATE FUNCTION tests.try_conn(p_name TEXT) RETURNS BOOLEAN LANGUAGE plpgsql AS $$
+BEGIN
+  IF inet_server_addr() IS NULL THEN
+    RETURN FALSE;
+  END IF;
+  PERFORM dblink_connect(p_name, format('host=%s port=%s dbname=%s user=postgres password=postgres',
+                                        host(inet_server_addr()), inet_server_port(), current_database()));
+  RETURN TRUE;
+EXCEPTION WHEN OTHERS THEN
+  RETURN FALSE;
+END $$;
 
 CREATE FUNCTION tests.cleanup_sql() RETURNS TEXT LANGUAGE sql AS $$ SELECT $q$
   DELETE FROM notifications WHERE user_id::TEXT LIKE '00000000-0000-4000-a000-0000000009a_';
   DELETE FROM participants WHERE slot_id::TEXT LIKE '00000000-0000-4000-c000-0000000009b_';
   DELETE FROM slots WHERE id::TEXT LIKE '00000000-0000-4000-c000-0000000009b_';
+  DELETE FROM venues WHERE id = '00000000-0000-4000-c000-0000000009c0';
   DELETE FROM auth.users WHERE id::TEXT LIKE '00000000-0000-4000-a000-0000000009a_';
 $q$ $$;
 
@@ -45,13 +56,16 @@ CREATE FUNCTION tests.active(p_slot UUID) RETURNS INT LANGUAGE sql AS $$
   SELECT COUNT(*)::INT FROM participants WHERE slot_id = p_slot AND status IN ('joined','checked_in')
 $$;
 
-SELECT tests.conn('setup');
-SELECT tests.conn('a');
-SELECT tests.conn('b');
+SELECT tests.try_conn('setup') AND tests.try_conn('a') AND tests.try_conn('b') AS dblink_ok \gset
+\if :dblink_ok
 SELECT dblink_exec('setup', tests.cleanup_sql());
 
 -- 사용자 h(호스트), x(먼저 앉은 게스트), a, b. 모임 6개: 하루 간격, 각 90분, max 3
 SELECT dblink_exec('setup', $q$
+  INSERT INTO venues (id, venue_type, source, verification_status, name_ko, name_en, area_code, address,
+                      latitude, longitude, max_concurrent_slots)
+  VALUES ('00000000-0000-4000-c000-0000000009c0', 'restaurant', 'partner', 'approved', '동시성 테스트', 'Race test',
+          'hongdae', 'test only', 37.556, 126.923, 2);
   INSERT INTO auth.users (id, aud, role, email)
   SELECT ('00000000-0000-4000-a000-0000000009a' || n)::UUID, 'authenticated', 'authenticated', 'race' || n || '@test.local'
     FROM generate_series(0, 3) n;
@@ -62,7 +76,7 @@ SELECT dblink_exec('setup', $q$
                      min_participants, max_participants, cancel_deadline, checkin_method, confirm_deadline,
                      venue_source, joined_count, status)
   SELECT ('00000000-0000-4000-c000-0000000009b' || n)::UUID, '00000000-0000-4000-a000-0000000009a0', 'dining_meal',
-         '00000000-0000-4000-8000-000000000201', 'race ' || n,
+         '00000000-0000-4000-c000-0000000009c0', 'race ' || n,
          date_trunc('hour', NOW()) + make_interval(days => 3 + n), date_trunc('hour', NOW()) + make_interval(days => 3 + n, mins => 90),
          2, 3, date_trunc('hour', NOW()) + make_interval(days => 3 + n, hours => -2), 'venue_qr',
          date_trunc('hour', NOW()) + make_interval(days => 3 + n, hours => -1), 'partner', 2, 'confirmed'
@@ -174,6 +188,9 @@ SELECT is((SELECT COUNT(*)::INT FROM slots WHERE id::TEXT LIKE '00000000-0000-40
 SELECT dblink_disconnect('setup');
 SELECT dblink_disconnect('a');
 SELECT dblink_disconnect('b');
+\else
+SELECT skip('dblink로 같은 DB에 다시 접속할 수 없다(로컬 Supabase 기본 비밀번호가 아님). 동시 합류 테스트를 건너뛴다');
+\endif
 
 SELECT * FROM finish();
 ROLLBACK;
