@@ -48,6 +48,7 @@ describe("server-only boundary", () => {
     "src/lib/admin/hotels.ts",
     "src/lib/admin/venue-requests.ts",
     "src/lib/admin/social-verifications.ts",
+    "src/lib/admin/walk-times.ts",
     "src/lib/admin/staff-pin.ts",
     "src/lib/qr/index.ts",
     "src/lib/qr/payload.ts",

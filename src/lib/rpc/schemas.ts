@@ -64,6 +64,11 @@ export const curatedVenueSaveOk = z
   .transform(({ venue_id, created }) => ({ venueId: venue_id, created }));
 
 // log_admin_action(JT-801): 감사 로그 행 id
+/** admin_replace_walk_times(JT-808): 한 숙소의 도보 시간을 바꾼 건수 */
+export const walkTimesReplaceOk = z
+  .looseObject({ added: z.number().int(), updated: z.number().int(), removed: z.number().int(), unchanged: z.number().int(), total: z.number().int() })
+  .transform(({ added, updated, removed, unchanged, total }) => ({ added, updated, removed, unchanged, total }));
+
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 
 export const createSlotOk = z.object({ slot_id: z.guid() });

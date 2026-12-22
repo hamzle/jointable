@@ -14,6 +14,7 @@ import {
   slotCancelOk,
   userSuspensionOk,
   venueSaveOk,
+  walkTimesReplaceOk,
 } from "./schemas";
 
 export const performCheckIn = (admin: Db, args: RpcArgs<"perform_check_in">) =>
@@ -63,6 +64,10 @@ export const adminSaveHotel = (admin: Db, args: RpcArgs<"admin_save_hotel">) =>
 
 export const adminRotateHotelCode = (admin: Db, args: RpcArgs<"admin_rotate_hotel_code">) =>
   callRpc(admin, "admin_rotate_hotel_code", args, emptyOk);
+
+/** admin_replace_walk_times(JT-808, D-7): 한 숙소의 도보 시간을 목록 내용으로 바꾼다 */
+export const adminReplaceWalkTimes = (admin: Db, args: RpcArgs<"admin_replace_walk_times">) =>
+  callRpc(admin, "admin_replace_walk_times", args, walkTimesReplaceOk);
 
 export const adminSaveCuratedVenue = (admin: Db, args: RpcArgs<"admin_save_curated_venue">) =>
   callRpc(admin, "admin_save_curated_venue", args, curatedVenueSaveOk);

@@ -758,6 +758,9 @@ isOneToOne: false
             "admin_cancel_slot":
 { Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
                            },
+"admin_replace_walk_times":
+{ Args: { "p_hotel_id": string,"p_operator": string,"p_rows": Json }; Returns: Json
+                           },
 "admin_resolve_social_verification":
 { Args: { "p_decision": string,"p_operator": string,"p_reject_reason"?: string,"p_request_id": string }; Returns: Json
                            },

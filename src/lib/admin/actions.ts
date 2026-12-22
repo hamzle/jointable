@@ -9,6 +9,13 @@ import { setReportStatus, type ReportStatus } from "./reports";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
 import { resolveVerification, type ResolveVerificationInput } from "./social-verifications";
+import {
+  previewWalkTimes,
+  replaceWalkTimes,
+  type WalkPreview,
+  type WalkSaveResult,
+  type WalkTimesInput,
+} from "./walk-times";
 import type { ApproveRequestInput, CuratedVenueInput, RejectRequestInput } from "./request-fields";
 import {
   approveRequest,
@@ -115,4 +122,14 @@ export async function saveCuratedVenueAction(input: CuratedVenueInput): Promise<
 /** SNS 수동 인증 요청 승인·거절(JT-806). 요청자에게 알림이 간다 */
 export async function resolveVerificationAction(input: ResolveVerificationInput): Promise<OperatorActionResult<Record<string, never>>> {
   return resolveVerification(input);
+}
+
+/** 숙소 도보 시간 CSV 미리 보기(JT-808). 읽기만 하고 감사 기록은 없다 */
+export async function previewWalkTimesAction(input: WalkTimesInput): Promise<OperatorActionResult<WalkPreview>> {
+  return previewWalkTimes(input);
+}
+
+/** 숙소 도보 시간을 CSV 내용으로 바꾼다(JT-808, D-7) */
+export async function replaceWalkTimesAction(input: WalkTimesInput): Promise<OperatorActionResult<WalkSaveResult>> {
+  return replaceWalkTimes(input);
 }

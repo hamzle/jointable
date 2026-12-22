@@ -1,20 +1,33 @@
 import { getTranslations } from "next-intl/server";
 
 import type { AdminHotel, LobbyQr } from "@/lib/admin/hotels";
+import type { WalkTimeRow } from "@/lib/admin/walk-times";
 import type { AreaOption } from "@/lib/admin/venues";
 import { Link } from "@/lib/i18n/navigation";
 import { HotelForm } from "./hotel-form";
 import { RotateHotelCodeForm } from "./rotate-hotel-code-form";
 import { VenueActivePill } from "./venue-active-pill";
 import { VenueQr } from "./venue-qr";
+import { WalkTimesSection } from "./walk-times-section";
 
 const linkClass = "inline-flex min-h-11 items-center text-primary underline-offset-4 hover:underline";
 
 /**
- * 숙소 상세(JT-809): 왼쪽 숙소 정보, 오른쪽 로비 QR(넓은 화면).
+ * 숙소 상세(JT-809): 왼쪽 숙소 정보와 도보 시간(JT-808), 오른쪽 로비 QR(넓은 화면).
  * qr가 null이면 서버에 APP_URL이 없어 인쇄할 주소를 만들 수 없다.
  */
-export async function HotelDetailView({ hotel, areas, qr }: { hotel: AdminHotel; areas: AreaOption[]; qr: LobbyQr | null }) {
+export async function HotelDetailView({
+  hotel,
+  areas,
+  qr,
+  walkTimes,
+}: {
+  hotel: AdminHotel;
+  areas: AreaOption[];
+  qr: LobbyQr | null;
+  /** null이면 읽지 못함 */
+  walkTimes: WalkTimeRow[] | null;
+}) {
   const t = await getTranslations("admin.hotels");
 
   return (
@@ -42,6 +55,7 @@ export async function HotelDetailView({ hotel, areas, qr }: { hotel: AdminHotel;
               active: hotel.active,
             }}
           />
+          <WalkTimesSection hotelId={hotel.id} rows={walkTimes} />
         </div>
 
         <section

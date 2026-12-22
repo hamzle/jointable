@@ -250,7 +250,7 @@
   - 조회는 `src/lib/slot/detail.ts`. 타인 정보는 `slot_roster`만 읽는다(정적 검사 `tests/slot-detail.test.ts`). 취소·완료 모임은 RLS상 호스트·참가자에게만 보이고, 그 밖에는 "We couldn't find this table." 빈 상태와 "Browse tables"가 보인다. 형식이 틀린 ID도 같다.
   - 상태·미터·하단 Primary 버튼은 `slots` 구독(`useSlotUpdates`, 피드와 공용)으로 갱신하고 미터 문장을 `aria-live`로 알린다. 취소·완료면 버튼 대신 "This table was cancelled." / "This table has ended."
   - 하단 버튼 규칙은 카드와 같다(`cardAction`). 참여 중이면 "You're in"(비활성, 사유 한 줄). 상세에서는 `joined`일 때 "Leave this table"로 바뀐다(JT-210).
-  - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 D-7(지도 공급자) 결정 전까지 생략한다.**
+  - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 지도 공급자를 정할 때까지 생략한다**(D-7은 도보 시간 산출만 결정, JT-808).
   - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
   - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.
   - `⋯` 메뉴의 Report는 모임 신고 시트를 연다(JT-602, S8 구현 메모. 비로그인은 로그인 시트). SNS 영역·공개 토글은 위 JT-211 메모.
@@ -586,7 +586,7 @@
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
-데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증(`/admin/verifications`: 확인할 요청을 먼저 요청한 순으로, 요청 후 24시간이 지난 요청 강조. `/admin/verifications/[id]`: 공개 프로필 열기(새 탭), 찾을 코드, 승인("소개란에서 코드를 찾았어요" 확인 칸 필수), 거절(사유 4종). 첫 화면에 건수 요약, JT-806, D-12), `venue_walk_times` CSV 업로드. 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증(`/admin/verifications`: 확인할 요청을 먼저 요청한 순으로, 요청 후 24시간이 지난 요청 강조. `/admin/verifications/[id]`: 공개 프로필 열기(새 탭), 찾을 코드, 승인("소개란에서 코드를 찾았어요" 확인 칸 필수), 거절(사유 4종). 첫 화면에 건수 요약, JT-806, D-12), 숙소 도보 시간(`/admin/hotels/[id]`의 "Walk times": 지금 값, 양식 CSV 내려받기, 올리기 → 확인(오류 줄 또는 추가·변경·삭제) → 저장하면 그 숙소의 값이 파일 내용으로 바뀜, JT-808, D-7). 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
 
 ## 4. RPC 오류 코드와 사용자 문구
 

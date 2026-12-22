@@ -594,7 +594,7 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **로비 QR:** 내용은 `<APP_URL>/?h=<qr_code>`. 인쇄물은 배포 주소를 가리켜야 하므로 요청 주소가 아니라 서버 환경변수 `APP_URL`(이메일 링크와 같은 값)을 쓴다. 없거나 http(s)가 아니면 화면에 설정 안내를 보이고 내려받기는 503. 모듈 행렬은 서버가 만든다(`qrMatrix`, 테이블 QR과 같은 `src/lib/qr/print.ts`). 내려받기 `GET /api/admin/hotels/<id>/qr`(운영자·2단계 인증을 다시 확인, 아니면 401/403, `private, no-store`, SVG 첨부 파일). PDF는 인쇄 화면(`/admin/hotels/<id>/qr`)에서 브라우저의 'PDF로 저장'. 인쇄 카드 문구는 영어와 한국어를 함께 싣는다.
 
-**앱 계층:** `/admin/hotels`(숙소 목록: 이름, 지역, 도보 시간이 있는 장소 수, 표시 상태. 최대 200곳) → `/admin/hotels/new` → `/admin/hotels/[id]`(정보 수정, 현재 숙소로 둔 사용자 수, 도보 시간 수, 로비 QR 미리 보기·링크·내려받기·인쇄·재발급(확인 칸 필수)). Server Action `saveHotelAction` `rotateHotelCodeAction` → `runOperatorAction`. 감사: `hotel.create`·`hotel.update`(대상 `hotel`, detail `{ active }`), `hotel.rotate_code`. 이름·주소는 감사 로그에 넣지 않는다. `src/lib/admin/hotels.ts`, 입력 규칙은 `src/lib/admin/hotel-fields.ts`. 도보 시간 입력은 JT-808(D-7)이다.
+**앱 계층:** `/admin/hotels`(숙소 목록: 이름, 지역, 도보 시간이 있는 장소 수, 표시 상태. 최대 200곳) → `/admin/hotels/new` → `/admin/hotels/[id]`(정보 수정, 현재 숙소로 둔 사용자 수, 도보 시간 수, 로비 QR 미리 보기·링크·내려받기·인쇄·재발급(확인 칸 필수)). Server Action `saveHotelAction` `rotateHotelCodeAction` → `runOperatorAction`. 감사: `hotel.create`·`hotel.update`(대상 `hotel`, detail `{ active }`), `hotel.rotate_code`. 이름·주소는 감사 로그에 넣지 않는다. `src/lib/admin/hotels.ts`, 입력 규칙은 `src/lib/admin/hotel-fields.ts`. 도보 시간 입력은 3.17(JT-808, D-7).
 
 ### 3.16 SNS 수동 인증 처리 (JT-806, D-12)
 
@@ -604,6 +604,19 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 **성공:** `{ ok: true }`. 승인하면 `social_links.verification = 'verified_manual'`, `verified_at`을 기록해 호스트 자격(`is_trust_verified`)이 바로 생기고 알림 `social_verification_approved` `{ request_id, platform }`. 거절하면 알림 `social_verification_rejected` `{ request_id, platform, reason }`. 두 알림 모두 이메일로도 간다(3.8). 거절 후 사용자는 새 코드로 다시 요청할 수 있다.
 
 **앱 계층:** `/admin/verifications`(보기 `pending`(기본, 만료 전, 먼저 요청한 순) `approved` `rejected` `all`(코드만 받은 요청 제외), 최대 100건, 24시간 초과 강조) → `/admin/verifications/[id]`(계정, 찾을 코드, 요청자, 요청·답할 시한·코드 유효 기한, 공개 프로필 열기(새 탭, referrer 없음), 승인(“소개란에서 코드를 찾았어요” 확인 칸 필수)·거절(사유)). 첫 화면(`/admin`)에 확인할 건수와 24시간 초과 건수. Server Action `resolveVerificationAction` → `runOperatorAction`. 감사: `social_verification.approve`(detail `{}`), `social_verification.reject`(detail `{ reason }`), 대상 `social_verification`. **계정 ID와 코드는 감사 로그에 넣지 않는다.** 운영자는 캡처를 저장하지 않는다(09 14절). `src/lib/admin/social-verifications.ts`.
+
+### 3.17 숙소 도보 시간 입력 (JT-808, D-7)
+
+마이그레이션 `20261230000000_walk_time_admin.sql`. **D-7: 앱은 도보 시간을 계산하지 않는다.** 운영자가 지도 앱의 도보 경로 시간을 재서 숙소 하나 단위 CSV로 올리고, 그 파일 내용이 그 숙소의 도보 시간 전부가 된다. 값은 1~60분(`venue_walk_times_minutes_range` CHECK). 지도 공급자(상세의 지도 링크)는 아직 정하지 않았다.
+
+`admin_replace_walk_times(p_hotel_id, p_operator, p_rows)` (service role만). `p_rows` = `[{ "venue_id": uuid, "minutes": 1~60 정수 }]`, 최대 500개, 빈 배열이면 모두 지운다.
+
+**검사 순서:** `NOT_OPERATOR` → `HOTEL_NOT_FOUND` → `INVALID_INPUT`(배열이 아님, 501개 이상, 항목 형식, 정수가 아니거나 범위 밖, 같은 장소 두 번) → `VENUE_NOT_FOUND`. 실패하면 아무것도 바꾸지 않는다.
+**성공:** `{ ok: true, added, updated, removed, unchanged, total }`. 파일에 없는 장소의 값은 지운다. 숙소 행을 잠가 같은 숙소의 동시 교체를 차례로 처리한다. 숨긴 장소도 받는다(피드는 장소 쪽에서 거른다).
+
+**CSV:** 첫 줄 `hotel_id,venue_id,minutes`(뒤의 다른 열은 무시), 100KB·500줄 이하, UTF-8(BOM 허용), RFC 4180 따옴표. `hotel_id`는 올리는 숙소와 같아야 하고, `minutes`가 비어 있으면 도보 시간 없음(저장하지 않음). 줄 오류(열 부족, 다른 숙소, venue_id 형식, 분 범위, 같은 장소 두 번, 없는 장소)가 하나라도 있으면 저장하지 않고 줄 번호와 함께 모두 보여 준다(`src/lib/admin/walk-times-csv.ts`).
+
+**앱 계층:** `/admin/hotels/[id]`의 "Walk times": 지금 값(가까운 순), 양식 내려받기 `GET /api/admin/hotels/<id>/walk-times`(운영자·2단계 인증 재확인, 아니면 401/403, `private, no-store`, CSV 첨부, UTF-8 BOM. 열 `hotel_id,venue_id,minutes,venue_name,area`: 지금 값이 있는 장소 + 숙소와 같은 지역의 표시 중인 확인된 장소(값 비움). 이름은 스프레드시트 수식이 되지 않게 `'`를 붙인다), 파일 고르기 → "Check file"(미리 보기: 추가·변경·삭제·그대로, 감사 기록 없음) → 저장. Server Action `previewWalkTimesAction` `replaceWalkTimesAction`(저장 때 파일을 다시 확인) → `runOperatorAction`. 감사: `hotel.walk_times`(대상 `hotel`, detail `{ added, updated, removed, total }`, 장소 이름 없음). 저장하면 피드 도보 시간 캐시 태그 `master:walk`를 바로 비운다. `src/lib/admin/walk-times.ts`.
 
 ## 4. 오류 코드 총괄
 
@@ -654,16 +667,16 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` `admin_resolve_social_verification`(`WINDOW` 제외) | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 | | 운영자 화면 오류 표시, 새로고침 |
-| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
+| `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -774,7 +787,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 신고 큐 (JT-802) | `reports` + 신고자·대상 `users.display_name` + `slots`(제목·시작·상태) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.11) |
 | 모임 관리 (JT-804) | `slots` + `activity_categories`(이름) + `venues`(이름) + `participants`(모든 상태) + 참가자·호스트 `users.display_name` + `slot_cancellations` + 그 모임의 `reports` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.13). 참가자는 표시 이름·역할·상태만 |
 | 제휴 장소 관리 (JT-807) | `venues`(제휴만) + `areas` + `venue_benefits`(전부) + `benefit_redemptions`(혜택별 발급·사용 수) + 끝나지 않은 `slots` 수 + `venue_secrets`(PIN 설정 여부만, QR 키는 서명에만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.14). 비밀 값은 화면으로 보내지 않는다 |
-| 숙소 관리 (JT-809) | `hotels`(숨긴 숙소 포함) + `areas` + `venue_walk_times`(숙소별 개수) + `users`(`current_hotel_id`별 개수만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.15). 로비 코드는 공개 값이라 화면에 보인다 |
+| 숙소 관리 (JT-809, JT-808) | `hotels`(숨긴 숙소 포함) + `areas` + `venue_walk_times`(숙소별 개수, 상세에서는 행과 장소 이름) + 양식용 같은 지역 `venues` + `users`(`current_hotel_id`별 개수만) | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.15). 로비 코드는 공개 값이라 화면에 보인다 |
 | 사용자 관리 (JT-803) | `users`(`display_name` `created_at` `is_onboarded` `is_suspended`) + `reports` 건수 + 본인 `joined` 참가의 예정 `slots` + `user_suspensions` | 운영자 화면에서만, 가드를 통과한 뒤 service role로 읽는다(3.12). 이메일·국적 등은 읽지 않고, 이름·이메일 검색은 두지 않는다(id로만 연다) |
 | 정지 여부 (JT-803) | `users.is_suspended` (본인 행) | 개설·장소 요청 화면 진입 판단(`loadHostAccess`)이 읽는다. 사유는 읽을 수 없다 |
 | 리뷰 | `reviews` (본인이 쓴 행만 SELECT) | 받은 사람은 개별 리뷰를 읽을 수 없다(정책 `reviews_select_reviewer`, JT-604). 쓰기는 `submit_review`만 |

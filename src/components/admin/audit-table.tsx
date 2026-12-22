@@ -34,6 +34,7 @@ const ACTION_KEYS: Partial<Record<string, keyof Messages["admin"]["audit"]["acti
   "hotel.create": "hotel_create",
   "hotel.update": "hotel_update",
   "hotel.rotate_code": "hotel_rotate_code",
+  "hotel.walk_times": "hotel_walk_times",
   "venue_request.contacting": "venue_request_contacting",
   "venue_request.approve": "venue_request_approve",
   "venue_request.reject": "venue_request_reject",
