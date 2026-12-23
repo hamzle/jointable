@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join, relative, sep } from "node:path";
 import { NextRequest } from "next/server";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { getPublicSupabaseEnv, isSupabaseAuthCookie } from "@/lib/supabase/env";
@@ -17,14 +17,15 @@ function sourceFiles(dir: string): string[] {
 }
 
 const files = sourceFiles(SRC).map((path) => ({
-  path: relative(ROOT, path),
+  // Windows에서도 POSIX 구분자로 비교한다
+  path: relative(ROOT, path).split(sep).join("/"),
   code: readFileSync(path, "utf8"),
 }));
 
 function firstStatement(code: string): string {
   return (
     code
-      .split("\n")
+      .split(/\r?\n/)
       .map((line) => line.trim())
       .find((line) => line !== "" && !line.startsWith("//")) ?? ""
   );
@@ -118,7 +119,7 @@ describe("server-only boundary", () => {
 
 describe(".env.example", () => {
   const entries = readFileSync(join(ROOT, ".env.example"), "utf8")
-    .split("\n")
+    .split(/\r?\n/)
     .filter((line) => /^[A-Z0-9_]+=/.test(line))
     .map((line) => {
       const [name, ...rest] = line.split("=");
