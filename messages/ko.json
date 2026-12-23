@@ -315,7 +315,8 @@
     "booked": "이미 {window}에 예약이 있어요:",
     "body": "바꾸면 그 {group, select, dining {테이블} other {그룹}}에서 나가고 이 {group, select, dining {테이블} other {그룹}}에 참여해요.",
     "keep": "지금 {group, select, dining {테이블} other {그룹}} 유지하기",
-    "confirm": "교체하고 참여하기"
+    "confirm": "교체하고 참여하기",
+    "lateCancel": "그 {group, select, dining {테이블은} other {그룹은}} 자유롭게 나갈 수 있는 시각이 지나서, 교체하면 매너 점수가 내려가요."
   },
   "slotDetail": {
     "back": "뒤로",

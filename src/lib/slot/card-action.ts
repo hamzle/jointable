@@ -12,6 +12,8 @@ export type Booking = {
   status?: string;
   /** 이 모임에서 SNS 공개를 켰는지(participants.share_social, JT-211) */
   shareSocial?: boolean;
+  /** 이 시각 뒤에 빠지면(나가기·교체) 늦은 취소다(slots.cancel_deadline, D-9 G7). 모르면 생략 */
+  cancelDeadline?: string;
 };
 
 /** 피드를 보는 사람. 로그인 사용자는 성별(온보딩 전이면 null)과 본인 활성 일정(joined/checked_in)을 갖는다. */

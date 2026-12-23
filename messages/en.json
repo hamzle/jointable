@@ -315,7 +315,8 @@
     "booked": "You're already booked {window}:",
     "body": "If you swap, you'll leave that {group, select, dining {table} other {group}} and join this one.",
     "keep": "Keep my {group, select, dining {table} other {group}}",
-    "confirm": "Swap and join"
+    "confirm": "Swap and join",
+    "lateCancel": "The free cancellation time for that {group, select, dining {table} other {group}} has passed, so swapping lowers your manner score."
   },
   "slotDetail": {
     "back": "Back",

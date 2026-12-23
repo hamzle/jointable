@@ -176,14 +176,14 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 8. `SLOT_FULL` — 활성 참가 수 ≥ `max`
 9. 겹치는 일정 검사
    - 없음 → 다음 단계
-   - 있고 `p_swap=false` → `TIME_CONFLICT` (+`conflict_slot_id`)
+   - 있고 `p_swap=false` → `TIME_CONFLICT` (+`conflict_slot_id`, `conflict_late_cancel`: 겹치는 일정의 `cancel_deadline`이 지나 교체하면 늦은 취소가 되는지)
    - 있고 `p_swap=true`: 2개 이상이면 `MULTIPLE_CONFLICTS`, 호스트 일정이면 `HOST_CANNOT_SWAP`, 체크인한 일정이면 `ALREADY_CHECKED_IN_ELSEWHERE`
 10. 참가 INSERT/복구 — 제약 위반이면 `TIME_CONFLICT`(경쟁 상태), 이미 참여 중이면 `ALREADY_JOINED`. 교체였다면 기존 일정 취소도 롤백된다
 
-**성공:** `{ ok: true, slot_id: uuid, swapped: boolean }`
-**부작용:** 참가 행 생성 또는 `cancelled → joined` 복구(`role='guest'`, `late_cancel=false`, `share_social` 갱신). 교체 시 기존 참가 `cancelled`(`late_cancel=false`). 두 슬롯 모두 상태 재계산(확정/확정 해제 알림 포함). 대상 슬롯 행은 `FOR UPDATE`로 잠긴다.
+**성공:** `{ ok: true, slot_id: uuid, swapped: boolean, swap_late_cancel: boolean }`
+**부작용:** 참가 행 생성 또는 `cancelled → joined` 복구(`role='guest'`, `late_cancel=false`, `share_social` 갱신). 교체 시 기존 참가 `cancelled`. 그 모임의 `cancel_deadline`이 지났으면 나가기와 같이 늦은 취소(`late_cancel=true`, 매너 점수 −`late_cancel_penalty()`, D-9 G7)이고 `swap_late_cancel=true`. 합류가 실패하면 차감도 롤백된다. 두 슬롯 모두 상태 재계산(확정/확정 해제 알림 포함). 대상 슬롯 행은 `FOR UPDATE`로 잠긴다.
 
-**UI 흐름:** `TIME_CONFLICT` → 교체 확인 대화상자 → 확인 시 같은 인자로 `p_swap=true` 재호출.
+**UI 흐름:** `TIME_CONFLICT` → 교체 확인 대화상자(마감이 지났으면 늦은 취소 경고) → 확인 시 같은 인자로 `p_swap=true` 재호출.
 
 ### 2.4 `leave_slot`
 
@@ -199,7 +199,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `{ ok: true, late_cancel: boolean }` | 정상 취소. `late_cancel=true`면 마감(`cancel_deadline`) 이후 취소 |
 | `{ ok: true, slot_cancelled: true }` | 호스트가 혼자 남아 떠나서 슬롯이 취소됨 |
 
-**부작용:** 참가 `cancelled`, 늦은 취소면 매너 점수 −0.5(예시값). 호스트가 떠나고 다른 `joined` 게스트가 있으면 가장 먼저 합류한 게스트가 호스트가 되고 `host_promoted` 알림. 상태 재계산(확정 해제 알림 포함).
+**부작용:** 참가 `cancelled`, 늦은 취소면 매너 점수 −0.5(예시값, `late_cancel_penalty()`). 시작 후에도 체크인 전이면 나갈 수 있고 늦은 취소다(D-9 G8). 호스트가 떠나고 다른 게스트(`joined`·`checked_in`, D-9 G21)가 있으면 가장 먼저 합류한 게스트가 호스트가 되고 `host_promoted` 알림(`promote_next_host`). 상태 재계산(확정 해제 알림 포함).
 
 ### 2.5 `upsert_social_link`
 
@@ -554,7 +554,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 
 탈퇴한 계정(3.18)은 정지할 수 없다: 활성 운영자가 `p_suspend=true`로 `deleted_at`이 있는 사용자를 정지하면 `ACCOUNT_DELETED`(마이그레이션 `20270103000000_suspension_deleted_guard.sql`. 본체를 `admin_set_user_suspension_core`로 이름을 바꾸고 같은 이름의 바깥 함수가 먼저 확인한다. 해제는 막지 않는다). 운영자 화면은 탈퇴한 사람에게 "Deleted" 알약, 프로필 칸 "Deleted their account on {date}", 정지 폼 대신 "Account deleted" 안내를 보인다.
 
-정지하면 그 사용자의 `joined` 참가 중 모임이 `open`·`confirmed`·`full`이고 아직 시작하지 않은 것을 모두 정리한다(모임 id 순으로 잠금). 참가는 `cancelled`(늦은 취소 아님, 매너 점수 차감 없음). 호스트였으면 `leave_slot`과 같이 가장 먼저 합류한 `joined` 게스트에게 승계(`host_promoted` 알림)하고, 없으면 모임을 취소한다. 그 밖에는 `refresh_slot_status`로 좌석·상태를 다시 계산한다(확정 해제 알림 포함). 정지 대상에게는 알림을 보내지 않는다. 이미 시작한 모임은 건드리지 않는다. 해제는 플래그만 되돌린다(빠진 모임은 복구하지 않는다). 성공하면 이력 한 행을 남기고 `{ ok: true, suspended, left_tables, cancelled_tables }`.
+정지하면 그 사용자의 `joined` 참가 중 모임이 `open`·`confirmed`·`full`이고 아직 시작하지 않은 것을 모두 정리한다(모임 id 순으로 잠금). 참가는 `cancelled`(늦은 취소 아님, 매너 점수 차감 없음). 호스트였으면 `leave_slot`과 같이 가장 먼저 합류한 게스트(체크인한 사람 포함, `promote_next_host`)에게 승계(`host_promoted` 알림)하고, 없으면 모임을 취소한다. 그 밖에는 `refresh_slot_status`로 좌석·상태를 다시 계산한다(확정 해제 알림 포함). 정지 대상에게는 알림을 보내지 않는다. 이미 시작한 모임은 건드리지 않는다. 해제는 플래그만 되돌린다(빠진 모임은 복구하지 않는다). 성공하면 이력 한 행을 남기고 `{ ok: true, suspended, left_tables, cancelled_tables }`.
 
 **앱 계층:** `/admin/users`(사용자 id로 열기: GET `?id=<uuid>`면 상세로, 아니면 입력 오류. 정지 중인 사용자 최근 순 최대 100명) → `/admin/users/[id]`(상태, 가입일, 신고 수, 예정 모임 최대 20개, 정지 이력 최근 20건, 정지·해제 폼). 신고 큐·상세의 사람 옆 "Manage user"로 들어오며, 신고 상세의 신고 대상에서 들어오면 `?report=<신고 id>`로 그 신고를 이력에 연결한다. Server Action `setUserSuspensionAction` → `runOperatorAction`(감사 `user.suspend`|`user.unsuspend`, 대상 `user`, detail `{ has_report }`, 사유 내용은 넣지 않는다). `src/lib/admin/users.ts`.
 
@@ -648,7 +648,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | 3 | 이미 탈퇴했으면 정리 없이 `{ ok: true, already_deleted: true }`(Auth 단계 재시도용) | |
 | 4 | 정지 중이 아니다 | `ACCOUNT_SUSPENDED` |
 
-**정리(한 트랜잭션):** ① 시작 전 `joined` 참가에서 빠진다(3.12 정지와 같은 규칙: 늦은 취소 아님, 호스트면 가장 먼저 합류한 게스트가 승계하고 `host_promoted` 알림, 없으면 모임 취소). ② 처리 중이거나 승인 후 쓰지 않은 장소 요청을 취소(`cancel_venue_request`와 같은 조건. 승인 뒤 취소는 운영자 목록에 표시된다). ③ 지운다: `social_verification_requests` `social_links` `identity_verifications` `notifications` `blocks`(양방향). ④ 운영자였다면 `operators.revoked_at`을 채운다(행은 남김). ⑤ `users`: `email` `avatar_url` `nationality` `age_group` `gender` `current_hotel_id` `locale`을 NULL, `display_name='Traveler'`, `languages='{}'`, `email_notifications=false`, `is_onboarded=false`, `deleted_at=NOW()`.
+**정리(한 트랜잭션):** ① 시작 전 `joined` 참가에서 빠진다(3.12 정지와 같은 규칙: 늦은 취소 아님, 호스트면 가장 먼저 합류한 게스트(체크인한 사람 포함)가 승계하고 `host_promoted` 알림, 없으면 모임 취소). ② 처리 중이거나 승인 후 쓰지 않은 장소 요청을 취소(`cancel_venue_request`와 같은 조건. 승인 뒤 취소는 운영자 목록에 표시된다). ③ 지운다: `social_verification_requests` `social_links` `identity_verifications` `notifications` `blocks`(양방향). ④ 운영자였다면 `operators.revoked_at`을 채운다(행은 남김). ⑤ `users`: `email` `avatar_url` `nationality` `age_group` `gender` `current_hotel_id` `locale`을 NULL, `display_name='Traveler'`, `languages='{}'`, `email_notifications=false`, `is_onboarded=false`, `deleted_at=NOW()`.
 **남기는 것:** 지난 참가·체크인, 리뷰(쓴 것·받은 것), 신고, 정지 이력, 혜택 사용, 감사 기록, 지난 모임. 다른 사람에게는 이름 없는 "Traveler"로 보이고(로스터 국적·연령대·성별 없음, 인증 배지 없음), 리뷰 대상 목록(`list_my_review_targets`)에서 빠진다.
 **성공:** `{ ok: true, left_tables, cancelled_tables, cancelled_requests, already_deleted }`.
 
@@ -712,7 +712,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `VENUE_APPROVAL_REQUIRED` | `create_slot` | 비제휴 장소인데 승인된 요청도 점포의 상시 허용도 없음 | | 장소 요청 화면으로 안내 |
 | `APPROVAL_OUT_OF_RANGE` | `create_slot` | 승인된 시간대·최대 인원을 벗어남 | `party_max`, 승인 요청이 있으면 `approved_start` `approved_end`(상시 허용은 `party_max`만) | 승인 범위를 안내하고 수정 |
 | `VENUE_BUSY` | `create_slot` | 장소 수용량 초과 | | 시간·장소 재선택 |
-| `TIME_CONFLICT` | `create_slot` `join_slot` | 내 일정과 시간 겹침 | `conflict_slot_id` (`join_slot`, 교체 전) | 교체 확인 대화상자 / 시간 재선택 |
+| `TIME_CONFLICT` | `create_slot` `join_slot` | 내 일정과 시간 겹침 | `conflict_slot_id`, `conflict_late_cancel` (`join_slot`, 교체 전) | 교체 확인 대화상자 / 시간 재선택 |
 | `MULTIPLE_CONFLICTS` | `join_slot` | 겹치는 일정이 2개 이상 | | 먼저 일정을 정리하도록 안내 |
 | `HOST_CANNOT_SWAP` | `join_slot` | 호스트인 일정은 교체 불가 | | 먼저 취소하도록 안내 |
 | `ALREADY_CHECKED_IN_ELSEWHERE` | `join_slot` | 겹치는 일정에 이미 체크인 | | 안내 문구 |
@@ -787,7 +787,7 @@ export type RpcErrorCode =
 ```ts
 type CompleteOnboarding = RpcResult<{}>;
 type CreateSlot         = RpcResult<{ slot_id: string }>;
-type JoinSlot           = RpcResult<{ slot_id: string; swapped: boolean }>;     // TIME_CONFLICT는 conflict_slot_id 포함
+type JoinSlot           = RpcResult<{ slot_id: string; swapped: boolean; swap_late_cancel: boolean }>; // TIME_CONFLICT는 conflict_slot_id, conflict_late_cancel 포함
 type LeaveSlot          = RpcResult<{ late_cancel?: boolean; slot_cancelled?: true }>;
 type UpsertSocialLink   = RpcResult<{}>;
 type RemoveSocialLink   = RpcResult<{}>;
@@ -833,8 +833,10 @@ type MyBlock = {
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
-| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 노쇼(매너 점수 차감) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
+| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 호스트가 체크인하지 않은 `host_code` 모임의 `joined` 게스트는 패널티 없는 `cancelled`(D-9 G12) → 노쇼(매너 점수 차감, 그 호스트 포함) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
+| `late_cancel_penalty()` | 늦은 취소 매너 점수 차감값(0.5, 예시값 G11). `leave_slot`과 교체가 같이 쓴다. 클라이언트 실행 권한 없음 |
+| `promote_next_host(slot_id)` | 호스트 승계(D-9 G21). 남은 게스트(`joined`·`checked_in`) 중 가장 먼저 합류한 사람을 호스트로 올리고 `host_promoted` 알림, 새 호스트 id(없으면 NULL). `leave_slot`·정지·탈퇴가 쓴다. 클라이언트 실행 권한 없음 |
 | `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
 | `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
 | `users_purge_identity_sessions()` | 탈퇴(`deleted_at`이 채워짐) 트리거. 그 사람의 `identity_verification_sessions`를 지운다(3.20). 클라이언트 실행 권한 없음 |

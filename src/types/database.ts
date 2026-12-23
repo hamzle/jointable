@@ -886,6 +886,9 @@ isOneToOne: false
 "join_slot_core":
 { Args: { "p_share_social"?: boolean,"p_slot_id": string,"p_swap"?: boolean }; Returns: Json
                            },
+"late_cancel_penalty":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "leave_slot":
 { Args: { "p_slot_id": string }; Returns: Json
                            },
@@ -928,6 +931,9 @@ isOneToOne: false
                            },
 "perform_check_in":
 { Args: { "p_slot_id": string,"p_user_id": string }; Returns: Json
+                           },
+"promote_next_host":
+{ Args: { "p_slot_id": string }; Returns: string
                            },
 "record_identity_decision":
 { Args: { "p_provider": string,"p_session_id": string,"p_status": string }; Returns: Json

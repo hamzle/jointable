@@ -246,6 +246,29 @@ describe("swap (JT-209)", () => {
     },
   );
 
+  it("warns that swapping is a late cancellation once that table's cancel deadline has passed (D-9 G7)", async () => {
+    window.localStorage.setItem(FIRST_JOIN_SEEN_KEY, "1");
+    mocks.join.mockResolvedValueOnce({ ...CONFLICT, booking: { ...BOOKING, cancelDeadline: "2000-01-01T00:00:00.000Z" } });
+    renderFlow();
+    await userEvent.setup().click(screen.getByRole("button", { name: "start" }));
+    const dialog = await screen.findByRole("dialog", { name: "Swap to this table?" });
+    expect(within(dialog).getByTestId("swap-late-cancel").textContent).toBe(
+      "The free cancellation time for that table has passed, so swapping lowers your manner score.",
+    );
+  });
+
+  it("does not warn before the cancel deadline or when it is unknown", async () => {
+    const { dialog } = await openDialog();
+    expect(within(dialog).queryByTestId("swap-late-cancel")).toBeNull();
+    cleanup();
+    window.localStorage.setItem(FIRST_JOIN_SEEN_KEY, "1");
+    mocks.join.mockResolvedValueOnce({ ...CONFLICT, booking: { ...BOOKING, cancelDeadline: "2999-01-01T00:00:00.000Z" } });
+    renderFlow();
+    await userEvent.setup().click(screen.getByRole("button", { name: "start" }));
+    const later = await screen.findByRole("dialog", { name: "Swap to this table?" });
+    expect(within(later).queryByTestId("swap-late-cancel")).toBeNull();
+  });
+
   it("Keep my table closes without calling the server", async () => {
     const { user, dialog } = await openDialog();
     await user.click(within(dialog).getByRole("button", { name: "Keep my table" }));
