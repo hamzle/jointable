@@ -1,12 +1,14 @@
 import { readFileSync, readdirSync, statSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { describe, expect, it } from "vitest";
 import { buttonVariants } from "../src/components/ui/button";
 import { cn, RADIUS_TOKENS, SHADOW_TOKENS, TEXT_TOKENS } from "../src/lib/utils";
 
 const root = join(__dirname, "..");
-const globals = readFileSync(join(root, "src/app/globals.css"), "utf8");
-const doc = readFileSync(join(root, "docs/05-design-tokens.md"), "utf8");
+// Windows(core.autocrlf)에서 체크아웃한 CRLF를 LF로 맞춘다
+const readText = (path: string) => readFileSync(path, "utf8").replace(/\r\n/g, "\n");
+const globals = readText(join(root, "src/app/globals.css"));
+const doc = readText(join(root, "docs/05-design-tokens.md"));
 
 const norm = (v: string) => v.replace(/\s+/g, " ").trim().toLowerCase();
 const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, "");
@@ -165,7 +167,7 @@ describe("CSS files", () => {
     });
 
   it("only globals.css defines raw colors", () => {
-    for (const f of cssFiles(join(root, "src")).filter((f) => !f.endsWith("app/globals.css"))) {
+    for (const f of cssFiles(join(root, "src")).filter((f) => !f.split(sep).join("/").endsWith("app/globals.css"))) {
       expect(stripComments(readFileSync(f, "utf8")), f).not.toMatch(/#[0-9a-fA-F]{3,8}\b|rgba?\(/);
     }
   });
