@@ -10,6 +10,7 @@ import {
   checkedInOk,
   emptyOk,
   hotelSaveOk,
+  identityDecisionOk,
   rateLimitOk,
   reportStatusOk,
   slotCancelOk,
@@ -31,6 +32,14 @@ export const redeemBenefit = (admin: Db, args: RpcArgs<"redeem_benefit">) =>
 /** SNS OAuth 콜백(JT-503). 제공자에서 읽은 사용자 이름이 저장된 계정 ID와 같을 때만 verified_oauth로 기록한다 */
 export const verifySocialOAuth = (admin: Db, args: RpcArgs<"verify_social_oauth">) =>
   callRpc(admin, "verify_social_oauth", args, emptyOk);
+
+/** 본인 인증(JT-504): Veriff 세션을 만든 뒤 시작한 사용자에게 묶는다 */
+export const startIdentityVerification = (admin: Db, args: RpcArgs<"start_identity_verification">) =>
+  callRpc(admin, "start_identity_verification", args, emptyOk);
+
+/** 본인 인증(JT-504): 서명을 확인한 결정 웹훅의 세션 id와 상태만 넘긴다 */
+export const recordIdentityDecision = (admin: Db, args: RpcArgs<"record_identity_decision">) =>
+  callRpc(admin, "record_identity_decision", args, identityDecisionOk);
 
 export const markSocialVerified = (admin: Db, args: RpcArgs<"mark_social_verified">) =>
   callRpc(admin, "mark_social_verified", args, emptyOk);

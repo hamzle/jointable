@@ -3,7 +3,8 @@ import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/social/schema";
 
 /**
  * 신뢰 인증 화면(04 S6, JT-501)의 내 인증 상태.
- * 호스트 자격(BR, CLAUDE.md 8절): 인증된 SNS(verified_oauth/verified_manual) 또는 본인 인증(휴대폰·ID) 중 하나.
+ * 호스트 자격(BR, CLAUDE.md 8절): 인증된 SNS(verified_oauth/verified_manual) 또는 본인 인증 중 하나.
+ * 본인 인증은 신분증(Veriff, JT-504). 휴대폰은 MVP에서 뺐지만(D-5) 예전 행이 있으면 그대로 센다.
  * 주소만 입력한 계정(unverified)은 자격이 아니다. 최종 판단은 create_slot(is_trust_verified)이 한다.
  *
  * 수동 인증(JT-502, D-12): 계정마다 가장 최근 요청의 상태. 계정 ID가 요청 때와 다르면 그 요청은 보지 않는다.
@@ -23,7 +24,13 @@ export type ManualVerification =
   | { kind: "expired" };
 
 export type TrustAccount = { platform: SocialPlatform; handle: string; verified: boolean; manual: ManualVerification };
-export type TrustSummary = { accounts: TrustAccount[]; phone: boolean; idDocument: boolean };
+
+/**
+ * 신분증 인증(JT-504, D-5 Veriff)의 가장 최근 시도. 인증되면 none.
+ * checking: 사람 검토 중(review), retry: 다시 찍어 달라는 요청, declined: 거절, none: 시도 없음·진행 중·만료·중단
+ */
+export type IdCheck = "none" | "checking" | "retry" | "declined";
+export type TrustSummary = { accounts: TrustAccount[]; phone: boolean; idDocument: boolean; idCheck: IdCheck };
 
 export type SocialLinkRow = { platform: string; handle: string; verification: string };
 export type IdentityRow = { method: string };
@@ -68,6 +75,7 @@ export function toTrustSummary(
   identities: readonly IdentityRow[],
   requests: readonly VerificationRequestRow[] = [],
   now: Date = new Date(),
+  latestIdSession: string | null = null,
 ): TrustSummary {
   const accounts = links
     .flatMap((row): TrustAccount[] => {
@@ -84,7 +92,15 @@ export function toTrustSummary(
     })
     .sort((a, b) => SOCIAL_PLATFORMS.indexOf(a.platform) - SOCIAL_PLATFORMS.indexOf(b.platform));
   const methods = new Set(identities.map((row) => row.method));
-  return { accounts, phone: methods.has("phone"), idDocument: methods.has("id_document") };
+  const idDocument = methods.has("id_document");
+  return { accounts, phone: methods.has("phone"), idDocument, idCheck: idDocument ? "none" : idCheckState(latestIdSession) };
+}
+
+function idCheckState(status: string | null): IdCheck {
+  if (status === "review") return "checking";
+  if (status === "resubmission_requested") return "retry";
+  if (status === "declined") return "declined";
+  return "none";
 }
 
 export function canHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDocument">): boolean {

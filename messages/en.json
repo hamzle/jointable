@@ -416,7 +416,7 @@
       "body": "Hosts need to confirm who they are so guests feel safe.",
       "choose": "Choose one:",
       "social": "Verify a social account",
-      "identity": "Verify your phone or ID",
+      "identity": "Verify your ID",
       "guests": "Guests don't need to verify.",
       "go": "Go to verification"
     },
@@ -514,7 +514,7 @@
     "backToHosting": "Back to hosting",
     "host": {
       "eligible": "You can host tables.",
-      "notEligible": "You can't host yet. Verify a social account, your phone or your ID to host."
+      "notEligible": "You can't host yet. Verify a social account or your ID to host."
     },
     "social": {
       "title": "Social accounts",
@@ -571,9 +571,21 @@
     },
     "identity": {
       "title": "Identity",
-      "phone": "Phone",
       "id": "ID",
-      "note": "We don't store your ID details, only that you passed."
+      "note": "We don't store your ID details, only that you passed.",
+      "verify": "Verify your ID",
+      "tryAgain": "Try again",
+      "starting": "Opening…",
+      "checking": "We're checking your ID. This usually takes a few minutes.",
+      "retry": "We need clearer photos. Try again with your passport or ID card.",
+      "declined": "We couldn't verify your ID. You can try again.",
+      "unavailable": "ID verification isn't available yet.",
+      "errors": {
+        "signIn": "Sign in to verify your ID.",
+        "rateLimited": "You've tried a few times already. Try again in an hour.",
+        "suspended": "Your account is suspended, so you can't verify right now.",
+        "default": "We couldn't start ID verification. Try again."
+      }
     },
     "visibility": {
       "title": "Who can see my accounts",

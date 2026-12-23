@@ -4,6 +4,9 @@ import { z } from "zod";
 
 export const emptyOk = z.looseObject({}).transform(() => ({}));
 
+// record_identity_decision(JT-504): 이 사용자가 지금 신분증 인증을 가졌는지
+export const identityDecisionOk = z.looseObject({ verified: z.boolean() });
+
 // accept_legal: 동의한 버전
 export const legalAcceptOk = z.looseObject({ version: z.string() });
 

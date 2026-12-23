@@ -675,6 +675,22 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 - **토큰과 사용자 이름은 저장하지 않고 로그에도 남기지 않는다**(단계·HTTP 상태만).
 - 환경변수 `X_CLIENT_ID` `X_CLIENT_SECRET`(서버 전용)과 `APP_URL`. 하나라도 없으면 화면에 OAuth 버튼이 없고 start는 `failed`로 돌려보낸다. 제공자 콘솔에 Redirect URI `{APP_URL}/api/social/oauth/x/callback`을 등록한다(11 배포 체크리스트).
 
+### 3.20 본인 인증 (JT-504, D-5)
+
+마이그레이션 `20270105000000_identity_verification.sql`. **결정(D-5):** 사업자는 **Veriff**(신분증·여권 + 셀피). **휴대폰 본인 인증은 MVP에서 뺀다**(한국 실명 인증은 외국인 여행자 대부분이 쓸 수 없다). `identity_verifications.method`의 `phone` 값은 남겨 두지만 앱이 시작하지 않는다.
+
+표 `identity_verification_sessions`(본인 SELECT만, 쓰기는 RPC): `user_id` `provider` `provider_session_id`(유일) `status`(`created` `approved` `declined` `resubmission_requested` `review` `expired` `abandoned`). 원본 정보(이름, 생년월일, 문서 번호, 사진)는 어디에도 저장하지 않는다. 탈퇴하면(`deleted_at`이 채워지면) 트리거가 이 사람의 세션 행을 지운다.
+
+`start_identity_verification(p_user_id, p_provider, p_session_id)` (service role만): `INVALID_INPUT` → `USER_NOT_FOUND` → `ACCOUNT_DELETED` → `ACCOUNT_SUSPENDED` → 세션 행(같은 세션이면 그대로). **성공:** `{ ok: true }`.
+
+`record_identity_decision(p_provider, p_session_id, p_status)` (service role만): `INVALID_INPUT`(모르는 상태) → `REQUEST_NOT_FOUND`(모르는 세션, 탈퇴 등) → 세션 상태 기록(이미 `approved`면 바꾸지 않음) → `approved`면 `identity_verifications(method='id_document', provider)`(이미 있으면 그대로). **성공:** `{ ok: true, verified }`. 사용자는 웹훅 본문(vendorData)이 아니라 세션 행으로 찾는다. 같은 결정이 다시 와도 결과는 같다.
+
+**앱 계층(`src/lib/identity/`):**
+- 시작: Server Action `startIdentityAction` → `runStartIdentity`: 로그인 확인 → rate limit(사용자별 1시간 5회, `identity:start`) → Veriff `POST {VERIFF_BASE_URL}/v1/sessions`(헤더 `X-AUTH-CLIENT`, 본문은 `verification.callback`=`{APP_URL}/me/trust?identity=submitted`뿐, 사람 정보를 보내지 않는다) → `start_identity_verification` → 브라우저가 `verification.url`(https만)로 이동. 실패 키: `AUTH_REQUIRED` `RATE_LIMITED` `ACCOUNT_SUSPENDED` `NOT_CONFIGURED` `DEFAULT`.
+- 결정 웹훅 `POST /api/identity/veriff/webhook`: 원본 본문으로 `X-HMAC-SIGNATURE`(또는 `VRF-HMAC-SIGNATURE`) = 소문자 hex HMAC-SHA256(`VERIFF_SHARED_SECRET`)을 상수 시간 비교 → `verification.id`·`verification.status`만 읽는다 → `record_identity_decision`. 응답: 처리함·모르는 세션 200(재전송 불필요), 서명 불일치 401, 모양 오류·모르는 상태 400, 설정 없음 503, 저장 실패 500(Veriff가 다시 보낸다). **본문(신원 정보, IP)은 로그에 남기지 않는다**(단계·상태만).
+- 환경변수 `VERIFF_API_KEY` `VERIFF_SHARED_SECRET` `VERIFF_BASE_URL`(서버 전용)과 `APP_URL`. 하나라도 없으면 화면에 시작 버튼이 없다.
+- 결과 알림은 보내지 않는다. 화면이 최근 시도 상태를 보여 준다(04 S6).
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -726,14 +742,14 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) | 입력값 범위·길이 오류 | | 입력 옆 문구 |
-| `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` | 요청 없음 | | 목록 새로고침 |
+| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) `start_identity_verification` `record_identity_decision` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` `record_identity_decision`(모르는 본인 인증 세션: 웹훅은 200으로 버림) | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
 | `INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` | `resolve_venue_request` `admin_resolve_social_verification`(`WINDOW` 제외) | 운영자 입력 오류 | | 운영자 화면 오류 표시 |
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `ACCOUNT_DELETED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 / 탈퇴한 계정 | | 운영자 화면 오류 표시, 새로고침 |
-| `ACCOUNT_SUSPENDED` | `delete_account` | 정지된 계정의 탈퇴(3.18) | | 탈퇴 시트에 문구 + 고객지원 링크(`SUPPORT_EMAIL`이 있을 때) |
+| `ACCOUNT_SUSPENDED` | `delete_account` `start_identity_verification` | 정지된 계정의 탈퇴(3.18)·본인 인증 시작(3.20) | | 탈퇴 시트에 문구 + 고객지원 링크(`SUPPORT_EMAIL`이 있을 때) |
 | `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
@@ -821,6 +837,7 @@ type MyBlock = {
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
 | `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
 | `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
+| `users_purge_identity_sessions()` | 탈퇴(`deleted_at`이 채워짐) 트리거. 그 사람의 `identity_verification_sessions`를 지운다(3.20). 클라이언트 실행 권한 없음 |
 | `oauth_verification_platforms()` | OAuth로 인증하는 플랫폼(D-6: `x`, 3.19). 클라이언트 실행 권한 없음 |
 | `admin_set_user_suspension_core` | 탈퇴 확인 전의 정지·해제 본체(3.12). 어떤 역할도 직접 실행할 수 없다 |
 | `join_slot_core` `create_slot_core` `request_venue_slot_core` | 약관 확인 전의 원래 합류·개설·장소 요청 본체. 같은 이름의 바깥 함수가 `TERMS_UPDATED`를 확인한 뒤 부른다. 어떤 역할도 직접 실행할 수 없다(service role 포함) |

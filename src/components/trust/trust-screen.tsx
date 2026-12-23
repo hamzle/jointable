@@ -2,12 +2,14 @@ import { BadgeCheck, CircleDashed, ShieldAlert, ShieldCheck } from "lucide-react
 import { getTranslations } from "next-intl/server";
 
 import { ICON_PROPS } from "@/components/ui/icon";
+import { veriffConfig } from "@/lib/identity/veriff";
 import { OAUTH_PLATFORMS, type OAuthResult } from "@/lib/social/oauth/platforms";
 import { oauthClient } from "@/lib/social/oauth/providers";
 import { createClient } from "@/lib/supabase/server";
 import { loadTrust, TrustLoadError } from "@/lib/trust/load";
 import { canHost, type TrustSummary } from "@/lib/trust/status";
 import { cn } from "@/lib/utils";
+import { IdentityVerify } from "./identity-verify";
 import { SocialAccounts } from "./social-accounts";
 import { TrustError, TrustSignedOut } from "./trust-states";
 import { log } from "@/lib/log";
@@ -16,7 +18,14 @@ import { log } from "@/lib/log";
  * 신뢰 인증 화면 본문(04 S6, JT-501). 요청 시점에 세션으로 내 SNS 연결과 본인 인증 결과를 읽는다(본인 행만, RLS).
  * 호스트 자격 문구는 표시용이고, 개설 가능 여부는 create_slot이 다시 판단한다.
  */
-export async function TrustScreen({ oauthResult = null }: { oauthResult?: OAuthResult | null }) {
+export async function TrustScreen({
+  oauthResult = null,
+  identitySubmitted = false,
+}: {
+  oauthResult?: OAuthResult | null;
+  /** Veriff 화면에서 돌아왔다(?identity=submitted). 결과 웹훅이 아직 안 왔을 수 있다 */
+  identitySubmitted?: boolean;
+}) {
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims.sub;
@@ -35,6 +44,16 @@ export async function TrustScreen({ oauthResult = null }: { oauthResult?: OAuthR
   // 설정(클라이언트 ID·비밀값)이 있는 플랫폼만 OAuth 버튼을 보인다. 비밀값은 서버에만 있다
   const oauthPlatforms = OAUTH_PLATFORMS.filter((platform) => oauthClient(platform) !== null);
   const HostIcon = eligible ? ShieldCheck : ShieldAlert;
+  // 본인 인증(JT-504, D-5): 설정이 있을 때만 시작 버튼. 휴대폰 인증은 MVP에서 뺐다
+  const identityAvailable = !summary.idDocument && veriffConfig() !== null;
+  const idCheckText =
+    summary.idCheck === "checking" || (identitySubmitted && summary.idCheck === "none")
+      ? t("identity.checking")
+      : summary.idCheck === "retry"
+        ? t("identity.retry")
+        : summary.idCheck === "declined"
+          ? t("identity.declined")
+          : null;
 
   return (
     <>
@@ -69,9 +88,19 @@ export async function TrustScreen({ oauthResult = null }: { oauthResult?: OAuthR
           {t("identity.title")}
         </h2>
         <ul className="flex flex-col divide-y divide-border">
-          <IdentityRow label={t("identity.phone")} verified={summary.phone} verifiedText={t("social.verified")} notText={t("social.notVerified")} />
           <IdentityRow label={t("identity.id")} verified={summary.idDocument} verifiedText={t("social.verified")} notText={t("social.notVerified")} />
         </ul>
+        {!summary.idDocument && idCheckText ? (
+          <p className="text-body-sm text-ink" role="status" data-testid="identity-status">
+            {idCheckText}
+          </p>
+        ) : null}
+        {identityAvailable && summary.idCheck !== "checking" ? <IdentityVerify retry={summary.idCheck !== "none"} /> : null}
+        {!summary.idDocument && !identityAvailable ? (
+          <p className="text-caption text-muted-foreground" data-testid="identity-unavailable">
+            {t("identity.unavailable")}
+          </p>
+        ) : null}
         <p className="text-caption text-muted-foreground">{t("identity.note")}</p>
       </section>
 

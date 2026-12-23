@@ -59,7 +59,7 @@ test("only an unverified account: the screen says you can't host yet", async ({ 
   await page.goto("/me/trust");
   const main = page.getByRole("main");
   await expect(main.getByTestId("host-eligibility")).toHaveText(
-    "You can't host yet. Verify a social account, your phone or your ID to host.",
+    "You can't host yet. Verify a social account or your ID to host.",
   );
   await expect(main.getByTestId("account-tiktok")).toContainText("Not verified");
   await expect(main.getByTestId("unverified-note")).toHaveText("Unverified accounts don't count for hosting.");
