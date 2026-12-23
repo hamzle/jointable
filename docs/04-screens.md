@@ -505,7 +505,7 @@
 - 계정 추가: `upsert_social_link`(동의 체크 필수). 삭제: `remove_social_link`(삭제하면 모든 모임의 공개가 꺼진다고 안내).
 - 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
 - "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting").
-- 인증 시작은 OAuth(가능한 플랫폼, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
+- 인증 시작은 OAuth(X만, D-6, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
 - 본인 인증은 외부 인증 사업자 화면으로 이동하고, 완료 웹훅이 결과만 저장한다.
 
 - 구현 메모(JT-501, `/me/trust`)
@@ -520,7 +520,12 @@
     - 확인 중(`pending`): 행에 "Checking" 알약(모래시계 아이콘)과 "See code". 시트는 같은 코드와 "We're checking @{handle}. Keep the code in your bio until we're done."(보낼 버튼 없음).
     - 거절: "We couldn't verify this account: {사유}. You can try again." + Verify(새 코드). 사유 4종(코드 없음, 계정 없음, 비공개, 기타). 만료: "Your code expired. Get a new one to try again."
     - LINE·KakaoTalk·WeChat: 버튼 없이 "{platform} accounts can't be verified here yet."(공개 프로필이 없어 운영자가 확인할 수 없음)
-    - 결과 알림은 인앱 + 이메일(S7). OAuth(JT-503)와 본인 인증(JT-504)은 아직 없다.
+    - 결과 알림은 인앱 + 이메일(S7). 본인 인증(JT-504)은 아직 없다.
+  - OAuth 인증(JT-503, D-6, 02 3.19): 서버에 X 설정이 있으면 미인증 X 계정 행에 "Verify with X"(링크, 이름 "Verify your X account by signing in to X"). 이때 코드 방식 버튼은 "Use a code instead"(조용한 버튼)로 바뀌어 대안으로 남는다. X 로그인 후 돌아오면 맨 위에 결과 한 줄(`role="status"`):
+    - 인증됨: "Your account is verified."
+    - 다른 계정: "You signed in to a different account than the one saved here. Sign in with that account, or edit the account ID and try again."(저장된 계정 ID는 바꾸지 않는다)
+    - 취소: "Verification was cancelled. Your account isn't verified yet."
+    - 실패: "We couldn't verify your account. Try again, or use a code instead."
   - 상태: 로딩(스켈레톤), 비로그인(로그인 시트, 로그인 후 /me/trust로), 오류(다시 시도). 개설 의도가 있으면 "Back to hosting"(JT-301).
 
 ### S7. 알림 (`/notifications`)

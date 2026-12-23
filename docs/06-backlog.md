@@ -36,7 +36,7 @@
 | M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장만 03 수령 대기 |
 | M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
 | M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
-| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, OAuth·본인 인증(JT-503·504)은 Blocked |
+| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, X OAuth(JT-503) 완료, 본인 인증(JT-504)은 Blocked |
 | M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 완료(`m4-meet`, 혜택 사용 처리 JT-407 포함) |
 | M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트. 운영자 화면 처리는 JT-805 `admin-venue-requests`) |
@@ -46,7 +46,6 @@
 
 | 결정 | 풀리는 항목 |
 |---|---|
-| D-6 SNS OAuth 지원 플랫폼 | JT-503 |
 | D-5 본인 인증 사업자 | JT-504 |
 | `03-permissions.md` 수령(I-1) | JT-007 확장 |
 
@@ -427,8 +426,15 @@
 - **결과** 마이그레이션 `20261229000000_social_verification.sql`: 표 `social_verification_requests`(본인 SELECT만), `request_social_verification`·`submit_social_verification`(02 2.15), `upsert_social_link`가 계정 ID 변경 시 열린 요청을 취소, 새 알림 `social_verification_approved`·`_rejected`(이메일 포함). 공개 프로필 주소를 만들 수 없는 LINE·KakaoTalk·WeChat은 대상이 아니다(`UNSUPPORTED_PLATFORM`, 화면은 안내). `/me/trust` 계정 행에 Verify·Checking·거절 사유·만료 표시와 코드 시트(`src/components/trust/manual-verify.tsx`). 만료는 시각으로만 판단한다(크론 없음). 테스트: pgTAP `social_verification.test.sql`, Vitest `trust-status`·`social-accounts`·`notifications-view`·`social-url`, E2E `admin-social-verifications.spec.ts`(사용자 요청부터 운영자 승인·거절까지).
 
 ### JT-503 SNS OAuth 인증
-- **상태** Blocked(D-6 지원 플랫폼) · **선행** JT-501 · **참조** docx 7-1
-- **범위** 지원 플랫폼별 OAuth 콜백 → 계정 ID 일치 확인 → `mark_social_verified(..., 'verified_oauth')`.
+- **상태** Done · **선행** JT-501 · **참조** docx 7-1, 02 3.19, 04 S6
+- **범위** 지원 플랫폼별 OAuth 콜백 → 계정 ID 일치 확인 → `verified_oauth`.
+- **결정(D-6)** OAuth는 **X만**. 저장된 계정 줄에서만 시작하고, 로그인한 X 계정이 저장된 ID와 다르면 거부(저장된 ID는 바꾸지 않음). X 계정에도 코드 수동 확인은 대안으로 남긴다.
+- **인수 조건**
+  - Given 미인증 X 계정과 서버의 X 설정, When 신뢰 인증 화면을 열면, Then 그 줄에 "Verify with X"와 대안 "Use a code instead"가 보인다. 설정이 없으면 코드 방식만 보인다.
+  - Given X에 같은 계정으로 로그인, When 콜백이 오면, Then 계정이 `verified_oauth`가 되고 열린 수동 요청은 취소되며 화면이 "Your account is verified."를 보인다.
+  - Given 다른 X 계정으로 로그인, When 콜백이 오면, Then 인증하지 않고 저장된 ID도 바꾸지 않으며 불일치 안내를 보인다.
+  - Given state가 다르거나 쿠키가 없거나 그사이 다른 사용자로 로그인, When 콜백이 오면, Then X에 코드를 보내지 않고 실패 안내를 보인다.
+- **결과** 마이그레이션 `20270104000000_social_oauth.sql`: `verify_social_oauth`(service role, 02 3.19), `oauth_verification_platforms()`. `mark_social_verified`는 계정 ID를 확인하지 않아 쓰지 않는다. 라우트 `GET /api/social/oauth/[platform]/start`·`callback`(PKCE S256, httpOnly 쿠키 10분, 토큰은 사용자 이름을 읽은 뒤 폐기하고 저장하지 않음), `src/lib/social/oauth/`(`platforms.ts` `providers.ts` `flow.ts`), `src/components/trust/oauth-verify.tsx`. 환경변수 `X_CLIENT_ID` `X_CLIENT_SECRET`. 오류 코드 `ACCOUNT_MISMATCH`. 테스트: pgTAP `social_oauth.test.sql`, Vitest `social-oauth`(제공자·state·세션·로그) `social-accounts`(버튼). 실제 X 로그인은 앱 등록 후 스테이징에서 확인한다(E2E 없음: 외부 로그인 화면).
 
 ### JT-504 본인 인증(휴대폰·신분증) 연동
 - **상태** Blocked(D-5 인증 사업자) · **선행** JT-501 · **참조** 04 S6, CLAUDE.md 9절
@@ -711,7 +717,7 @@
 | D-3 | **결정됨(JT-801)** `operators` 표 단일 역할, TOTP 2단계 인증 필수, 감사 로그 | JT-801~808 | G3, 03 5절 |
 | D-4 | **결정됨(JT-605)** 인앱 + 이메일(Resend, pg_cron → 앱 라우트) | JT-605 | CLAUDE.md 14 |
 | D-5 | 본인 인증 사업자 | JT-504 | docx 10장 #14 |
-| D-6 | SNS OAuth 지원 플랫폼 | JT-503 | docx 10장 #13 |
+| D-6 | SNS OAuth 지원 플랫폼 — **결정: X만. 저장된 계정 ID와 일치할 때만 인증(불일치 거부), 코드 수동 확인은 대안으로 유지(JT-503)** | JT-503 | docx 10장 #13 |
 | D-7 | 지도 공급자, 도보 시간 산출 방식 — **결정(산출): 운영자가 지도 앱으로 재서 숙소 단위 CSV(전체 교체), 1~60분(JT-808). 지도 공급자·상세 지도 링크는 보류** | JT-808, 상세의 지도 링크 | docx 10장 #4 |
 | D-8 | nonbinary·undisclosed 사용자의 Women Only 정책 — **결정: 현재 동작 유지(`female`만 합류·개설)** | 문구(JT-103, JT-206) | docx 10장 #3 |
 | D-9 | 시작 후 나가기 허용 여부(G8), 교체로 늦은 취소 회피(G7), 호스트 불참 시 `host_code` 슬롯 처리(G12), 체크인한 게스트만 남았을 때 호스트 이탈(G21, JT-902에서 발견) | 정책 결정. 구현된 동작은 01 7절 그대로(JT-210, JT-405, JT-902) | 01 7절 |

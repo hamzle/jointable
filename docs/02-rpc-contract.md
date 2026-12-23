@@ -405,9 +405,8 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `p_platform` | text | |
 | `p_method` | text | `verified_oauth` 또는 `verified_manual` |
 
-OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 **성공:** `{ ok: true }`. **실패:** `INVALID_METHOD`, `LINK_NOT_FOUND`.
-수동 확인은 요청 단위로 처리하는 `admin_resolve_social_verification`(3.16)을 쓴다. 이 함수는 OAuth 콜백(JT-503)용으로 남긴다.
+계정 ID를 확인하지 않으므로 앱은 쓰지 않는다. 수동 확인은 요청 단위로 처리하는 `admin_resolve_social_verification`(3.16), OAuth 콜백은 계정 ID를 같은 트랜잭션에서 비교하는 `verify_social_oauth`(3.19)를 쓴다.
 
 ### 3.4 `resolve_venue_request`
 
@@ -655,6 +654,27 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 
 **앱 계층:** Server Action `deleteAccountAction` → `runDeleteAccount`(`src/lib/account/delete.ts`): 로그인 세션의 id로 `delete_account`를 부르고, 이어서 Auth Admin API `deleteUser(id, true)`(soft delete: Auth 사용자 행은 남고 이메일·로그인 수단이 지워져 로그인할 수 없고, 같은 이메일로 새 가입이 된다). Auth 단계가 실패하면 오류를 보이고 다시 누르면 된다(`is_onboarded=false`라 그 사이 개설·합류는 `PROFILE_INCOMPLETE`). 성공하면 브라우저는 세션 쿠키만 지운다(`signOut({ scope: "local" })`). 로그에는 사용자 id·이메일을 남기지 않는다.
 
+### 3.19 SNS OAuth 인증 (JT-503, D-6)
+
+마이그레이션 `20270104000000_social_oauth.sql`. **결정(D-6):** OAuth로 인증하는 플랫폼은 **X뿐**이다(`oauth_verification_platforms()` = 앱 `OAUTH_PLATFORMS`). 나머지는 수동 확인(3.16)만. X 계정에도 수동 확인은 대안으로 남는다.
+
+`verify_social_oauth(p_user_id, p_platform, p_handle)` (service role만). `p_handle`은 제공자가 알려 준 사용자 이름이다.
+
+| 순서 | 검사 | 실패 코드 |
+|---|---|---|
+| 1 | OAuth 대상 플랫폼 | `UNSUPPORTED_PLATFORM` |
+| 2 | 그 플랫폼 연결이 있다(행 잠금) | `LINK_NOT_FOUND` |
+| 3 | 저장된 계정 ID와 같다(대소문자 무시) | `ACCOUNT_MISMATCH` |
+| 4 | 아직 미인증 | `ALREADY_VERIFIED` |
+
+**성공:** `{ ok: true }`. `verification='verified_oauth'`, `verified_at`을 기록해 호스트 자격이 바로 생긴다. 그 계정의 열린 수동 요청(`issued`·`pending`)은 `cancelled`(운영자 대기열에서 빠진다). 알림은 보내지 않는다(사용자가 화면에서 결과를 본다). **불일치면 저장된 계정 ID를 바꾸지 않는다**(사용자가 직접 고친다).
+
+**앱 계층(`src/lib/social/oauth/`):** OAuth 2.0 Authorization Code + PKCE(S256).
+- `GET /api/social/oauth/[platform]/start`: 로그인한 사용자만(아니면 `/me/trust`). state·PKCE 검증값·사용자 id를 httpOnly 쿠키(`jt_social_oauth`, 경로 `/api/social/oauth/<platform>`, 10분, SameSite=Lax)에 두고 제공자 인증 화면으로 303. X 범위는 `users.read tweet.read`(프로필 읽기만).
+- `GET /api/social/oauth/[platform]/callback`: 쿠키를 지우고 → state 일치(상수 시간 비교) → 제공자 `error`면 `cancelled` → 세션 사용자 = 시작한 사용자 → 코드 교환·`GET /2/users/me`로 사용자 이름 → 토큰 폐기(revoke, 실패 무시) → `verify_social_oauth`. 결과는 `/me/trust?oauth=verified|mismatch|cancelled|failed`(303, `private, no-store`). `ALREADY_VERIFIED`는 `verified`로 보낸다.
+- **토큰과 사용자 이름은 저장하지 않고 로그에도 남기지 않는다**(단계·HTTP 상태만).
+- 환경변수 `X_CLIENT_ID` `X_CLIENT_SECRET`(서버 전용)과 `APP_URL`. 하나라도 없으면 화면에 OAuth 버튼이 없고 start는 `failed`로 돌려보낸다. 제공자 콘솔에 Redirect URI `{APP_URL}/api/social/oauth/x/callback`을 등록한다(11 배포 체크리스트).
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -698,8 +718,9 @@ OAuth 콜백 또는 운영자 수동 확인 후 호출한다.
 | `INVALID_CODE` | `check_in_with_code` | 코드 오류·만료 | | 재입력 / 새 코드 요청 |
 | `ALREADY_REDEEMED_OR_INVALID` | `redeem_benefit` | 사용 완료 또는 무효(앱 계층은 내 미사용 발급 행이 없을 때도) | | 안내 문구 |
 | `INVALID_METHOD` | `mark_social_verified` | 잘못된 인증 방식 | | 서버 로그 |
-| `LINK_NOT_FOUND` | `mark_social_verified` `request_social_verification` | 연결 없음 | | 서버 로그 / 계정 추가 안내 |
-| `ALREADY_VERIFIED` | `request_social_verification` | 이미 인증된 계정 | | 오류 문구(새로고침) |
+| `LINK_NOT_FOUND` | `mark_social_verified` `request_social_verification` `verify_social_oauth` | 연결 없음 | | 서버 로그 / 계정 추가 안내 |
+| `ALREADY_VERIFIED` | `request_social_verification` `verify_social_oauth` | 이미 인증된 계정 | | 오류 문구(새로고침) / OAuth는 인증됨으로 안내 |
+| `ACCOUNT_MISMATCH` | `verify_social_oauth` | 제공자에 로그인한 계정이 저장된 계정 ID와 다름 | | 신뢰 인증 화면 안내(`trust.oauthResult.mismatch`) |
 | `CODE_EXPIRED` | `submit_social_verification` `admin_resolve_social_verification` | 코드 유효 기간(7일) 지남 | | 새 코드 받기 안내 |
 | `LINK_CHANGED` | `submit_social_verification` `admin_resolve_social_verification` | 요청 후 계정 ID가 바뀜 | | 새 ID로 다시 요청 안내 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
@@ -740,7 +761,7 @@ export type RpcErrorCode =
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
   | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DELETED'
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
-  | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED';
+  | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED' | 'ACCOUNT_MISMATCH';
 ```
 
 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
@@ -800,6 +821,7 @@ type MyBlock = {
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
 | `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
 | `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
+| `oauth_verification_platforms()` | OAuth로 인증하는 플랫폼(D-6: `x`, 3.19). 클라이언트 실행 권한 없음 |
 | `admin_set_user_suspension_core` | 탈퇴 확인 전의 정지·해제 본체(3.12). 어떤 역할도 직접 실행할 수 없다 |
 | `join_slot_core` `create_slot_core` `request_venue_slot_core` | 약관 확인 전의 원래 합류·개설·장소 요청 본체. 같은 이름의 바깥 함수가 `TERMS_UPDATED`를 확인한 뒤 부른다. 어떤 역할도 직접 실행할 수 없다(service role 포함) |
 | `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |

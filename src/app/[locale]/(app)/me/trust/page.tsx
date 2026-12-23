@@ -8,10 +8,11 @@ import { Button } from "@/components/ui/button";
 import { Link } from "@/lib/i18n/navigation";
 import type { Locale } from "@/lib/i18n/routing";
 import { INTENT_COOKIE, parseIntent } from "@/lib/intent";
+import { parseOAuthResult } from "@/lib/social/oauth/platforms";
 
 // 신뢰 인증(04 S6, JT-501): SNS 계정 목록·추가·수정·삭제, 본인 인증 상태, 공개 범위 설명.
-// 인증 시작(Verify)은 JT-502~504. 호스트 인증 게이트에서 왔으면(개설 의도 보존) "Back to hosting"으로 /slots/new에 돌아간다(JT-301).
-export default async function TrustPage({ params }: PageProps<"/[locale]/me/trust">) {
+// 인증 시작(Verify)은 JT-502~504. SNS OAuth(JT-503)는 ?oauth=<결과>로 돌아오고 결과 안내를 맨 위에 보인다. 호스트 인증 게이트에서 왔으면(개설 의도 보존) "Back to hosting"으로 /slots/new에 돌아간다(JT-301).
+export default async function TrustPage({ params, searchParams }: PageProps<"/[locale]/me/trust">) {
   const { locale } = await params;
   setRequestLocale(locale as Locale);
   const t = await getTranslations("trust");
@@ -23,7 +24,7 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/me/trus
         <p className="text-body text-muted-foreground">{t("intro")}</p>
       </header>
       <Suspense fallback={<TrustSkeleton />}>
-        <TrustContent />
+        <TrustContent searchParams={searchParams} />
       </Suspense>
       <Suspense fallback={null}>
         <BackToHosting label={t("backToHosting")} />
@@ -32,9 +33,10 @@ export default async function TrustPage({ params }: PageProps<"/[locale]/me/trus
   );
 }
 
-async function TrustContent() {
+async function TrustContent({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   await connection();
-  return <TrustScreen />;
+  const { oauth } = await searchParams;
+  return <TrustScreen oauthResult={parseOAuthResult(oauth)} />;
 }
 
 async function BackToHosting({ label }: { label: string }) {

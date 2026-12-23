@@ -95,7 +95,8 @@
       "LINK_CHANGED": "계정 ID가 바뀌었어요. 새 ID로 코드를 다시 받아 주세요.",
       "TERMS_UPDATED": "이용약관과 개인정보 처리방침이 바뀌었어요. 확인하고 동의하면 계속할 수 있어요.",
       "ACCOUNT_SUSPENDED": "정지된 계정이라 여기서 탈퇴할 수 없어요. 탈퇴하려면 고객지원에 문의하세요.",
-      "ACCOUNT_DELETED": "탈퇴한 계정이라 정지할 수 없어요. 새로고침해서 최신 상태를 확인하세요."
+      "ACCOUNT_DELETED": "탈퇴한 계정이라 정지할 수 없어요. 새로고침해서 최신 상태를 확인하세요.",
+      "ACCOUNT_MISMATCH": "여기 저장한 계정이 아니에요."
     },
     "accountRestricted": {
       "title": "지금은 모임을 열 수 없어요",
@@ -561,7 +562,11 @@
         "submit": "코드를 적었어요",
         "submitted": "고마워요. 프로필을 확인하고 결과를 알려 드릴게요.",
         "pending": "@{handle}을(를) 확인하고 있어요. 끝날 때까지 소개란에 코드를 남겨 두세요.",
-        "loadError": "코드를 받지 못했어요. 다시 시도해 주세요."
+        "loadError": "코드를 받지 못했어요. 다시 시도해 주세요.",
+        "oauth": "{platform}로 인증",
+        "oauthLabel": "{platform}에 로그인해 {platform} 계정 인증하기",
+        "codeInstead": "코드로 인증",
+        "codeInsteadLabel": "코드로 {platform} 계정 인증하기"
       }
     },
     "identity": {
@@ -578,7 +583,13 @@
     "signedOutTitle": "로그인하고 인증을 관리하세요",
     "signedOutBody": "로그인하면 SNS 계정과 인증 상태가 여기에 보여요.",
     "signIn": "로그인",
-    "error": "인증 정보를 불러오지 못했어요."
+    "error": "인증 정보를 불러오지 못했어요.",
+    "oauthResult": {
+      "verified": "계정이 인증됐어요.",
+      "mismatch": "여기 저장한 계정과 다른 계정으로 로그인했어요. 저장한 계정으로 로그인하거나 계정 ID를 고친 뒤 다시 해 주세요.",
+      "cancelled": "인증을 취소했어요. 계정은 아직 인증되지 않았어요.",
+      "failed": "계정을 인증하지 못했어요. 다시 해 보거나 코드로 인증해 주세요."
+    }
   },
   "requestPlace": {
     "title": "장소 요청하기",

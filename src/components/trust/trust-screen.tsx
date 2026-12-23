@@ -2,6 +2,8 @@ import { BadgeCheck, CircleDashed, ShieldAlert, ShieldCheck } from "lucide-react
 import { getTranslations } from "next-intl/server";
 
 import { ICON_PROPS } from "@/components/ui/icon";
+import { OAUTH_PLATFORMS, type OAuthResult } from "@/lib/social/oauth/platforms";
+import { oauthClient } from "@/lib/social/oauth/providers";
 import { createClient } from "@/lib/supabase/server";
 import { loadTrust, TrustLoadError } from "@/lib/trust/load";
 import { canHost, type TrustSummary } from "@/lib/trust/status";
@@ -14,7 +16,7 @@ import { log } from "@/lib/log";
  * 신뢰 인증 화면 본문(04 S6, JT-501). 요청 시점에 세션으로 내 SNS 연결과 본인 인증 결과를 읽는다(본인 행만, RLS).
  * 호스트 자격 문구는 표시용이고, 개설 가능 여부는 create_slot이 다시 판단한다.
  */
-export async function TrustScreen() {
+export async function TrustScreen({ oauthResult = null }: { oauthResult?: OAuthResult | null }) {
   const db = await createClient();
   const { data: claims } = await db.auth.getClaims();
   const userId = claims?.claims.sub;
@@ -30,10 +32,24 @@ export async function TrustScreen() {
 
   const t = await getTranslations("trust");
   const eligible = canHost(summary);
+  // 설정(클라이언트 ID·비밀값)이 있는 플랫폼만 OAuth 버튼을 보인다. 비밀값은 서버에만 있다
+  const oauthPlatforms = OAUTH_PLATFORMS.filter((platform) => oauthClient(platform) !== null);
   const HostIcon = eligible ? ShieldCheck : ShieldAlert;
 
   return (
     <>
+      {oauthResult ? (
+        <p
+          role="status"
+          className={cn(
+            "rounded-card p-4 text-body",
+            oauthResult === "verified" ? "bg-soju-100 text-soju-700" : "bg-surface-sunken text-ink",
+          )}
+          data-testid="oauth-result"
+        >
+          {t(`oauthResult.${oauthResult}`)}
+        </p>
+      ) : null}
       <p
         className={cn(
           "flex gap-2 rounded-card p-4 text-body",
@@ -46,7 +62,7 @@ export async function TrustScreen() {
         {eligible ? t("host.eligible") : t("host.notEligible")}
       </p>
 
-      <SocialAccounts accounts={summary.accounts} />
+      <SocialAccounts accounts={summary.accounts} oauthPlatforms={oauthPlatforms} />
 
       <section aria-labelledby="trust-identity" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
         <h2 id="trust-identity" className="text-title text-ink">

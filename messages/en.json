@@ -95,7 +95,8 @@
       "LINK_CHANGED": "The account ID changed. Get a new code for the new ID.",
       "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue.",
       "ACCOUNT_SUSPENDED": "Your account is suspended, so it can't be deleted here. Contact support to delete it.",
-      "ACCOUNT_DELETED": "This person deleted their account, so they can't be suspended. Refresh to see the latest."
+      "ACCOUNT_DELETED": "This person deleted their account, so they can't be suspended. Refresh to see the latest.",
+      "ACCOUNT_MISMATCH": "This isn't the account saved here."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -561,7 +562,11 @@
         "submit": "I've added the code",
         "submitted": "Thanks. We're checking your profile and will let you know.",
         "pending": "We're checking @{handle}. Keep the code in your bio until we're done.",
-        "loadError": "We couldn't get a code. Try again."
+        "loadError": "We couldn't get a code. Try again.",
+        "oauth": "Verify with {platform}",
+        "oauthLabel": "Verify your {platform} account by signing in to {platform}",
+        "codeInstead": "Use a code instead",
+        "codeInsteadLabel": "Verify your {platform} account with a code"
       }
     },
     "identity": {
@@ -578,7 +583,13 @@
     "signedOutTitle": "Sign in to manage verification",
     "signedOutBody": "Your social accounts and verification show up here once you sign in.",
     "signIn": "Sign in",
-    "error": "We couldn't load your verification."
+    "error": "We couldn't load your verification.",
+    "oauthResult": {
+      "verified": "Your account is verified.",
+      "mismatch": "You signed in to a different account than the one saved here. Sign in with that account, or edit the account ID and try again.",
+      "cancelled": "Verification was cancelled. Your account isn't verified yet.",
+      "failed": "We couldn't verify your account. Try again, or use a code instead."
+    }
   },
   "requestPlace": {
     "title": "Request a place",
