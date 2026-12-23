@@ -28,6 +28,10 @@ export const performCheckIn = (admin: Db, args: RpcArgs<"perform_check_in">) =>
 export const redeemBenefit = (admin: Db, args: RpcArgs<"redeem_benefit">) =>
   callRpc(admin, "redeem_benefit", args, emptyOk);
 
+/** SNS OAuth 콜백(JT-503). 제공자에서 읽은 사용자 이름이 저장된 계정 ID와 같을 때만 verified_oauth로 기록한다 */
+export const verifySocialOAuth = (admin: Db, args: RpcArgs<"verify_social_oauth">) =>
+  callRpc(admin, "verify_social_oauth", args, emptyOk);
+
 export const markSocialVerified = (admin: Db, args: RpcArgs<"mark_social_verified">) =>
   callRpc(admin, "mark_social_verified", args, emptyOk);
 

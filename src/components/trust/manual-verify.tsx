@@ -19,8 +19,9 @@ import type { TrustAccount } from "@/lib/trust/status";
  * SNS 수동 인증(JT-502, D-12). 앱이 코드를 발급하고, 사용자는 소개란에 코드를 적은 뒤 "코드를 적었어요"를 누른다.
  * 운영자가 공개 프로필에서 코드를 확인해 승인한다(JT-806). 캡처는 받지 않는다.
  * 공개 프로필 주소가 없는 플랫폼(LINE 등)은 안내만 한다. 최종 판단은 RPC가 한다.
+ * alternative: 같은 줄에 OAuth 인증(JT-503)이 있으면 코드 방식은 대안("Use a code instead")으로 보인다.
  */
-export function ManualVerify({ account }: { account: TrustAccount }) {
+export function ManualVerify({ account, alternative = false }: { account: TrustAccount; alternative?: boolean }) {
   const t = useTranslations("trust.social.verify");
   const tErrors = useTranslations("errors");
   const locale = useLocale() as Locale;
@@ -76,14 +77,20 @@ export function ManualVerify({ account }: { account: TrustAccount }) {
           </span>
         ) : null}
         <Button
-          variant={submitted ? "quiet" : "secondary"}
+          variant={submitted || alternative ? "quiet" : "secondary"}
           size="sm"
           aria-haspopup="dialog"
-          aria-label={submitted ? t("viewCodeLabel", { platform }) : t("buttonLabel", { platform })}
+          aria-label={
+            submitted
+              ? t("viewCodeLabel", { platform })
+              : alternative
+                ? t("codeInsteadLabel", { platform })
+                : t("buttonLabel", { platform })
+          }
           aria-describedby={error ? errorId : undefined}
           onClick={start}
         >
-          {submitted ? t("viewCode") : t("button")}
+          {submitted ? t("viewCode") : alternative ? t("codeInstead") : t("button")}
         </Button>
       </div>
       {error ? (

@@ -3,6 +3,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { NextIntlClientProvider } from "next-intl";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import en from "../messages/en.json";
+import type { OAuthPlatform } from "@/lib/social/oauth/platforms";
 import type { TrustAccount } from "@/lib/trust/status";
 
 const rpc = vi.hoisted(() => ({
@@ -23,12 +24,12 @@ import { ToastProvider } from "@/components/ui/toast";
 const VERIFIED: TrustAccount = { platform: "instagram", handle: "anna.kr", verified: true, manual: { kind: "none" } };
 const UNVERIFIED: TrustAccount = { platform: "tiktok", handle: "anna", verified: false, manual: { kind: "none" } };
 
-function renderAccounts(accounts: TrustAccount[]) {
+function renderAccounts(accounts: TrustAccount[], oauthPlatforms: readonly OAuthPlatform[] = []) {
   return render(
     <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
       <OnlineStatusProvider>
         <ToastProvider>
-          <SocialAccounts accounts={accounts} />
+          <SocialAccounts accounts={accounts} oauthPlatforms={oauthPlatforms} />
         </ToastProvider>
       </OnlineStatusProvider>
     </NextIntlClientProvider>,
@@ -184,5 +185,31 @@ describe("SocialAccounts manual verification", () => {
     await click(screen.getByRole("button", { name: "Verify your TikTok account" }));
     expect(screen.getByRole("alert").textContent).toBe("This account is already verified.");
     expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  describe("OAuth (JT-503, D-6)", () => {
+    const X: TrustAccount = { platform: "x", handle: "anna_kr", verified: false, manual: { kind: "none" } };
+
+    it("offers Verify with X on the saved X account and keeps the code as an alternative", () => {
+      renderAccounts([X, UNVERIFIED], ["x"]);
+      const link = screen.getByRole("link", { name: "Verify your X account by signing in to X" });
+      expect(link.getAttribute("href")).toBe("/api/social/oauth/x/start");
+      expect(link.textContent).toBe("Verify with X");
+      expect(screen.getByRole("button", { name: "Verify your X account with a code" }).textContent).toBe("Use a code instead");
+      // OAuth가 없는 플랫폼은 그대로 코드 방식만
+      expect(screen.getByRole("button", { name: "Verify your TikTok account" }).textContent).toBe("Verify");
+      expect(screen.queryAllByRole("link")).toHaveLength(1);
+    });
+
+    it("shows only the code when X sign-in isn't configured", () => {
+      renderAccounts([X], []);
+      expect(screen.queryByTestId("oauth-x")).toBeNull();
+      expect(screen.getByRole("button", { name: "Verify your X account" }).textContent).toBe("Verify");
+    });
+
+    it("hides Verify with X once the account is verified", () => {
+      renderAccounts([{ ...X, verified: true }], ["x"]);
+      expect(screen.queryByTestId("oauth-x")).toBeNull();
+    });
   });
 });

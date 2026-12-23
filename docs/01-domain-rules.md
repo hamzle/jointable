@@ -90,7 +90,7 @@ stateDiagram-v2
 ```mermaid
 stateDiagram-v2
   [*] --> unverified: upsert_social_link (동의 필수)
-  unverified --> verified_oauth: mark_social_verified (OAuth 콜백, 서버)
+  unverified --> verified_oauth: verify_social_oauth (OAuth 콜백, 서버. 계정 ID 일치 시)
   unverified --> verified_manual: admin_resolve_social_verification (운영자 확인, 서버)
   verified_oauth --> unverified: 계정 ID 변경
   verified_manual --> unverified: 계정 ID 변경

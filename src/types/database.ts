@@ -897,6 +897,9 @@ isOneToOne: false
 "normalize_display_name":
 { Args: { "p_name": string }; Returns: string
                            },
+"oauth_verification_platforms":
+{ Args: Record<PropertyKey, never>; Returns: (string)[]
+                           },
 "perform_check_in":
 { Args: { "p_slot_id": string,"p_user_id": string }; Returns: Json
                            },
@@ -950,6 +953,9 @@ isOneToOne: false
                            },
 "upsert_social_link":
 { Args: { "p_consent": boolean,"p_handle": string,"p_platform": string }; Returns: Json
+                           },
+"verify_social_oauth":
+{ Args: { "p_handle": string,"p_platform": string,"p_user_id": string }; Returns: Json
                            }
           }
           Enums: {

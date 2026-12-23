@@ -104,7 +104,8 @@ docs/                     # 설계 문서 (아래 참조)
 | `perform_check_in(user_id, slot_id)` | **서버(service role)만** | QR 서명 검증 후 Route Handler에서 호출. 슬롯의 `checkin_method`가 `venue_qr`인지도 서버가 확인 |
 | `resolve_venue_request(...)` / `set_venue_request_contacting(...)` | **서버(service role)만** | 운영자 처리. 운영자 권한은 앱 서버가 먼저 검증한다 |
 | `redeem_benefit(redemption_id)` | **서버(service role)만** | 직원 PIN 검증 후 호출 |
-| `mark_social_verified(user_id, platform, method)` | **서버(service role)만** | OAuth 인증 콜백 또는 운영자 수동 확인 |
+| `mark_social_verified(user_id, platform, method)` | **서버(service role)만** | 계정 ID를 확인하지 않아 앱은 쓰지 않는다 |
+| `verify_social_oauth(user_id, platform, handle)` | **서버(service role)만** | SNS OAuth 콜백(X만, D-6). 저장된 계정 ID와 같을 때만 인증 |
 
 주요 에러 코드: `AUTH_REQUIRED` `PROFILE_INCOMPLETE` `ADULT_REQUIRED` `WOMEN_ONLY` `WOMEN_ONLY_HOST_REQUIRED` `NOT_AVAILABLE`(차단 등, 사유 비노출) `SLOT_FULL` `SLOT_CLOSED` `TIME_CONFLICT`(`conflict_slot_id` 포함) `MULTIPLE_CONFLICTS` `HOST_CANNOT_SWAP` `ALREADY_JOINED` `HOST_VERIFICATION_REQUIRED` `VENUE_NOT_PARTNER` `VENUE_BUSY` `START_TOO_SOON` `END_TOO_LATE` `OUT_OF_WINDOW` `INVALID_CODE` `CONSENT_REQUIRED` `START_TOO_FAR` `VENUE_APPROVAL_REQUIRED` `APPROVAL_OUT_OF_RANGE` `CHECKIN_METHOD_MISMATCH` 등. 전체 목록은 `docs/02-rpc-contract.md`.
 
@@ -184,7 +185,7 @@ Phase 1은 `dining_meal`, `dining_drink`만 활성화한다. 나머지 카테고
 - 비로그인 사용자에게 노출할 프로필 범위
 - nonbinary/undisclosed 사용자의 Women Only 이용 정책
 - 지도 공급자와 도보 시간 방식(사전 계산 테이블 사용, 지도 표시 공급자 미정)
-- 본인 인증 사업자, SNS OAuth 지원 플랫폼
+- 본인 인증 사업자 (SNS OAuth는 X만으로 결정, D-6)
 - 알림 채널(MVP는 인앱 + 이메일 가정)
 - 노쇼·늦은 취소 패널티 수치(현재 SQL의 수치는 예시값)
 - 법무 확인 전인 항목: 주류 혜택 표현, 호스트 역할(가이드·여행업 해당 여부), 개인정보 제3자 제공 문구

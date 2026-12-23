@@ -14,8 +14,10 @@ import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { removeSocialLink, upsertSocialLink } from "@/lib/rpc/user";
 import { SOCIAL_PLATFORMS, socialLinkSchema, type SocialPlatform } from "@/lib/social/schema";
 import { createClient } from "@/lib/supabase/client";
+import type { OAuthPlatform } from "@/lib/social/oauth/platforms";
 import type { TrustAccount } from "@/lib/trust/status";
 import { ManualVerify } from "./manual-verify";
+import { OAuthVerify } from "./oauth-verify";
 
 const FIELD_CLASS =
   "h-12 min-w-0 flex-1 rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive";
@@ -25,9 +27,16 @@ type Editing = { mode: "add" } | { mode: "edit"; account: TrustAccount };
 /**
  * 신뢰 인증 화면의 SNS 계정 목록(04 S6, JT-501). 추가·수정은 upsert_social_link, 삭제는 remove_social_link(RPC만).
  * 계정 ID를 바꾸면 서버가 인증을 초기화한다(수정 시트에 안내). 저장·삭제가 끝나면 서버 컴포넌트를 다시 조회한다.
- * 수동 인증(Verify)은 ManualVerify(JT-502). OAuth·본인 인증은 JT-503·504.
+ * 수동 인증(Verify)은 ManualVerify(JT-502). OAuth 인증(JT-503)은 서버가 설정을 확인한 플랫폼(oauthPlatforms)의
+ * 미인증 줄에만 보이고, 그때 코드 방식은 대안으로 남는다. 본인 인증은 JT-504.
  */
-export function SocialAccounts({ accounts }: { accounts: TrustAccount[] }) {
+export function SocialAccounts({
+  accounts,
+  oauthPlatforms = [],
+}: {
+  accounts: TrustAccount[];
+  oauthPlatforms?: readonly OAuthPlatform[];
+}) {
   const t = useTranslations("trust.social");
   const tPlatforms = useTranslations("social.platforms");
   const [editing, setEditing] = React.useState<Editing | null>(null);
@@ -46,6 +55,7 @@ export function SocialAccounts({ accounts }: { accounts: TrustAccount[] }) {
         <ul className="flex flex-col divide-y divide-border">
           {accounts.map((account) => {
             const platform = tPlatforms(account.platform);
+            const oauth = account.verified ? undefined : oauthPlatforms.find((p) => p === account.platform);
             return (
               <li key={account.platform} className="flex flex-wrap items-center gap-2 py-2" data-testid={`account-${account.platform}`}>
                 <div className="flex min-w-0 flex-1 flex-col">
@@ -64,7 +74,12 @@ export function SocialAccounts({ accounts }: { accounts: TrustAccount[] }) {
                 <Button variant="quiet" size="icon" aria-label={t("remove", { platform })} onClick={() => setRemoving(account)}>
                   <Trash2 {...ICON_PROPS} />
                 </Button>
-                <ManualVerify account={account} />
+                {oauth ? (
+                  <div className="flex basis-full">
+                    <OAuthVerify platform={oauth} />
+                  </div>
+                ) : null}
+                <ManualVerify account={account} alternative={oauth !== undefined} />
               </li>
             );
           })}
