@@ -33,7 +33,7 @@
 
 | 마일스톤 | 목표 | 에픽 | 완료 신호 | 상태 (2026-12-21) |
 |---|---|---|---|---|
-| M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장만 03 수령 대기 |
+| M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장은 03을 구현에서 정리해 마침(2026-12-23) |
 | M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
 | M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
 | M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, X OAuth(JT-503)·신분증 인증(JT-504, Veriff) 완료 |
@@ -42,11 +42,7 @@
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트. 운영자 화면 처리는 JT-805 `admin-venue-requests`) |
 | M7 운영·출시 | 운영자 화면, 크론, 모니터링, PWA | E8, E9 | 파일럿 체크리스트(9.4) 통과 | 크론·통합 테스트·E2E·접근성·PWA·로그 완료(JT-901~906). 운영자 역할·가드(JT-801)·신고 큐(JT-802)·사용자 정지(JT-803)·모임 강제 취소(JT-804)·제휴 장소·혜택·QR 관리(JT-807)·숙소 등록·로비 QR(JT-809)·장소 요청 처리(JT-805)·SNS 수동 인증 큐(JT-806)·도보 시간 입력(JT-808) 완료. 운영자 화면은 모두 완료, **9.4 체크리스트** 남음 |
 
-**남은 작업 (2026-12-26):** Ready 항목 없음. 나머지는 13절 결정을 기다린다. 파일럿 체크리스트 점검 결과는 `docs/10-pilot-readiness.md`.
-
-| 결정 | 풀리는 항목 |
-|---|---|
-| `03-permissions.md` 수령(I-1) | JT-007 확장 |
+**남은 작업 (2026-12-23):** Ready 항목 없음. 나머지는 13절 결정을 기다린다. 파일럿 체크리스트 점검 결과는 `docs/10-pilot-readiness.md`. 권한 문서에서 찾은 확인 항목은 `03-permissions.md` 7절(P-1 `slot_roster` 행 범위).
 
 정책만 정하면 되는 것(구현은 현재 동작 그대로): D-11 법무 문구. D-9 나가기·교체·호스트 이탈은 결정해 JT-212로 반영했다. D-1·D-2·D-8은 현재 기본값 유지로 결정했다. 배포 순서는 `docs/11-deploy-checklist.md`.
 
@@ -110,14 +106,17 @@
 - **범위 밖** 운영자 전용 코드(`INVALID_DECISION` 등)의 문구는 JT-801에서 추가했다(14절 I-12).
 
 ### JT-007 권한 회귀 테스트
-- **상태** Done(최소 집합) / 확장은 Blocked(14절 I-1: `03-permissions.md` 미수령). 최소 집합은 `supabase/tests/database/permissions.test.sql`이고, 이후 항목들이 새 테이블·RPC마다 행을 더했다(JT-901 등) · **선행** JT-004 · **참조** 03(미제공), 01 6절 불변식
-- **범위** anon·authenticated·service role 각각으로 테이블·뷰·RPC 접근을 검사하는 통합 테스트.
-- **인수 조건 (최소 집합, 03 수령 후 보강)**
+- **상태** Done · **선행** JT-004 · **참조** 03 전체, 01 6절 불변식
+- **범위** anon·authenticated·service role 각각으로 테이블·뷰·RPC 접근을 검사하는 통합 테스트. 03은 원본이 제공되지 않아(14절 I-1) 마이그레이션의 실제 권한에서 정리해 썼다(2026-12-23).
+- **구현** 동작 테스트 `permissions.test.sql`(최소 집합 + 직접 쓰기 허용 경로 3.3), 카탈로그 스냅샷 `permissions_catalog.test.sql`(모든 테이블·뷰의 RLS·GRANT, 컬럼 GRANT, 정책, 함수 EXECUTE, `slot_roster` 컬럼, Realtime 게시 대상), 문서 동기화 Vitest `tests/permissions-doc.test.ts`. 새 테이블·정책·함수는 03과 스냅샷 기대값을 고치지 않으면 테스트가 실패한다.
+- **인수 조건**
   - Given 로그인 사용자, When `venue_secrets`나 `slot_checkin_codes`를 select하면, Then 0행 또는 권한 오류다(불변식 10).
   - Given 로그인 사용자, When `slots`·`participants`에 insert/update하면, Then 권한 오류다.
   - Given 로그인 사용자, When 본인 `users.gender`·`nationality`·`age_group`을 update하면, Then 권한 오류다(불변식 9).
   - Given 로그인 사용자, When `perform_check_in`, `redeem_benefit`, `mark_social_verified`, `resolve_venue_request`, `refresh_slot_status`를 호출하면, Then 권한 오류다.
   - Given 사용자 A, When 사용자 B의 `social_links`, `notifications`, `participants`를 조회하면, Then 0행이다.
+  - Given 로그인 사용자, When `reports`·`blocks`에 다른 사람 이름으로 쓰거나 허용되지 않은 컬럼을 쓰면, Then 권한 오류다. `notifications`는 본인 행의 `read_at`만 바뀐다.
+  - Given 03의 권한 표, When DB 카탈로그와 비교하면, Then 테이블·정책·컬럼 GRANT·함수 EXECUTE가 모두 같다.
 
 ### JT-008 공통 UI 컴포넌트
 - **상태** Done · **선행** JT-002, JT-003 · **참조** 05 6절, 8절
@@ -757,7 +756,7 @@
 
 | ID | 내용 | 이 백로그의 처리 |
 |---|---|---|
-| I-1 | `00-overview.md`, `03-permissions.md`가 CLAUDE.md에 참조되지만 제공되지 않았다 | JT-007을 Blocked로 두고 최소 인수 조건만 적음 |
+| I-1 | `00-overview.md`가 CLAUDE.md에 참조되지만 제공되지 않았다. `03-permissions.md`는 구현에서 정리해 썼다(JT-007, 2026-12-23) | 원본 03을 받으면 7절의 차이를 확인 |
 | I-2 | 개설 최소 여유 시간: docx는 기본 2시간, 01·CLAUDE.md는 3시간(제휴 다이닝 3h~72h) | 01(SQL 기준)을 따름 |
 | I-3 | 그룹 탭 노출: docx는 "enabled인 그룹만", 04는 "enabled 그룹이 2개 이상일 때만" | 04를 따름(Phase 1에서 탭 숨김) |
 | I-4 | CLAUDE.md 8절은 `host_code`를 "투어·공연"으로 적었지만, 01 BR-21은 비제휴 다이닝도 `host_code` | 01을 따름. CLAUDE.md 문구 수정 권장 |
