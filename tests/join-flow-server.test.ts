@@ -42,6 +42,7 @@ function fakeDb({
                       start_time: "2026-12-20T10:00:00+00:00",
                       end_time: "2026-12-20T11:30:00+00:00",
                       host_id: USER_ID,
+                      cancel_deadline: "2026-12-20T08:00:00+00:00",
                     },
                     error: null,
                   },
@@ -111,6 +112,7 @@ describe("runJoinFlow", () => {
         startTime: "2026-12-20T10:00:00+00:00",
         endTime: "2026-12-20T11:30:00+00:00",
         role: "host",
+        cancelDeadline: "2026-12-20T08:00:00+00:00",
       },
     });
     expect(await runJoinFlow(fakeDb({ rpcResult: { ok: false, code: "NOT_AVAILABLE" } }).db, confirmed)).toEqual({

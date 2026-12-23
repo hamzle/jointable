@@ -18,7 +18,7 @@ export async function loadFeedViewer(db: SupabaseClient<Database>, now: Date): P
     db.from("users").select("gender").eq("id", userId).maybeSingle(),
     db
       .from("participants")
-      .select("slot_id, role, status, share_social, slots(title, start_time, end_time)")
+      .select("slot_id, role, status, share_social, slots(title, start_time, end_time, cancel_deadline)")
       .eq("user_id", userId)
       .in("status", ["joined", "checked_in"]),
   ]);
@@ -36,6 +36,7 @@ export async function loadFeedViewer(db: SupabaseClient<Database>, now: Date): P
             role: row.role,
             status: row.status,
             shareSocial: row.share_social,
+            cancelDeadline: row.slots.cancel_deadline,
           },
         ]
       : [],

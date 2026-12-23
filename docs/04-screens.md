@@ -231,6 +231,9 @@
 │ "Ramen night in Hongdae"         │
 │ If you swap, you'll leave that   │
 │ table and join this one.         │
+│ (마감 뒤) The free cancellation  │
+│ time for that table has passed,  │
+│ so swapping lowers your manner score.
 │ [ Swap and join ]  [ Keep my table ]
 └──────────────────────────────────┘
 ```
@@ -240,13 +243,14 @@
     - "Swap and join"은 같은 모임으로 `join_slot(p_swap=true)`를 다시 부른다. 교체할 일정이 있으면 첫 참여가 아니므로 첫 참여 안내를 거치지 않는다.
     - 응답 전에는 대화상자가 열린 채 버튼만 처리 중이다(낙관적 UI 없음). 성공하면 토스트 "Swapped to this table"(그룹은 "group") 후 다시 조회해 두 모임의 미터가 함께 바뀐다.
     - `MULTIPLE_CONFLICTS`·`HOST_CANNOT_SWAP`·`ALREADY_CHECKED_IN_ELSEWHERE`·`SLOT_FULL`은 대화상자를 닫고 4절 문구만 보인다. 기존 일정은 서버가 그대로 둔다(합류가 실패하면 취소도 롤백, pgTAP `swap.test.sql`).
+    - 늦은 취소 경고(JT-212, D-9 G7): 대화상자를 여는 시각이 겹치는 일정의 `cancel_deadline` 뒤면 본문 아래에 "The free cancellation time for that table has passed, so swapping lowers your manner score."(ko "그 테이블은 자유롭게 나갈 수 있는 시각이 지나서, 교체하면 매너 점수가 내려가요.")를 덧붙인다. 마감 시각은 내 일정(`Booking.cancelDeadline`) 또는 `conflict_slot_id` 조회에서 읽고, 모르면 경고하지 않는다(최종 판단은 `join_slot`).
 - **취소 버튼**(참여 중): "Leave this table" → 확인 시트. 마감 시각(`cancel_deadline`) 이후면 "Leaving now counts as a late cancellation and lowers your reliability score."를 추가한다. 호출: `leave_slot`.
 - 호스트가 떠나면 다음 참가자에게 호스트가 넘어간다는 안내를 보여준다("Another guest will become host").
 - 구현 메모(JT-210, 나가기)
   - 상세 하단 버튼: 본인 참가가 `joined`면 "Leave this table"(Destructive), `checked_in`이면 나갈 수 없으므로 "You're in"(비활성)을 그대로 둔다(서버도 `NOT_JOINED`). 피드 카드에는 나가기 버튼이 없다.
   - 확인 시트: "Your seat opens up for someone else." + 호스트면 다른 참가자가 있을 때 "Another guest will become host.", 혼자면 "No one else has joined yet, so this table will be cancelled." 시트를 여는 시각이 `cancel_deadline` 이후면 늦은 취소 경고를 덧붙인다. 버튼은 "Leave this table"(Destructive) / "Stay".
   - 응답 `{ late_cancel }`이면 토스트 "You left this table" 후 다시 조회한다. `{ slot_cancelled }`면 "You left, so this table was cancelled." 후 피드로 이동한다. 실패하면 4절 문구 후 다시 조회한다.
-  - 시작 후 나가기(G8, D-9)는 결정 전까지 서버 동작대로 허용하고 늦은 취소로 안내한다.
+  - 시작 후 나가기(G8)는 D-9 결정대로 막지 않고 늦은 취소로 안내한다(체크인 전까지).
 - **신고:** `⋯` 메뉴와 참가자 행에서 열린다(S8).
 - 구현 메모(JT-207)
   - 조회는 `src/lib/slot/detail.ts`. 타인 정보는 `slot_roster`만 읽는다(정적 검사 `tests/slot-detail.test.ts`). 취소·완료 모임은 RLS상 호스트·참가자에게만 보이고, 그 밖에는 "We couldn't find this table." 빈 상태와 "Browse tables"가 보인다. 형식이 틀린 ID도 같다.

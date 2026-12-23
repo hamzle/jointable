@@ -86,12 +86,14 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
     open: boolean;
     slotId: string | null;
     booking: Booking | null;
+    lateCancel: boolean;
     group: string;
     shareSocial: boolean;
   }>({
     open: false,
     slotId: null,
     booking: null,
+    lateCancel: false,
     group: "dining",
     shareSocial: false,
   });
@@ -121,6 +123,7 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
             open: true,
             slotId,
             booking: result.booking,
+            lateCancel: pastCancelDeadline(result.booking),
             group: result.group,
             shareSocial,
           });
@@ -212,7 +215,14 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
     () => ({
       join,
       openSwap: (slotId, booking, group, options = {}) =>
-        setSwap({ open: true, slotId, booking, group, shareSocial: options.shareSocial === true }),
+        setSwap({
+          open: true,
+          slotId,
+          booking,
+          lateCancel: pastCancelDeadline(booking),
+          group,
+          shareSocial: options.shareSocial === true,
+        }),
     }),
     [join],
   );
@@ -270,10 +280,16 @@ export function JoinFlowProvider({ children }: { children: React.ReactNode }) {
         onOpenChange={(open) => setSwap((current) => ({ ...current, open }))}
         group={swap.group}
         booking={swap.booking}
+        lateCancel={swap.lateCancel}
         onSwap={confirmSwap}
       />
     </JoinFlowContext>
   );
+}
+
+/** 겹치는 일정의 취소 마감이 지났는지(교체하면 늦은 취소, D-9 G7). 모르면 false: 최종 판단은 join_slot */
+function pastCancelDeadline(booking: Booking | null): boolean {
+  return booking?.cancelDeadline !== undefined && Date.now() > Date.parse(booking.cancelDeadline);
 }
 
 /** "Today 16:30" / "Tomorrow 16:30" / "Sat, Dec 20 16:30" (Asia/Seoul) */

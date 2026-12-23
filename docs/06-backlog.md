@@ -48,7 +48,7 @@
 |---|---|
 | `03-permissions.md` 수령(I-1) | JT-007 확장 |
 
-정책만 정하면 되는 것(구현은 현재 동작 그대로): D-9 나가기·교체·호스트 이탈 한계(G7·G8·G12·G21), D-11 법무 문구. D-1·D-2·D-8은 현재 기본값 유지로 결정했다. 배포 순서는 `docs/11-deploy-checklist.md`.
+정책만 정하면 되는 것(구현은 현재 동작 그대로): D-11 법무 문구. D-9 나가기·교체·호스트 이탈은 결정해 JT-212로 반영했다. D-1·D-2·D-8은 현재 기본값 유지로 결정했다. 배포 순서는 `docs/11-deploy-checklist.md`.
 
 권장 순서: M0 → M1 → M2 → M3 → M4 → M5 → M6 → M7. 같은 마일스톤 안에서는 ID 순서를 따른다.
 
@@ -270,7 +270,7 @@
   - Given 마감 후, When 확인 시트를 열면, Then "Leaving now counts as a late cancellation and lowers your reliability score."가 보인다.
   - Given 혼자 남은 호스트, When 나가면, Then `slot_cancelled=true`를 받고 모임이 취소됐다는 안내 후 피드로 이동한다.
   - Given 체크인한 참가자, When 화면을 보면, Then 나가기 버튼이 없다(서버도 `NOT_JOINED`).
-- **결정 필요** 시작 후 나가기를 막을지(G8, 13절 D-9). 결정 전에는 서버 동작대로 허용하고 늦은 취소로 안내한다.
+- **결정됨** 시작 후 나가기는 막지 않는다(G8, 13절 D-9). 체크인 전까지 허용하고 늦은 취소로 안내한다.
 
 ### JT-211 상세의 SNS 영역과 공개 토글
 - **상태** Done · **선행** JT-207, JT-104 · **참조** 04 S3 SNS 영역, 02 2.7~2.8, 01 BR-16
@@ -282,6 +282,17 @@
   - Given SNS 미연결, When 화면을 보면, Then 토글이 비활성이고 서버 호출이 없다(G6).
 
 ---
+
+### JT-212 나가기·교체·호스트 이탈 정책 반영 (D-9)
+- **상태** Done · **선행** JT-209, JT-210, JT-405, JT-902 · **참조** 01 7절 G7·G8·G12·G21, 02 2.3·2.4·6절, 04 S3 교체 대화상자
+- **범위** 마이그레이션 `20270106000000_leave_swap_rules.sql`: `join_slot_core` 교체 늦은 취소(G7), `slot_maintenance` 호스트 불참 `host_code` 모임 처리(G12), 공용 승계 `promote_next_host()`(G21, `leave_slot`·`admin_set_user_suspension_core`·`delete_account`), 차감값 `late_cancel_penalty()`. 교체 대화상자 늦은 취소 경고. G8은 현재 동작 유지(코드 변경 없음).
+- **인수 조건**
+  - Given 겹치는 일정의 `cancel_deadline`이 지남, When 교체하면, Then 기존 참가는 `late_cancel=true`, 매너 점수 −0.5이고 응답 `swap_late_cancel=true`. 합류가 실패하면 차감도 롤백된다.
+  - Given 마감 전 겹침, When 교체하면, Then 늦은 취소가 아니다(`swap_late_cancel=false`).
+  - Given 마감이 지난 겹침, When 교체 대화상자를 열면, Then 늦은 취소 경고가 보인다(`TIME_CONFLICT`에는 `conflict_late_cancel=true`).
+  - Given 게스트가 먼저 체크인한 모임, When 호스트가 나가거나 정지·탈퇴되면, Then 가장 먼저 합류한 게스트(체크인 포함)가 호스트가 되고 모임은 취소되지 않는다.
+  - Given 호스트가 끝까지 체크인하지 않은 `host_code` 모임, When 종료 후 크론이 돌면, Then `joined` 게스트는 `cancelled`(`late_cancel=false`, 차감 없음), 호스트는 `no_show`. 호스트가 체크인했거나 `venue_qr` 모임이면 미체크인 게스트는 그대로 `no_show`.
+- **구현** pgTAP `leave_swap_rules.test.sql`, `swap.test.sql`(응답 형태). Vitest `join-flow.test.tsx`(경고 표시), `join-flow-server.test.ts`.
 
 ## 5. E3 모임 개설
 
@@ -726,7 +737,7 @@
 | D-6 | SNS OAuth 지원 플랫폼 — **결정: X만. 저장된 계정 ID와 일치할 때만 인증(불일치 거부), 코드 수동 확인은 대안으로 유지(JT-503)** | JT-503 | docx 10장 #13 |
 | D-7 | 지도 공급자, 도보 시간 산출 방식 — **결정(산출): 운영자가 지도 앱으로 재서 숙소 단위 CSV(전체 교체), 1~60분(JT-808). 지도 공급자·상세 지도 링크는 보류** | JT-808, 상세의 지도 링크 | docx 10장 #4 |
 | D-8 | nonbinary·undisclosed 사용자의 Women Only 정책 — **결정: 현재 동작 유지(`female`만 합류·개설)** | 문구(JT-103, JT-206) | docx 10장 #3 |
-| D-9 | 시작 후 나가기 허용 여부(G8), 교체로 늦은 취소 회피(G7), 호스트 불참 시 `host_code` 슬롯 처리(G12), 체크인한 게스트만 남았을 때 호스트 이탈(G21, JT-902에서 발견) | 정책 결정. 구현된 동작은 01 7절 그대로(JT-210, JT-405, JT-902) | 01 7절 |
+| D-9 | 나가기·교체·호스트 이탈 한계 — **결정: G7 마감 뒤 교체는 늦은 취소, G8 시작 후 나가기는 지금처럼 허용(늦은 취소), G12 호스트 불참 `host_code` 모임의 게스트는 노쇼 제외(호스트만 노쇼), G21 체크인한 게스트에게도 승계(JT-212)** | JT-212 | 01 7절 |
 | D-10 | **결정됨(JT-604)** 리뷰 RPC와 매너 점수 반영 규칙(G4). 패널티·가감 수치(G11)는 예시값으로 운영에서 확정 | JT-604 | 01 7절 |
 | D-11 | 법무 확인: 주류 혜택 표현, 호스트 역할, 개인정보 제3자 제공 문구 | 파일럿 | CLAUDE.md 14 |
 | D-12 | SNS 수동 인증 요청의 저장 방식(테이블·RPC) — **결정: 코드만 제출, 운영자가 공개 프로필에서 확인(캡처 없음), 코드 7일, 처리 목표 24시간, 결과 인앱 + 이메일(JT-502·806, 09 14절)** | JT-502, JT-806 | 14절 I-6 |

@@ -92,7 +92,12 @@ export const walkTimesReplaceOk = z
 export const auditLogOk = z.looseObject({ id: z.number().int() }).transform(({ id }) => ({ id }));
 
 export const createSlotOk = z.object({ slot_id: z.guid() });
-export const joinSlotOk = z.object({ slot_id: z.guid(), swapped: z.boolean() });
+export const joinSlotOk = z.object({
+  slot_id: z.guid(),
+  swapped: z.boolean(),
+  /** 교체로 빠진 모임이 취소 마감 뒤라 늦은 취소가 됐는지(D-9 G7) */
+  swap_late_cancel: z.boolean().optional(),
+});
 export const leaveSlotOk = z.object({
   late_cancel: z.boolean().optional(),
   slot_cancelled: z.literal(true).optional(),
@@ -146,5 +151,5 @@ export const errorDetails = {
     approved_start: z.iso.datetime({ offset: true }).optional(),
     approved_end: z.iso.datetime({ offset: true }).optional(),
   }),
-  TIME_CONFLICT: z.object({ conflict_slot_id: z.guid().optional() }),
+  TIME_CONFLICT: z.object({ conflict_slot_id: z.guid().optional(), conflict_late_cancel: z.boolean().optional() }),
 };

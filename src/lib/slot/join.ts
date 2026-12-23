@@ -113,7 +113,7 @@ async function conflictBooking(
   if (!conflictId) return null;
   const { data, error } = await db
     .from("slots")
-    .select("id, title, start_time, end_time, host_id")
+    .select("id, title, start_time, end_time, host_id, cancel_deadline")
     .eq("id", conflictId)
     .maybeSingle();
   if (error) log.error("join", "conflict lookup failed", { code: error.code });
@@ -125,5 +125,6 @@ async function conflictBooking(
     startTime: data.start_time,
     endTime: data.end_time,
     role: data.host_id === claims?.claims.sub ? "host" : "guest",
+    cancelDeadline: data.cancel_deadline,
   };
 }

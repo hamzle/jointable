@@ -112,7 +112,8 @@ SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-000000000001');
 -- ---------------------------------------------------------------------
 SELECT is(join_slot('00000000-0000-4000-8000-0000000005b1', FALSE) ->> 'code', 'TIME_CONFLICT', 'swap 없이는 TIME_CONFLICT');
 SELECT is(join_slot('00000000-0000-4000-8000-0000000005b1', TRUE),
-  jsonb_build_object('ok', TRUE, 'slot_id', '00000000-0000-4000-8000-0000000005b1', 'swapped', TRUE), '교체 성공');
+  jsonb_build_object('ok', TRUE, 'slot_id', '00000000-0000-4000-8000-0000000005b1', 'swapped', TRUE,
+                     'swap_late_cancel', FALSE), '교체 성공(마감 전이라 늦은 취소 아님)');
 SELECT is(tests.status_of('00000000-0000-4000-8000-0000000005a1', '00000000-0000-4000-a000-000000000001'), 'cancelled',
   '기존 참가는 cancelled');
 SELECT is((SELECT late_cancel FROM participants WHERE slot_id = '00000000-0000-4000-8000-0000000005a1'
