@@ -42,7 +42,7 @@ SELECT set_eq(
   ('reviews', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('slot_cancellations', 'r', TRUE, '', '', 'SELECT'),
   ('slot_checkin_codes', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
-  ('slot_roster', 'v', FALSE, 'DELETE,INSERT,SELECT,UPDATE', 'DELETE,INSERT,SELECT,UPDATE', 'DELETE,INSERT,SELECT,UPDATE'),
+  ('slot_roster', 'v', FALSE, 'SELECT', 'SELECT', 'SELECT'),
   ('slots', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('social_links', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('social_verification_requests', 'r', TRUE, '', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
