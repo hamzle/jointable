@@ -61,11 +61,13 @@
 | `EMAIL_LINK_SECRET` | 서버 | 긴 무작위 문자열(수신 거부 링크 서명) |
 | `CRON_HEALTH_SECRET` | 서버 | 긴 무작위 문자열(크론 감시) |
 | `SUPPORT_EMAIL` | 서버 | 고객지원 주소(비우면 안내 문구만) |
+| `VERIFF_API_KEY` `VERIFF_SHARED_SECRET` `VERIFF_BASE_URL` | 서버 | Veriff Customer Portal의 API 키, 공유 비밀값(웹훅 서명), Base URL(JT-504). 하나라도 비면 신분증 인증 버튼이 없다 |
 | `X_CLIENT_ID` `X_CLIENT_SECRET` | 서버 | X OAuth 2.0 Client ID·Secret(JT-503). 비우면 "Verify with X" 버튼이 없고 코드 인증만 쓴다 |
 
 - 무작위 문자열은 예: `openssl rand -base64 48`. 스테이징과 운영은 서로 다른 값을 쓴다.
 - 이메일 값이 하나라도 비면 메일을 보내지 않는다. `APP_URL`이 없으면 로비 QR을 만들 수 없다.
 - [ ] X 개발자 포털(JT-503, D-6): 앱을 만들고 User authentication settings에서 OAuth 2.0을 켠다. 앱 종류는 Web App(Confidential client), 권한은 Read, Callback URI에 `<APP_URL>/api/social/oauth/x/callback`, Website URL에 `APP_URL`. 스테이징은 따로 앱을 만들거나 스테이징 주소를 함께 등록한다. `GET /2/users/me`를 쓸 수 있는 요금제(접근 등급)인지 확인한다.
+- [ ] Veriff(JT-504, D-5): Customer Portal에서 통합(Integration)을 만들고 결정 웹훅 주소 `<APP_URL>/api/identity/veriff/webhook`을 등록한다. 스테이징은 테스트 통합(따로 키)을 쓴다. 허용 문서(여권·신분증)와 셀피(liveness) 설정을 확인하고, 테스트 통합으로 승인·거절·다시 찍기 결정이 화면에 반영되는지 본다. 데이터 처리 계약(DPA)과 데이터 보관 지역은 법무와 함께 확인한다.
 - [ ] Resend 요금제의 발송 한도(하루·월)를 확인한다. 확정 모임 참가자는 확정, 리마인더(I-7) 등 모임당 2~3통을 받는다. 보내는 도메인 인증(SPF·DKIM)도 확인한다.
 - [ ] 배포할 커밋의 CI(`.github/workflows/ci.yml`: lint, typecheck, Vitest, build, 번들 검사, pgTAP 시드 있음·없음, 타입 최신 여부)가 통과했는지 GitHub Actions에서 확인한다. E2E는 CI에 없으므로 로컬에서 `pnpm test:e2e`를 한 번 돌린다.
 

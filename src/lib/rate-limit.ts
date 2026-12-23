@@ -16,6 +16,8 @@ export const RATE_LIMITS = {
   // 혜택 사용 처리의 직원 PIN(JT-407). 6자리라 사용자·장소별 5분 5회, 여러 계정을 막으려고 장소별 10분 30회를 함께 본다
   staffPin: { name: "benefit:pin", max: 5, windowSeconds: 300 },
   staffPinVenue: { name: "benefit:pin-venue", max: 30, windowSeconds: 600 },
+  // 본인 인증 시작(JT-504). 세션마다 사업자 비용이 들 수 있어 사용자별 1시간 5회
+  identityStart: { name: "identity:start", max: 5, windowSeconds: 3600 },
 } as const satisfies Record<string, RateLimitRule>;
 
 export type RateLimitDecision = { allowed: true } | { allowed: false; retryAfterSeconds: number } | { error: true };

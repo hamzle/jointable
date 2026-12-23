@@ -506,21 +506,25 @@
 - 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
 - "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting").
 - 인증 시작은 OAuth(X만, D-6, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
-- 본인 인증은 외부 인증 사업자 화면으로 이동하고, 완료 웹훅이 결과만 저장한다.
+- 본인 인증은 외부 인증 사업자(Veriff, D-5) 화면으로 이동하고, 완료 웹훅이 결과만 저장한다. 휴대폰 인증은 MVP에서 뺐다.
 
 - 구현 메모(JT-501, `/me/trust`)
   - 서버가 세션으로 내 `social_links`(platform, handle, verification)와 `identity_verifications`(method)를 읽는다(본인 행만, RLS, `src/lib/trust/`).
-  - 맨 위에 호스트 자격 한 줄: 인증된 SNS(`verified_oauth`/`verified_manual`)나 휴대폰·ID 인증이 있으면 "You can host tables.", 없으면 "You can't host yet. Verify a social account, your phone or your ID to host." 표시용이고 개설 가능 여부는 `create_slot`이 판단한다.
+  - 맨 위에 호스트 자격 한 줄: 인증된 SNS(`verified_oauth`/`verified_manual`)나 신분증 인증이 있으면 "You can host tables.", 없으면 "You can't host yet. Verify a social account or your ID to host." 표시용이고 개설 가능 여부는 `create_slot`이 판단한다.
   - SNS 계정: 플랫폼, @계정 ID, "Verified"/"Not verified", 수정·삭제 아이콘 버튼. 미인증 계정이 있으면 "Unverified accounts don't count for hosting." 플랫폼 순서는 `SOCIAL_PLATFORMS`.
   - 추가(바텀시트): 아직 연결하지 않은 플랫폼만 고른다(같은 플랫폼은 수정으로). 수정: 플랫폼 고정, "If you change the account ID, it goes back to Not verified." 저장할 때마다 동의 체크(02 2.5 `p_consent`). 저장·삭제 후 화면을 다시 조회한다.
   - 삭제 확인: 마지막 계정이면 "This is your only account, so sharing turns off at every table.", 아니면 "It won't be shown at any table anymore."
-  - 본인 인증: Phone, ID 상태와 "We don't store your ID details, only that you passed."
+  - 본인 인증(JT-504, D-5 Veriff, 02 3.20): ID 상태 한 줄(휴대폰 줄은 없다. MVP에서 뺐다)과 "We don't store your ID details, only that you passed."
+    - 미인증이고 서버에 Veriff 설정이 있으면 "Verify your ID" 버튼 → 서버가 세션을 만들고 Veriff 화면으로 이동(누르는 동안 "Opening…"). 설정이 없으면 "ID verification isn't available yet."
+    - Veriff에서 돌아오면(`?identity=submitted`) 결과가 오기 전까지 "We're checking your ID. This usually takes a few minutes." 사람 검토 중(`review`)이어도 같은 문구이고 버튼은 숨긴다.
+    - 다시 찍기 요청: "We need clearer photos. Try again with your passport or ID card." 거절: "We couldn't verify your ID. You can try again." 두 경우 버튼은 "Try again".
+    - 시작 실패: 로그인 필요, 1시간 5회 초과("You've tried a few times already. Try again in an hour."), 정지된 계정, 기타.
   - 수동 인증(JT-502, D-12, 02 2.15): 미인증 계정 행 아래에 "Verify" 버튼. 누르면 코드를 받아(이미 유효한 코드가 있으면 그 코드) 바텀시트 "Verify your {platform} account"를 연다.
     - 시트: 코드(큰 글씨, "Copy code"), 단계 3개("Add this code to your {platform} bio for @{handle}." / "Make sure the account is public so we can see it." / "Then tap the button below. We usually check within a day."), "This code works until {날짜}.", "Once you're verified, you can remove the code from your bio." 하단 버튼 "I've added the code" → `submit_social_verification` → 토스트 "Thanks. We're checking your profile and will let you know."
     - 확인 중(`pending`): 행에 "Checking" 알약(모래시계 아이콘)과 "See code". 시트는 같은 코드와 "We're checking @{handle}. Keep the code in your bio until we're done."(보낼 버튼 없음).
     - 거절: "We couldn't verify this account: {사유}. You can try again." + Verify(새 코드). 사유 4종(코드 없음, 계정 없음, 비공개, 기타). 만료: "Your code expired. Get a new one to try again."
     - LINE·KakaoTalk·WeChat: 버튼 없이 "{platform} accounts can't be verified here yet."(공개 프로필이 없어 운영자가 확인할 수 없음)
-    - 결과 알림은 인앱 + 이메일(S7). 본인 인증(JT-504)은 아직 없다.
+    - 결과 알림은 인앱 + 이메일(S7).
   - OAuth 인증(JT-503, D-6, 02 3.19): 서버에 X 설정이 있으면 미인증 X 계정 행에 "Verify with X"(링크, 이름 "Verify your X account by signing in to X"). 이때 코드 방식 버튼은 "Use a code instead"(조용한 버튼)로 바뀌어 대안으로 남는다. X 로그인 후 돌아오면 맨 위에 결과 한 줄(`role="status"`):
     - 인증됨: "Your account is verified."
     - 다른 계정: "You signed in to a different account than the one saved here. Sign in with that account, or edit the account ID and try again."(저장된 계정 ID는 바꾸지 않는다)

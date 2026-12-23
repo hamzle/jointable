@@ -36,7 +36,7 @@
 | M0 기반 | 빈 화면이 토큰·i18n·Supabase·RPC 래퍼 위에서 뜬다 | E0 | `supabase db reset` 후 `pnpm dev`로 셸 화면, 권한 회귀 테스트 통과 | 완료. JT-007 확장만 03 수령 대기 |
 | M1 들어오기 | 호텔 QR로 들어와 로그인·온보딩까지 마친다 | E1 | 시드 호텔 QR → 온보딩 완료 E2E | 완료(`e2e/scenarios/m1-arrive.spec.ts`) |
 | M2 참여하기 | 피드에서 모임을 보고 참여·교체·취소한다 | E2 | 참여·교체·취소 E2E, 실시간 좌석 반영 | 완료(`m2-join`) |
-| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, X OAuth(JT-503) 완료, 본인 인증(JT-504)은 Blocked |
+| M3 열기 | 인증된 호스트가 제휴 장소에 모임을 연다 | E3, E5 일부 | 개설 → 다른 계정 참여 → 확정 E2E | 완료(`m3-host`). 호스트 인증은 수동 인증 값 픽스처. 수동 인증 흐름은 JT-502·806에서 완료, X OAuth(JT-503)·신분증 인증(JT-504, Veriff) 완료 |
 | M4 만나기 | 체크인하고 혜택을 쓴다 | E4 | QR·코드 체크인, 혜택 발급·사용 E2E | 완료(`m4-meet`, 혜택 사용 처리 JT-407 포함) |
 | M5 안전 | 알림, 신고, 차단 | E6 | 알림 센터, 신고·차단 E2E | 완료(`m5-safety`) |
 | M6 비제휴 장소 | 장소 요청 → 승인 → 개설 | E7, E8 일부 | 요청부터 개설까지 E2E(운영자 처리는 서버 스크립트 가능) | 완료(`m6-request`, 승인은 서버 스크립트. 운영자 화면 처리는 JT-805 `admin-venue-requests`) |
@@ -46,7 +46,6 @@
 
 | 결정 | 풀리는 항목 |
 |---|---|
-| D-5 본인 인증 사업자 | JT-504 |
 | `03-permissions.md` 수령(I-1) | JT-007 확장 |
 
 정책만 정하면 되는 것(구현은 현재 동작 그대로): D-9 나가기·교체·호스트 이탈 한계(G7·G8·G12·G21), D-11 법무 문구. D-1·D-2·D-8은 현재 기본값 유지로 결정했다. 배포 순서는 `docs/11-deploy-checklist.md`.
@@ -437,8 +436,15 @@
 - **결과** 마이그레이션 `20270104000000_social_oauth.sql`: `verify_social_oauth`(service role, 02 3.19), `oauth_verification_platforms()`. `mark_social_verified`는 계정 ID를 확인하지 않아 쓰지 않는다. 라우트 `GET /api/social/oauth/[platform]/start`·`callback`(PKCE S256, httpOnly 쿠키 10분, 토큰은 사용자 이름을 읽은 뒤 폐기하고 저장하지 않음), `src/lib/social/oauth/`(`platforms.ts` `providers.ts` `flow.ts`), `src/components/trust/oauth-verify.tsx`. 환경변수 `X_CLIENT_ID` `X_CLIENT_SECRET`. 오류 코드 `ACCOUNT_MISMATCH`. 테스트: pgTAP `social_oauth.test.sql`, Vitest `social-oauth`(제공자·state·세션·로그) `social-accounts`(버튼). 실제 X 로그인은 앱 등록 후 스테이징에서 확인한다(E2E 없음: 외부 로그인 화면).
 
 ### JT-504 본인 인증(휴대폰·신분증) 연동
-- **상태** Blocked(D-5 인증 사업자) · **선행** JT-501 · **참조** 04 S6, CLAUDE.md 9절
+- **상태** Done · **선행** JT-501 · **참조** 04 S6, 02 3.20, CLAUDE.md 9절
 - **범위** 외부 사업자 화면으로 이동, 완료 웹훅에서 서명 검증 후 결과(방법, 사업자, 시각)만 `identity_verifications`에 저장. 원본 정보 저장 금지, 로그에 개인정보 금지.
+- **결정(D-5)** 사업자는 Veriff(신분증·여권 + 셀피). 휴대폰 본인 인증은 MVP에서 뺀다.
+- **인수 조건**
+  - Given 미인증 사용자와 서버의 Veriff 설정, When "Verify your ID"를 누르면, Then 서버가 세션을 만들어 기록하고 Veriff 화면으로 이동한다. 설정이 없으면 버튼 대신 준비 중 안내.
+  - Given 서명이 맞는 `approved` 결정 웹훅, When 받으면, Then `identity_verifications`에 `id_document`·`veriff`만 저장되고 호스트 자격이 생긴다. 본문의 신원 정보는 저장·로그하지 않는다.
+  - Given 서명이 틀린 웹훅, When 받으면, Then 401이고 DB를 건드리지 않는다.
+  - Given 거절·다시 찍기 결정, When 화면을 열면, Then 사유 문구와 "Try again"이 보인다.
+- **결과** 마이그레이션 `20270105000000_identity_verification.sql`: 표 `identity_verification_sessions`, `start_identity_verification`·`record_identity_decision`(service role, 02 3.20), 탈퇴 시 세션 삭제 트리거. `src/lib/identity/`(`veriff.ts` `flow.ts` `actions.ts`), 웹훅 `POST /api/identity/veriff/webhook`, `src/components/trust/identity-verify.tsx`, 휴대폰 줄 제거와 호스트 자격·개설 게이트 문구 변경. rate limit `identity:start`(1시간 5회). 환경변수 `VERIFF_API_KEY` `VERIFF_SHARED_SECRET` `VERIFF_BASE_URL`. 테스트: pgTAP `identity_verification.test.sql`, Vitest `identity-verification`(세션·서명·웹훅·로그·상태). 실제 Veriff 화면과 웹훅은 계약·설정 후 스테이징에서 확인한다(E2E 없음: 외부 화면).
 
 ### JT-505 내 프로필 (`/me`)
 - **상태** Done · **선행** JT-103 · **참조** 04 1절·S10, 02 7절 프로필
@@ -716,7 +722,7 @@
 | D-2 | 비로그인 사용자에게 보일 프로필 범위 — **결정: 현재 기본안(`slot_roster` 범위) 유지** | JT-204, JT-207 | docx 10장 #2 |
 | D-3 | **결정됨(JT-801)** `operators` 표 단일 역할, TOTP 2단계 인증 필수, 감사 로그 | JT-801~808 | G3, 03 5절 |
 | D-4 | **결정됨(JT-605)** 인앱 + 이메일(Resend, pg_cron → 앱 라우트) | JT-605 | CLAUDE.md 14 |
-| D-5 | 본인 인증 사업자 | JT-504 | docx 10장 #14 |
+| D-5 | 본인 인증 사업자 — **결정: Veriff(신분증·여권 + 셀피). 휴대폰 본인 인증은 MVP에서 뺀다(JT-504)** | JT-504 | docx 10장 #14 |
 | D-6 | SNS OAuth 지원 플랫폼 — **결정: X만. 저장된 계정 ID와 일치할 때만 인증(불일치 거부), 코드 수동 확인은 대안으로 유지(JT-503)** | JT-503 | docx 10장 #13 |
 | D-7 | 지도 공급자, 도보 시간 산출 방식 — **결정(산출): 운영자가 지도 앱으로 재서 숙소 단위 CSV(전체 교체), 1~60분(JT-808). 지도 공급자·상세 지도 링크는 보류** | JT-808, 상세의 지도 링크 | docx 10장 #4 |
 | D-8 | nonbinary·undisclosed 사용자의 Women Only 정책 — **결정: 현재 동작 유지(`female`만 합류·개설)** | 문구(JT-103, JT-206) | docx 10장 #3 |

@@ -19,6 +19,7 @@ describe("toTrustSummary", () => {
       ],
       phone: true,
       idDocument: false,
+      idCheck: "none",
     });
   });
 });

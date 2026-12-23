@@ -145,6 +145,32 @@ isOneToOne: false
       referencedColumns: ["code"]
     }
                   ]
+                },"identity_verification_sessions": {
+                  Row: {
+                    "created_at": string,"id": string,"provider": string,"provider_session_id": string,"status": string,"updated_at": string,"user_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"id"?: string,"provider": string,"provider_session_id": string,"status"?: string,"updated_at"?: string,"user_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"id"?: string,"provider"?: string,"provider_session_id"?: string,"status"?: string,"updated_at"?: string,"user_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "identity_verification_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "identity_verification_sessions_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"identity_verifications": {
                   Row: {
                     "id": string,"method": string,"provider": string,"user_id": string,"verified_at": string
@@ -903,6 +929,9 @@ isOneToOne: false
 "perform_check_in":
 { Args: { "p_slot_id": string,"p_user_id": string }; Returns: Json
                            },
+"record_identity_decision":
+{ Args: { "p_provider": string,"p_session_id": string,"p_status": string }; Returns: Json
+                           },
 "redeem_benefit":
 { Args: { "p_redemption_id": string }; Returns: Json
                            },
@@ -944,6 +973,9 @@ isOneToOne: false
                            },
 "slot_maintenance":
 { Args: Record<PropertyKey, never>; Returns: undefined
+                           },
+"start_identity_verification":
+{ Args: { "p_provider": string,"p_session_id": string,"p_user_id": string }; Returns: Json
                            },
 "submit_review":
 { Args: { "p_reviews": Json,"p_slot_id": string }; Returns: Json
