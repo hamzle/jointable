@@ -1,4 +1,4 @@
--- JT-007 권한 회귀 테스트 (최소 집합). docs/03-permissions.md를 받으면 전체 권한 표로 확장한다(06-backlog I-1).
+-- JT-007 권한 회귀 테스트(동작). 기준은 docs/03-permissions.md, 카탈로그 스냅샷은 permissions_catalog.test.sql.
 -- anon·authenticated·service_role 각각으로 테이블·뷰·RPC 접근을 검사한다. 끝에 롤백한다.
 BEGIN;
 CREATE EXTENSION IF NOT EXISTS pgtap WITH SCHEMA extensions;
@@ -225,6 +225,73 @@ SELECT is((SELECT count(*)::INT FROM participants WHERE user_id = '00000000-0000
 SELECT tests.act_as('anon');
 SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'anon: ' || t || ' 0행 또는 거부')
   FROM unnest(ARRAY['users', 'participants', 'social_links', 'notifications', 'identity_verifications', 'venue_requests']) t;
+
+-- ---------------------------------------------------------------------
+-- 6. 직접 쓰기가 허용된 곳은 본인 행·허용 컬럼으로 묶인다 (03 3.3)
+-- ---------------------------------------------------------------------
+SELECT tests.act_as('postgres');
+INSERT INTO reports (reporter_id, target_user_id, reason)
+VALUES ('00000000-0000-4000-a000-00000000000b', '00000000-0000-4000-a000-00000000000a', 'spam');
+INSERT INTO blocks (blocker_id, blocked_id)
+VALUES ('00000000-0000-4000-a000-00000000000b', '00000000-0000-4000-a000-00000000000a');
+INSERT INTO identity_verification_sessions (user_id, provider, provider_session_id)
+VALUES ('00000000-0000-4000-a000-00000000000b', 'veriff', 'b-session');
+INSERT INTO social_verification_requests (user_id, social_link_id, platform, handle, code, expires_at)
+SELECT user_id, id, platform, handle, 'JT-B', NOW() + INTERVAL '7 days' FROM social_links
+ WHERE user_id = '00000000-0000-4000-a000-00000000000b';
+
+SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
+-- 신고: 본인 이름으로만, 처리 상태는 못 정한다
+SELECT lives_ok($$INSERT INTO reports (reporter_id, target_user_id, reason)
+                  VALUES (auth.uid(), '00000000-0000-4000-a000-00000000000b', 'spam')$$, 'reports: 본인 신고 가능');
+SELECT throws_ok($$INSERT INTO reports (reporter_id, target_user_id, reason)
+                   VALUES ('00000000-0000-4000-a000-00000000000b', auth.uid(), 'spam')$$, '42501', NULL,
+  'reports: 다른 사람 이름으로 신고 불가');
+SELECT throws_ok($$INSERT INTO reports (reporter_id, reason, status) VALUES (auth.uid(), 'spam', 'resolved')$$, '42501', NULL,
+  'reports: status 지정 불가');
+SELECT throws_ok($$SELECT resolution_note FROM reports$$, '42501', NULL, 'reports: 운영자 메모 읽기 불가');
+SELECT throws_ok($$UPDATE reports SET reason = 'other'$$, '42501', NULL, 'reports: 수정 불가');
+-- 차단: 본인이 차단한 행만
+SELECT throws_ok($$INSERT INTO blocks (blocker_id, blocked_id) VALUES ('00000000-0000-4000-a000-00000000000b', auth.uid())$$,
+  '42501', NULL, 'blocks: 다른 사람 대신 차단 불가');
+SELECT lives_ok($$INSERT INTO blocks (blocker_id, blocked_id) VALUES (auth.uid(), '00000000-0000-4000-a000-00000000000b')$$,
+  'blocks: 본인 차단 가능');
+SELECT throws_ok($$UPDATE blocks SET created_at = NOW()$$, '42501', NULL, 'blocks: 수정 불가');
+SELECT is(tests.rows_or_denied('SELECT * FROM blocks'), '1', 'blocks: 본인이 차단한 행만 보인다(차단당한 행은 안 보임)');
+-- 알림: read_at만, 본인 행만
+SELECT throws_ok($$UPDATE notifications SET type = 'x' WHERE user_id = auth.uid()$$, '42501', NULL, 'notifications: read_at 외 수정 불가');
+UPDATE notifications SET read_at = NOW() WHERE read_at IS NULL;
+SELECT tests.act_as('postgres');
+SELECT results_eq(
+  $$SELECT read_at IS NOT NULL FROM notifications
+     WHERE user_id IN ('00000000-0000-4000-a000-00000000000a', '00000000-0000-4000-a000-00000000000b') AND type = 'test' ORDER BY user_id$$,
+  $$VALUES (TRUE), (FALSE)$$,
+  'notifications: 읽음 표시는 본인 행에만 적용된다');
+
+-- 다른 사람의 행은 보이지 않는다(위 5절에 더해)
+SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
+-- reports는 컬럼 GRANT라 *가 아니라 허용 컬럼으로 읽는다
+SELECT is(tests.rows_or_denied(format('SELECT %I FROM %I WHERE %I = %L', c, t, c, '00000000-0000-4000-a000-00000000000b')), '0',
+          'A는 B의 ' || t || ' 행을 볼 수 없다')
+  FROM (VALUES ('reports', 'reporter_id'), ('blocks', 'blocker_id'), ('identity_verification_sessions', 'user_id'),
+               ('social_verification_requests', 'user_id')) v(t, c);
+
+-- 익명 사용자는 쓸 수 없다
+SELECT tests.act_as('anon');
+SELECT throws_ok(stmt, '42501', NULL, 'anon: ' || left(stmt, 40))
+  FROM unnest(ARRAY[
+    $$INSERT INTO reports (reporter_id, reason) VALUES (gen_random_uuid(), 'spam')$$,
+    $$INSERT INTO blocks (blocker_id, blocked_id) VALUES (gen_random_uuid(), gen_random_uuid())$$,
+    $$UPDATE notifications SET read_at = NOW()$$,
+    $$UPDATE users SET display_name = 'x'$$
+  ]) stmt;
+SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'anon: ' || t || ' 0행 또는 거부')
+  FROM unnest(ARRAY['reports', 'blocks', 'reviews', 'benefit_redemptions', 'identity_verification_sessions',
+                    'social_verification_requests']) t;
+
+-- slot_roster는 조인 뷰라 쓸 수 없다(03 7절 P-2)
+SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
+SELECT throws_ok($$UPDATE slot_roster SET gender = 'male'$$, '55000', NULL, 'slot_roster: 수정 불가(갱신할 수 없는 뷰)');
 
 SELECT tests.act_as('postgres');
 SELECT * FROM finish();

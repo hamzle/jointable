@@ -1,0 +1,172 @@
+# 03. 권한 (Permissions)
+
+> 누가 무엇을 읽고 쓸 수 있는지의 기준 문서다. 상태 전이와 규칙은 `01-domain-rules.md`, RPC 입출력은 `02-rpc-contract.md`.
+> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-23 기준 `20270106000000`까지).
+> 권한을 바꾸면 이 문서와 `supabase/tests/database/permissions_catalog.test.sql`의 기대값을 **함께** 고친다. 둘이 다르면 pgTAP이 실패한다(6절).
+
+## 1. 원칙
+
+1. **기본 거부.** `public`의 모든 테이블은 RLS가 켜져 있다. 정책이 없는 테이블은 GRANT가 있어도 클라이언트에게 0행이다.
+2. **쓰기는 RPC로만.** 클라이언트(anon·authenticated)가 직접 INSERT/UPDATE/DELETE할 수 있는 곳은 2.3절의 네 군데뿐이고, 모두 본인 행·허용 컬럼으로 묶여 있다. `slots`·`participants`에는 쓰기 정책이 없다.
+3. **타인 정보는 `slot_roster` 뷰와 `get_slot_social_links`·`list_my_blocks`로만** 읽는다. `users`·`social_links`는 본인 행만 보인다.
+4. **비밀값은 service role만.** `venue_secrets`(QR 서명 키, 직원 PIN 해시)와 `slot_checkin_codes`(6자리 코드)는 정책이 없어 클라이언트에게 항상 0행이다.
+5. **UI 제어는 보조.** 버튼을 숨겨도 최종 판단은 RPC와 RLS가 한다.
+
+## 2. 역할
+
+| 역할 | 누구 | 어떻게 접근하나 |
+|---|---|---|
+| `anon` | 로그인하지 않은 방문자 | 브라우저·서버 컴포넌트의 Supabase 클라이언트(anon 키). 공개 카탈로그와 열린 모임만 읽는다 |
+| `authenticated` | 로그인한 사용자 | 같은 클라이언트, 세션 JWT. `auth.uid()`로 본인 행을 가린다 |
+| `service_role` | 앱 서버 | `src/lib/supabase/admin.ts`에서만 만든다(`server-only`). RLS를 건너뛴다. 서버 전용 RPC(4.3절)를 부른다 |
+| 운영자 | `operators`에 회수되지 않은 행이 있는 `authenticated` 사용자 | DB 역할이 아니다. 앱 서버가 운영자·2단계 인증을 확인한 뒤 service role로 운영자 RPC를 부른다(5절) |
+| `postgres` | 마이그레이션, pg_cron | `slot_maintenance`·`request_email_dispatch` 같은 크론 잡이 이 권한으로 돈다 |
+
+## 3. 테이블·뷰 권한 매트릭스
+
+### 3.1 읽기
+
+표의 "anon / authenticated"는 RLS 정책을 적용한 뒤 보이는 행이다. GRANT는 Supabase 기본값대로 대부분 `SELECT`가 있지만, 정책이 행을 가린다.
+
+| 테이블 | RLS | anon | authenticated | 비고 |
+|---|---|---|---|---|
+| `activity_categories` | 켜짐 | `enabled`인 행 | `enabled`인 행 | 정책 `read_all` |
+| `areas` | 켜짐 | `enabled`인 행 | `enabled`인 행 | 정책 `read_all` |
+| `hotels` | 켜짐 | `active`인 행 | `active`인 행 | 정책 `read_all` |
+| `venues` | 켜짐 | `active`이고 `verification_status='approved'` | 같음 | 정책 `read_all`. `flagged`/`blocked` 장소는 개설된 모임이 있어도 안 보인다(01 G19) |
+| `venue_benefits` | 켜짐 | `active`인 행 | 같음 | 정책 `read_all` |
+| `venue_walk_times` | 켜짐 | 전부 | 전부 | 정책 `read_all` |
+| `slots` | 켜짐 | `open`·`confirmed`·`full` | 위 + 본인이 호스트이거나 참가한(상태 무관) 모임 | 정책 `slots_read`. 취소·완료 모임은 호스트·참가자만 |
+| `slot_roster` (뷰) | 뷰 | 활성 참가 행 전부(3.3) | 같음 | 소유자 권한으로 `participants`·`users`를 읽는 뷰. 정해진 컬럼만 낸다 |
+| `participants` | 켜짐 | 0행 | 본인 행 | 정책 `participants_select_own`. 타인 참가는 `slot_roster`로 |
+| `users` | 켜짐 | 0행 | 본인 행 | 정책 `users_select_own` |
+| `social_links` | 켜짐 | 0행 | 본인 행 | 정책 `social_select_own`. 타인 계정은 `get_slot_social_links`로만 |
+| `social_verification_requests` | 켜짐 | 거부 | 본인 행 | anon에는 GRANT 없음 |
+| `identity_verifications` | 켜짐 | 0행 | 본인 행 | 결과만 저장(신분증 원본 없음) |
+| `identity_verification_sessions` | 켜짐 | 거부 | 본인 행 | anon에는 GRANT 없음 |
+| `notifications` | 켜짐 | 0행 | 본인 행 | 정책 `notif_select_own`. Realtime 게시 대상 |
+| `blocks` | 켜짐 | 0행 | 본인이 차단한 행 | 정책 `blocks_own`(차단당한 쪽은 볼 수 없다) |
+| `reports` | 켜짐 | 거부 | 본인이 낸 신고(허용 컬럼만, 3.2) | 정책 `reports_select_own` |
+| `reviews` | 켜짐 | 0행 | 본인이 쓴 리뷰 | 정책 `reviews_select_reviewer`. 받은 리뷰는 매너 점수로만 드러난다 |
+| `benefit_redemptions` | 켜짐 | 0행 | 본인 참가에 발급된 혜택 | 정책 `redemptions_select_own` |
+| `venue_requests` | 켜짐 | 0행 | 본인 요청 | 정책 `venue_requests_select_own` |
+| `venue_secrets` | 켜짐 | 0행 | 0행 | **정책 없음**(불변식 10). service role만 |
+| `slot_checkin_codes` | 켜짐 | 0행 | 0행 | **정책 없음**(불변식 10). service role만 |
+| `operators` | 켜짐 | 거부 | 거부 | GRANT 없음. 본인이 운영자인지는 `am_i_operator()` |
+| `admin_audit_log` | 켜짐 | 거부 | 거부 | service role은 SELECT만(쓰기는 `log_admin_action`) |
+| `user_suspensions` | 켜짐 | 거부 | 거부 | service role은 SELECT만(쓰기는 정지 RPC) |
+| `slot_cancellations` | 켜짐 | 거부 | 거부 | service role은 SELECT만(쓰기는 `admin_cancel_slot`) |
+| `rate_limits` | 켜짐 | 거부 | 거부 | `hit_rate_limit`만 쓴다 |
+| `cron_monitors` | 켜짐 | 거부 | 거부 | 크론 감시 설정(02 3.9) |
+
+"0행"은 GRANT는 있고 정책이 행을 가리는 경우, "거부"는 GRANT가 없어 `42501` 권한 오류가 나는 경우다. 둘 다 클라이언트는 읽지 못한다.
+
+### 3.2 컬럼 단위 GRANT
+
+테이블 전체가 아니라 일부 컬럼만 허용한 곳이다. 나머지 컬럼은 `42501`.
+
+| 테이블 | 역할 | 권한 | 컬럼 |
+|---|---|---|---|
+| `users` | authenticated | UPDATE | `display_name` `avatar_url` `languages` `current_hotel_id` `locale` `email_notifications` |
+| `notifications` | authenticated | UPDATE | `read_at` |
+| `reports` | authenticated | INSERT | `reporter_id` `target_user_id` `slot_id` `reason` `detail` |
+| `reports` | authenticated | SELECT | `id` `reporter_id` `target_user_id` `slot_id` `reason` `detail` `status` `created_at`(운영자 메모·처리자는 안 보인다) |
+
+### 3.3 클라이언트가 직접 쓸 수 있는 곳
+
+| 테이블 | 동작 | 조건 | 용도 |
+|---|---|---|---|
+| `users` | UPDATE | 본인 행(`users_update_own`) + 3.2의 컬럼만 | 표시 이름, 언어, 숙소, 알림 설정. **성별·국적·연령대·성인 확인·약관·점수·정지·탈퇴 컬럼은 바꿀 수 없다**(불변식 9) |
+| `notifications` | UPDATE | 본인 행(`notif_update_own`) + `read_at`만 | 읽음 표시 |
+| `reports` | INSERT | `reporter_id = auth.uid()`(`reports_insert_own`) + 3.2의 컬럼만 | 신고(S8) |
+| `blocks` | INSERT·DELETE·SELECT | `blocker_id = auth.uid()`(`blocks_own`) | 차단·해제. UPDATE GRANT는 없다 |
+
+이 밖의 모든 쓰기는 RPC(4절)를 거친다.
+
+### 3.4 필드 가시성
+
+| 정보 | 본인 | 같은 모임·다른 사용자 | 비로그인 | 운영자 화면 |
+|---|---|---|---|---|
+| 이메일 | `users` | 안 보임 | 안 보임 | service role로 조회(개인정보, 로그에 남기지 않는다) |
+| 표시 이름 | 전체 | 첫 단어만(`slot_roster.first_name`) | 첫 단어만 | 전체 |
+| 국적·연령대·성별 | `users` | `slot_roster` | `slot_roster`(D-2) | 전체 |
+| 방문 횟수(`verified_visits`) | `users` | `slot_roster` | `slot_roster` | 전체 |
+| 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
+| 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
+| SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 호스트가 공개를 켠 경우 로그인 후 | 전체 |
+| 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
+| 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
+
+`slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가뿐이다. 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
+
+### 3.5 Realtime
+
+게시(`supabase_realtime`) 대상은 `slots`(좌석 수·상태 갱신)와 `notifications`(알림 센터)뿐이다. Realtime도 RLS를 따르므로 구독자는 3.1에서 읽을 수 있는 행의 변경만 받는다. `participants`는 게시하지 않는다(CLAUDE.md 10절).
+
+## 4. 함수 실행 권한
+
+모든 RPC는 `SECURITY DEFINER`이고 함수 안에서 `auth.uid()`·소유 관계를 다시 확인한다. 아래 표는 DB의 EXECUTE 권한이다.
+
+### 4.1 사용자 RPC (anon·authenticated 실행 가능)
+
+anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사에서 `AUTH_REQUIRED`를 돌려준다(02 1.3).
+
+`complete_onboarding` `create_slot` `join_slot` `leave_slot` `issue_checkin_code` `check_in_with_code` `upsert_social_link` `remove_social_link` `set_social_sharing` `get_slot_social_links` `request_venue_slot` `cancel_venue_request` `legal_version`
+
+`handle_new_user`는 `auth.users` 가입 트리거 함수라 EXECUTE가 열려 있어도 직접 부르면 실패한다(트리거로만 실행된다).
+
+### 4.2 로그인 사용자 RPC (authenticated만)
+
+`accept_legal` `am_i_operator` `list_my_blocks` `list_my_review_targets` `submit_review` `request_social_verification` `submit_social_verification`
+
+### 4.3 서버 전용 (service role만)
+
+앱 서버가 검증(서명, PIN, 운영자, 웹훅 서명 등)을 마친 뒤 부른다.
+
+| 묶음 | 함수 |
+|---|---|
+| 체크인·혜택 | `perform_check_in` `redeem_benefit` |
+| 인증 | `mark_social_verified` `verify_social_oauth` `start_identity_verification` `record_identity_decision` `is_trust_verified` |
+| 장소 요청 | `resolve_venue_request` `set_venue_request_contacting` |
+| 운영자(5절) | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_save_curated_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `admin_resolve_social_verification` |
+| 계정 | `delete_account` `legal_consent_outdated` |
+| 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
+| 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |
+| 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
+| 트리거 함수 | `notifications_set_email_state` `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
+
+내부 도우미와 트리거 함수는 service role에 EXECUTE가 남아 있지만(Supabase 기본값) 앱은 부르지 않는다.
+
+### 4.4 아무도 직접 실행할 수 없는 함수
+
+바깥 함수가 확인(약관 버전, 탈퇴 여부)을 마친 뒤에만 부르는 본체다. service role도 실행할 수 없다.
+
+`join_slot_core` `create_slot_core` `request_venue_slot_core` `admin_set_user_suspension_core`
+
+## 5. 운영자 권한 방식 (D-3, JT-801)
+
+- **판정:** `operators`에 `revoked_at IS NULL`인 행이 있으면 운영자다. 역할은 하나다(세분화 없음). 부여·회수 절차는 `09-operators.md`.
+- **2단계 인증:** `/admin` 접근과 모든 운영자 Action은 세션이 `aal2`(TOTP)여야 한다. 순서는 로그인 → 운영자 → 2단계 인증(`src/lib/admin/access.ts`).
+- **앱 가드:** `src/proxy.ts`가 `/admin`을 먼저 막고, 페이지와 Server Action·Route Handler는 `operatorSession()`/`runOperatorAction()`(`src/lib/admin/guard.ts`)으로 다시 확인한다. Server Action은 어느 주소로도 호출될 수 있으므로 proxy만 믿지 않는다.
+- **DB 재확인:** 운영자 RPC는 모두 `p_operator`를 받고 함수 안에서 `operators`를 다시 확인한다(회수된 운영자면 거절, 01 G15). 실행 권한은 service role만이다(4.3).
+- **감사 로그:** `runOperatorAction`이 성공·실패와 관계없이 `log_admin_action`으로 `admin_audit_log`에 남긴다(대상 id와 분류 값만, 개인정보·자유 입력 없음). 권한이 없어 실행하지 않은 시도는 서버 로그에만 남는다.
+- **클라이언트에서 운영자 여부:** `am_i_operator()`(authenticated)만 쓴다. `operators` 표는 직접 읽을 수 없다.
+
+## 6. 권한 회귀 테스트
+
+| 파일 | 확인하는 것 |
+|---|---|
+| `supabase/tests/database/permissions_catalog.test.sql` | **카탈로그 스냅샷.** `public`의 모든 테이블·뷰(RLS 여부, anon·authenticated 테이블 GRANT), 컬럼 GRANT, RLS 정책(이름·동작), 모든 함수의 EXECUTE(anon·authenticated·service_role), `slot_roster` 컬럼, Realtime 게시 대상이 이 문서와 같은지. 새 테이블·정책·함수를 만들고 이 문서와 기대값을 고치지 않으면 실패한다 |
+| `supabase/tests/database/permissions.test.sql` | **동작.** 실제 역할로 바꿔 비밀 테이블 0행, `slots`·`participants` 직접 쓰기 거부, 보호 컬럼 수정 거부, 서버 전용 함수 호출 거부, 타인 행 0행, 직접 쓰기 허용 경로(3.3)가 본인 행으로 묶이는지 |
+| `tests/permissions-doc.test.ts` (Vitest) | 카탈로그 테스트의 기대값에 있는 테이블·함수 이름이 모두 이 문서에 적혀 있는지 |
+| 각 기능의 pgTAP 파일 | 기능별 권한(예: `social_oauth.test.sql`의 service role 전용, `account_deletion.test.sql`의 실행 불가) |
+
+**권한을 바꿀 때 순서:** 마이그레이션 → 이 문서의 해당 표 → `permissions_catalog.test.sql` 기대값 → 동작이 바뀌면 `permissions.test.sql`에 사례 추가 → `pnpm test:db`, `pnpm test`.
+
+## 7. 알려진 점
+
+| ID | 내용 | 상태 |
+|---|---|---|
+| P-1 | `slot_roster`는 모임의 공개 여부를 보지 않고 활성 참가 행(`joined`·`checked_in`)을 모두 낸다. 그래서 `slots` RLS로는 호스트·참가자만 보는 **완료된 모임의 참가자**(체크인한 사람)도 누구나 읽을 수 있고, `user_id`로 한 사람의 참여 이력을 모을 수 있다. 화면은 볼 수 있는 모임의 `slot_id`로만 조회하므로 앱에서는 드러나지 않는다 | 결정 필요: 뷰를 `slots_read`와 같은 범위로 좁힐지 |
+| P-2 | `slot_roster`에 anon·authenticated의 INSERT/UPDATE/DELETE GRANT가 남아 있다(Supabase 기본값). 두 테이블을 조인한 뷰라 갱신할 수 없고 트리거도 없어 실제로는 쓸 수 없다 | 정리 권장(REVOKE) |
+| P-3 | 사용자 RPC(4.1)는 anon에도 EXECUTE가 있다. 함수 안의 `AUTH_REQUIRED`가 막는다 | 의도된 동작 |
