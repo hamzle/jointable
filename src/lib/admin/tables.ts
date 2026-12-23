@@ -6,7 +6,7 @@ import { z } from "zod";
 import { adminCancelSlot } from "@/lib/rpc/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runOperatorAction, type OperatorActionResult } from "./guard";
-import type { PersonRef } from "./reports";
+import { personRef, type People, type PersonRef } from "./reports";
 
 export const CANCEL_REASONS = ["venue_unavailable", "safety", "host_request", "other"] as const;
 export type CancelReason = (typeof CANCEL_REASONS)[number];
@@ -65,17 +65,17 @@ export class TableLoadError extends Error {
 
 type Admin = ReturnType<typeof createAdminClient>;
 
-async function names(admin: Admin, ids: string[]): Promise<Map<string, string>> {
+async function names(admin: Admin, ids: string[]): Promise<People> {
   const unique = [...new Set(ids)];
-  const out = new Map<string, string>();
+  const out: People = new Map();
   if (unique.length === 0) return out;
-  const { data, error } = await admin.from("users").select("id, display_name").in("id", unique);
+  const { data, error } = await admin.from("users").select("id, display_name, deleted_at").in("id", unique);
   if (error) throw new TableLoadError("names", error.code || "unknown");
-  for (const row of data) out.set(row.id, row.display_name);
+  for (const row of data) out.set(row.id, { name: row.display_name, deleted: row.deleted_at !== null });
   return out;
 }
 
-const person = (id: string, people: Map<string, string>): PersonRef => ({ id, name: people.get(id) ?? null });
+const person = (id: string, people: People): PersonRef => personRef(id, people);
 
 const SLOT_COLUMNS = "id, title, start_time, end_time, status, joined_count, min_participants, max_participants, host_id";
 

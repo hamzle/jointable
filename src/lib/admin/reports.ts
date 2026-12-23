@@ -33,7 +33,15 @@ export const reportQueueFilter = z.object({
 });
 export type ReportQueueFilter = z.infer<typeof reportQueueFilter>;
 
-export type PersonRef = { id: string; name: string | null };
+/** 운영자 화면의 사람. deleted: 탈퇴한 계정(D-19). 이름은 익명(Traveler)이라 화면이 "Deleted"를 함께 보인다 */
+export type PersonRef = { id: string; name: string | null; deleted?: boolean };
+export type People = Map<string, { name: string; deleted: boolean }>;
+
+/** 불러온 사람 목록에서 PersonRef를 만든다. 없는 사람은 이름 없이 */
+export const personRef = (id: string, people: People): PersonRef => {
+  const found = people.get(id);
+  return { id, name: found?.name ?? null, deleted: found?.deleted ?? false };
+};
 export type SlotRef = { id: string; title: string; startTime: string; status: string };
 
 export type ReportRow = {
@@ -84,13 +92,13 @@ function asStatus(value: string): ReportStatus {
   return (REPORT_STATUSES as readonly string[]).includes(value) ? (value as ReportStatus) : "new";
 }
 
-async function names(admin: Admin, ids: (string | null | undefined)[]): Promise<Map<string, string>> {
+async function names(admin: Admin, ids: (string | null | undefined)[]): Promise<People> {
   const unique = [...new Set(ids.filter((id): id is string => Boolean(id)))];
-  const out = new Map<string, string>();
+  const out: People = new Map();
   if (unique.length === 0) return out;
-  const { data, error } = await admin.from("users").select("id, display_name").in("id", unique);
+  const { data, error } = await admin.from("users").select("id, display_name, deleted_at").in("id", unique);
   if (error) throw new ReportLoadError("users", error.code || "unknown");
-  for (const row of data) out.set(row.id, row.display_name);
+  for (const row of data) out.set(row.id, { name: row.display_name, deleted: row.deleted_at !== null });
   return out;
 }
 
@@ -104,15 +112,15 @@ async function slots(admin: Admin, ids: (string | null)[]): Promise<Map<string, 
   return out;
 }
 
-function toRow(raw: RawReport, people: Map<string, string>, slotMap: Map<string, SlotRef>): ReportRow {
+function toRow(raw: RawReport, people: People, slotMap: Map<string, SlotRef>): ReportRow {
   return {
     id: raw.id,
     createdAt: raw.created_at,
     reason: raw.reason,
     detail: raw.detail,
     status: asStatus(raw.status),
-    reporter: { id: raw.reporter_id, name: people.get(raw.reporter_id) ?? null },
-    target: raw.target_user_id ? { id: raw.target_user_id, name: people.get(raw.target_user_id) ?? null } : null,
+    reporter: personRef(raw.reporter_id, people),
+    target: raw.target_user_id ? personRef(raw.target_user_id, people) : null,
     slot: raw.slot_id ? (slotMap.get(raw.slot_id) ?? null) : null,
     handledAt: raw.handled_at,
   };
@@ -141,7 +149,7 @@ export async function loadReportQueue(filter: ReportQueueFilter): Promise<Report
   return {
     rows: data.map((raw) => toRow(raw, people, slotMap)),
     counts,
-    user: filter.user ? { id: filter.user, name: people.get(filter.user) ?? null } : null,
+    user: filter.user ? personRef(filter.user, people) : null,
   };
 }
 
@@ -185,7 +193,7 @@ export async function loadReport(id: string): Promise<ReportDetail | null> {
   const slotMap = await slots(admin, [data.slot_id]);
   return {
     ...toRow(data, people, slotMap),
-    handledBy: data.handled_by ? { id: data.handled_by, name: people.get(data.handled_by) ?? null } : null,
+    handledBy: data.handled_by ? personRef(data.handled_by, people) : null,
     note: data.resolution_note,
     otherReportsAboutTarget,
   };

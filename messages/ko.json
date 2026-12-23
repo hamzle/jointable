@@ -1677,6 +1677,9 @@
         "link": "SNS 인증 요청 열기",
         "error": "SNS 인증 요청을 불러오지 못했어요."
       }
+    },
+    "people": {
+      "deleted": "탈퇴"
     }
   },
   "consent": {

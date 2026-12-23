@@ -7,6 +7,7 @@ import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 import { reasonLabel } from "./report-queue";
 import { ReportStatusForm } from "./report-status-form";
 import { ReportStatusPill } from "./report-status-pill";
+import { PersonName } from "./person-name";
 
 /** 신고 상세(JT-802): 왼쪽 신고 내용, 오른쪽 상태 바꾸기(넓은 화면). 좁은 화면에서는 위아래 */
 export async function ReportDetailView({ report, locale }: { report: ReportDetail; locale: Locale }) {
@@ -24,7 +25,7 @@ export async function ReportDetailView({ report, locale }: { report: ReportDetai
           href={{ pathname: "/admin/reports", query: { status: "all", user: ref.id } }}
           className="inline-flex min-h-11 flex-col justify-center text-primary underline-offset-4 hover:underline"
         >
-          <span>{name}</span>
+          <PersonName person={ref} fallback={t("unknownPerson")} />
           <span className="text-caption break-all text-muted-foreground tabular-nums">{ref.id}</span>
           <span className="sr-only">{t("personFilterHint")}</span>
         </Link>

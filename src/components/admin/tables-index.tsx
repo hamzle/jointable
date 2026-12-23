@@ -6,6 +6,7 @@ import { TABLE_LIST_LIMIT, type AdminTableRow } from "@/lib/admin/tables";
 import { Link } from "@/lib/i18n/navigation";
 import { TIME_ZONE, type Locale } from "@/lib/i18n/routing";
 import { TableStatusPill } from "./table-status-pill";
+import { PersonName } from "./person-name";
 
 /** 예정·진행 중인 모임 표(JT-804). 시작이 가까운 순 */
 export async function ActiveTables({ rows, locale }: { rows: AdminTableRow[] | null; locale: Locale }) {
@@ -54,7 +55,7 @@ export async function ActiveTables({ rows, locale }: { rows: AdminTableRow[] | n
                   </td>
                   <td className="px-4 py-2">
                     <Link href={`/admin/users/${row.host.id}`} className={linkClass}>
-                      {row.host.name ?? t("unknownPerson")}
+                      <PersonName person={row.host} fallback={t("unknownPerson")} />
                     </Link>
                   </td>
                   <td className="px-4 py-2 whitespace-nowrap">

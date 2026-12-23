@@ -1677,6 +1677,9 @@
         "link": "Open social checks",
         "error": "We couldn't load social account checks."
       }
+    },
+    "people": {
+      "deleted": "Deleted"
     }
   },
   "consent": {
