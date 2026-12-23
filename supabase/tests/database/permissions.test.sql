@@ -289,9 +289,9 @@ SELECT ok(tests.rows_or_denied('SELECT * FROM ' || t) IN ('0', 'denied'), 'anon:
   FROM unnest(ARRAY['reports', 'blocks', 'reviews', 'benefit_redemptions', 'identity_verification_sessions',
                     'social_verification_requests']) t;
 
--- slot_roster는 조인 뷰라 쓸 수 없다(03 7절 P-2)
+-- slot_roster는 읽기 전용이다(SELECT만 GRANT는 카탈로그 테스트, 조인 뷰라 쓰기는 55000)
 SELECT tests.act_as('authenticated', '00000000-0000-4000-a000-00000000000a');
-SELECT throws_ok($$UPDATE slot_roster SET gender = 'male'$$, '55000', NULL, 'slot_roster: 수정 불가(갱신할 수 없는 뷰)');
+SELECT throws_ok($$UPDATE slot_roster SET gender = 'male'$$, '55000', NULL, 'slot_roster: 수정 불가');
 
 SELECT tests.act_as('postgres');
 SELECT * FROM finish();

@@ -1,7 +1,7 @@
 # 03. 권한 (Permissions)
 
 > 누가 무엇을 읽고 쓸 수 있는지의 기준 문서다. 상태 전이와 규칙은 `01-domain-rules.md`, RPC 입출력은 `02-rpc-contract.md`.
-> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-23 기준 `20270106000000`까지).
+> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-23 기준 `20270107000000`까지).
 > 권한을 바꾸면 이 문서와 `supabase/tests/database/permissions_catalog.test.sql`의 기대값을 **함께** 고친다. 둘이 다르면 pgTAP이 실패한다(6절).
 
 ## 1. 원칙
@@ -37,7 +37,7 @@
 | `venue_benefits` | 켜짐 | `active`인 행 | 같음 | 정책 `read_all` |
 | `venue_walk_times` | 켜짐 | 전부 | 전부 | 정책 `read_all` |
 | `slots` | 켜짐 | `open`·`confirmed`·`full` | 위 + 본인이 호스트이거나 참가한(상태 무관) 모임 | 정책 `slots_read`. 취소·완료 모임은 호스트·참가자만 |
-| `slot_roster` (뷰) | 뷰 | 활성 참가 행 전부(3.3) | 같음 | 소유자 권한으로 `participants`·`users`를 읽는 뷰. 정해진 컬럼만 낸다 |
+| `slot_roster` (뷰) | 뷰 | `open`·`confirmed`·`full` 모임의 활성 참가 행 | 위 + 본인이 호스트이거나 참가한 모임의 활성 참가 행 | 소유자 권한으로 `participants`·`users`를 읽는 뷰라 `slots_read`와 같은 조건을 뷰 안에 쓴다(`slots_read`를 바꾸면 함께 고친다). 정해진 컬럼만(3.4), SELECT만 GRANT |
 | `participants` | 켜짐 | 0행 | 본인 행 | 정책 `participants_select_own`. 타인 참가는 `slot_roster`로 |
 | `users` | 켜짐 | 0행 | 본인 행 | 정책 `users_select_own` |
 | `social_links` | 켜짐 | 0행 | 본인 행 | 정책 `social_select_own`. 타인 계정은 `get_slot_social_links`로만 |
@@ -97,7 +97,7 @@
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
 
-`slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가뿐이다. 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
+`slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 
 ### 3.5 Realtime
 
@@ -167,6 +167,6 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 
 | ID | 내용 | 상태 |
 |---|---|---|
-| P-1 | `slot_roster`는 모임의 공개 여부를 보지 않고 활성 참가 행(`joined`·`checked_in`)을 모두 낸다. 그래서 `slots` RLS로는 호스트·참가자만 보는 **완료된 모임의 참가자**(체크인한 사람)도 누구나 읽을 수 있고, `user_id`로 한 사람의 참여 이력을 모을 수 있다. 화면은 볼 수 있는 모임의 `slot_id`로만 조회하므로 앱에서는 드러나지 않는다 | 결정 필요: 뷰를 `slots_read`와 같은 범위로 좁힐지 |
-| P-2 | `slot_roster`에 anon·authenticated의 INSERT/UPDATE/DELETE GRANT가 남아 있다(Supabase 기본값). 두 테이블을 조인한 뷰라 갱신할 수 없고 트리거도 없어 실제로는 쓸 수 없다 | 정리 권장(REVOKE) |
+| P-1 | `slot_roster`가 모임의 공개 여부를 보지 않고 활성 참가 행을 모두 내서, 호스트·참가자만 보는 완료된 모임의 참가자도 누구나 읽을 수 있었고 `user_id`로 한 사람의 참여 이력을 모을 수 있었다 | **해결**: 행 범위를 `slots_read`와 같게 좁혔다(`20270107000000_slot_roster_scope.sql`, pgTAP `slot_roster_scope.test.sql`). 열린 모임은 그대로 누구나 본다(D-2) |
+| P-2 | `slot_roster`에 쓰기 GRANT가 남아 있었다(Supabase 기본값, 조인 뷰라 실제로는 쓸 수 없음) | **해결**: 같은 마이그레이션에서 SELECT만 남겼다 |
 | P-3 | 사용자 RPC(4.1)는 anon에도 EXECUTE가 있다. 함수 안의 `AUTH_REQUIRED`가 막는다 | 의도된 동작 |
