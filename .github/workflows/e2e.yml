@@ -1,0 +1,63 @@
+# E2E(Playwright): main에 머지(푸시)될 때와 Actions 화면에서 수동 실행할 때만 돈다(PR마다 돌리지 않는다. 10~15분).
+# 비밀값은 쓰지 않는다. 러너 안에 로컬 Supabase(Docker)를 띄우고, 그 로컬 키로 .env.local을 만든다(개발용 기본 키, 실제 프로젝트 키 아님).
+# 실패하면 test-results(실패 화면 설명 error-context.md)를 아티팩트로 남긴다.
+name: E2E
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  e2e:
+    name: Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6 # 버전은 package.json packageManager
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Install Chromium
+        run: pnpm exec playwright install --with-deps chromium
+
+      # E2E가 쓰는 것만 띄운다: DB, Auth, REST(kong·postgrest), Realtime(피드 좌석 갱신), Mailpit(이메일 코드 로그인)
+      - name: Start local Supabase
+        run: pnpm exec supabase start -x studio,imgproxy,vector,logflare,edge-runtime,supavisor,postgres-meta,storage-api
+      - name: Write .env.local from the local stack
+        run: |
+          eval "$(pnpm exec supabase status -o env)"
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$API_URL"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$ANON_KEY"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$SERVICE_ROLE_KEY"
+          } > .env.local
+          for name in NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_ANON_KEY SUPABASE_SERVICE_ROLE_KEY; do
+            grep -q "^$name=." .env.local || { echo "::error::$name is empty (supabase status)"; exit 1; }
+          done
+
+      # CI에서는 playwright.config.ts가 worker 수를 기본값(코어의 절반)으로, 실패 시 1번 다시 시도, github 리포터를 쓴다
+      - name: Playwright
+        run: pnpm test:e2e
+
+      - name: Upload failure details
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: e2e-test-results
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
