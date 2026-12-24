@@ -203,6 +203,34 @@ SELECT set_eq(
   '함수 실행 권한이 03 4절과 같다');
 
 -- ---------------------------------------------------------------------
+-- 4a. 자동 권한 없음 (03 6절): 원격 프로젝트와 같은 조건에서 테스트한다.
+--     postgres가 public에 새로 만드는 객체는 API 역할에 아무 권한도 받지 않고, 앱이 쓰지 않는 권한도 없다
+-- ---------------------------------------------------------------------
+SELECT is_empty(
+  $$SELECT d.defaclobjtype, x.grantee::regrole::TEXT
+      FROM pg_default_acl d, aclexplode(d.defaclacl) x
+     WHERE d.defaclrole = 'postgres'::regrole AND d.defaclnamespace = 'public'::regnamespace
+       AND x.grantee::regrole::TEXT IN ('anon', 'authenticated', 'service_role')$$,
+  'public 새 객체에 API 역할 자동 권한이 없다');
+
+SELECT is_empty(
+  $$SELECT c.relname, r.role, p.priv
+      FROM pg_class c
+      CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) r(role)
+      CROSS JOIN (VALUES ('TRUNCATE'), ('REFERENCES'), ('TRIGGER')) p(priv)
+     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind IN ('r','v','m','p')
+       AND has_table_privilege(r.role, c.oid, p.priv)$$,
+  'API 역할에 TRUNCATE·REFERENCES·TRIGGER가 없다');
+
+SELECT is_empty(
+  $$SELECT c.relname, r.role
+      FROM pg_class c
+      CROSS JOIN (VALUES ('anon'), ('authenticated'), ('service_role')) r(role)
+     WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'S'
+       AND (has_sequence_privilege(r.role, c.oid, 'USAGE') OR has_sequence_privilege(r.role, c.oid, 'UPDATE'))$$,
+  'API 역할에 시퀀스 권한이 없다(정의자 권한 함수만 INSERT)');
+
+-- ---------------------------------------------------------------------
 -- 5. 타인 정보 창구: slot_roster 컬럼 (03 3.4)
 -- ---------------------------------------------------------------------
 SELECT columns_are('public', 'slot_roster', ARRAY[
