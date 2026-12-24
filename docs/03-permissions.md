@@ -132,7 +132,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | 계정 | `delete_account` `legal_consent_outdated` |
 | 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
 | 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |
-| 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
+| 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `no_show_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
 | 트리거 함수 | `notifications_set_email_state` `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
 
 내부 도우미와 트리거 함수는 service role에 EXECUTE가 남아 있지만(Supabase 기본값) 앱은 부르지 않는다.
