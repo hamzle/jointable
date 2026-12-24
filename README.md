@@ -41,7 +41,16 @@ pnpm dev
 | `app` | `pnpm lint` → `typecheck` → `test` → `build`(가짜 공개 값) → `check:bundle` |
 | `db` | 러너 안에서 로컬 Supabase(DB, Auth만) 시작(마이그레이션 전체 + 시드) → `test:db` → 시드 없이 `db reset --no-seed` → `test:db` → `gen:types` 결과가 `src/types/database.ts`와 같은지 |
 
-E2E(`pnpm test:e2e`)는 시간이 길어 CI에 넣지 않았다. 큰 변경 전후로 로컬에서 돌린다.
+E2E는 시간이 길어(10~15분) PR에서는 돌리지 않는다. `.github/workflows/e2e.yml`이 **main에 머지될 때**와 **수동 실행**(Actions → E2E → Run workflow) 때 돈다.
+
+| 단계 | 내용 |
+|---|---|
+| 준비 | Chromium 설치, 러너 안에서 로컬 Supabase 시작(DB, Auth, REST, Realtime, Mailpit) |
+| `.env.local` | `supabase status`의 로컬 기본 키로 만든다(실제 프로젝트 키 아님, 비밀값 없음) |
+| 실행 | `pnpm test:e2e`(CI에서는 worker 기본값, 실패한 테스트 1번 다시 시도) |
+| 실패 시 | `test-results/`를 아티팩트 `e2e-test-results`로 7일 보관(각 실패의 `error-context.md`) |
+
+큰 변경은 PR을 올리기 전에 로컬에서도 `pnpm test:e2e`를 돌린다.
 
 ## 데이터베이스
 

@@ -1,6 +1,6 @@
 # CI: PR과 main 푸시마다 앱 점검(lint, typecheck, Vitest, build, 번들 검사)과 DB 점검(마이그레이션 처음부터 적용, pgTAP, 타입 최신 여부)을 돌린다.
 # 비밀값은 쓰지 않는다. 빌드용 Supabase 값은 가짜이며, DB 점검은 러너 안의 로컬 Supabase(Docker)를 쓴다.
-# E2E(Playwright)는 시간이 길어 여기서 돌리지 않는다(로컬에서 pnpm test:e2e).
+# E2E(Playwright)는 시간이 길어 PR에서는 돌리지 않는다. main 머지와 수동 실행 때 e2e.yml이 돌린다.
 name: CI
 
 on:

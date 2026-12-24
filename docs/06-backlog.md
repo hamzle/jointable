@@ -674,6 +674,7 @@
 - **상태** Done · **참조** README "CI", 11 2절
 - **구현** `.github/workflows/ci.yml`. `app`(lint, typecheck, Vitest, build, `check:bundle`, 가짜 공개 값)과 `db`(로컬 Supabase DB·Auth만 시작 → pgTAP → `db reset --no-seed` → pgTAP → `gen:types` 차이 없음)를 병렬로. 비밀값·새 라이브러리 없음. E2E는 넣지 않았다(로컬).
 - **확인** 같은 단계를 새로 클론한 저장소에서 차례로 실행해 통과, actionlint 통과. GitHub에서의 첫 실행은 푸시 후 확인한다.
+- **후속(E2E 워크플로, 사용자 결정: main 머지 + 수동)** `.github/workflows/e2e.yml`: main 푸시와 `workflow_dispatch`에서만. Chromium 설치 → 로컬 Supabase(studio·imgproxy·vector·logflare·edge-runtime·supavisor·postgres-meta·storage-api 제외) → `supabase status`의 로컬 키로 `.env.local` → `pnpm test:e2e` → 실패하면 `test-results/` 아티팩트(7일). 비밀값·새 라이브러리 없음. 같은 서비스 구성과 `CI=true`로 이 환경에서 전체를 돌려 확인했다.
 
 ### 약관·처리방침 화면과 버전 동의 (10 3번)
 - **상태** Done(본문은 초안) · **참조** 04 S11, 02 2.1a
