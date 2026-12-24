@@ -172,6 +172,7 @@ SELECT set_eq(
   ('mark_social_verified(uuid,text,text)', '001'),
   ('new_hotel_code()', '001'),
   ('new_verification_code()', '001'),
+  ('no_show_penalty()', '001'),
   ('normalize_display_name(text)', '001'),
   ('notifications_set_email_state()', '001'),
   ('oauth_verification_platforms()', '001'),

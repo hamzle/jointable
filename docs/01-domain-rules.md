@@ -213,7 +213,7 @@ stateDiagram-v2
 | BR-03 | **Women Only:** `gender='female'`만 합류·개설. 성별은 온보딩 후 사용자가 직접 수정할 수 없다(컬럼 권한) | `join_slot`, `create_slot` |
 | BR-04 | **스왑:** 시간이 겹치면 `TIME_CONFLICT`(`conflict_slot_id` 포함). `swap=true`로 재호출하면 기존 일정 취소와 신규 합류가 한 블록에서 처리된다(합류 실패 시 취소도 롤백). 겹치는 일정이 2개 이상이면 `MULTIPLE_CONFLICTS`, 호스트 일정은 `HOST_CANNOT_SWAP`, 체크인한 일정은 `ALREADY_CHECKED_IN_ELSEWHERE` | `join_slot` |
 | BR-05 | **호스트 이탈:** 다른 `joined` 게스트가 있으면 가장 먼저 합류한 게스트가 호스트가 되고(`slots.host_id` 갱신, `host_promoted` 알림), 없으면 슬롯 취소 | `leave_slot` |
-| BR-06 | **취소·노쇼:** `cancel_deadline` 이후 취소는 늦은 취소로 기록하고 매너 점수를 차감한다(예시 −0.5, `late_cancel_penalty()`). 교체로 빠지는 것도 같다(D-9 G7). 시작 후에도 체크인 전이면 나갈 수 있고 늦은 취소다(G8). 종료 후까지 체크인하지 않으면 `no_show`(예시 −1.0). 단 `host_code` 모임에서 호스트가 끝까지 체크인하지 않았으면 게스트는 노쇼가 아니라 패널티 없는 취소이고 호스트만 노쇼다(G12). 수치는 운영 정책으로 확정 | `leave_slot`, `join_slot`, `slot_maintenance` |
+| BR-06 | **취소·노쇼:** `cancel_deadline` 이후 취소는 늦은 취소로 기록하고 매너 점수를 차감한다(−0.5, `late_cancel_penalty()`). 교체로 빠지는 것도 같다(D-9 G7). 시작 후에도 체크인 전이면 나갈 수 있고 늦은 취소다(G8). 종료 후까지 체크인하지 않으면 `no_show`(−1.0, `no_show_penalty()`). 단 `host_code` 모임에서 호스트가 끝까지 체크인하지 않았으면 게스트는 노쇼가 아니라 패널티 없는 취소이고 호스트만 노쇼다(G12). 수치는 D-20으로 확정(파일럿 데이터를 보고 조정) | `leave_slot`, `join_slot`, `slot_maintenance` |
 | BR-07 | **체크인:** 확정된 슬롯의 `joined` 참가자만, 체크인 창 안에서, 1회. `verified_visits`는 서버 함수에서만 증가하며 `host_code` 슬롯은 체크인 인원이 `min` 이상일 때만 인정한다(BR-22). `host_code` 슬롯의 호스트는 체크인 코드를 받는 순간 체크인한다(JT-404b) | `perform_check_in`, `issue_checkin_code` |
 | BR-08 | **혜택:** 체크인 인원이 `min_checked_in` 이상이면 체크인한 전원에게 1인 1회 발급. 사용은 서버가 기록 | `perform_check_in`, `redeem_benefit` |
 | BR-09 | **자동 처리(5분 주기):** ① `confirm_deadline`까지 `open`이면 슬롯 취소 + 참가자 취소 + 알림 ② 종료 후 `joined`는 `no_show`(호스트가 체크인하지 않은 `host_code` 모임의 게스트는 패널티 없는 취소, G12) ③ `confirmed`/`full` 슬롯은 `completed` ④ 장소 요청 만료 + 알림 ⑤ 리마인더: `confirmed`/`full` 모임의 `joined` 참가자(호스트 포함)에게 시작 2시간 전(`reminder_lead()`)부터 시작 전까지 한 번(`reminder`, 인앱 + 이메일, I-7). 보낸 리마인더는 취소·나가기 뒤에도 남는다 | `slot_maintenance` |
@@ -231,7 +231,7 @@ stateDiagram-v2
 | BR-21 | **체크인 방식은 슬롯에 확정:** 제휴 장소이고 카테고리가 `venue_qr`이면 QR, 그 외에는 `host_code`. 방식이 맞지 않는 호출은 `CHECKIN_METHOD_MISMATCH`. QR 경로는 서버가 `slots.checkin_method='venue_qr'`와 장소 일치를 직접 확인한다 | `create_slot`, `issue_checkin_code`, `check_in_with_code` |
 | BR-22 | **방문 인증:** `venue_qr` 슬롯은 체크인 즉시 +1. `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1, 이후에는 본인만 +1(지인 계정끼리의 부풀리기 방지) | `perform_check_in` |
 | BR-23 | **장소 요청 제한:** 처리 중이거나 미사용 승인 상태인 요청은 사용자당 최대 2건. 호스트 인증·성인 확인 조건은 개설과 동일. 요청 취소는 미사용 상태에서만 가능하며, 이미 승인된 요청의 취소는 운영자가 점포에 알려야 한다 | `request_venue_slot`, `cancel_venue_request` |
-| BR-24 | **리뷰(상호 평가):** 모임에 체크인한 참가자가 체크인한 다른 참가자(호스트 포함)를 종료 후 7일 안에, 대상마다 1회 평가한다(별점 1~5 필수, 태그 선택: 긍정 5 + 부정 3). 노쇼·취소한 사람은 쓰지도 받지도 않고, 취소된 모임은 평가하지 않는다. 별점은 즉시 받은 사람의 매너 점수에 반영한다(5 +0.2, 4 +0.1, 3 0, 2 −0.2, 1 −0.5, 0.0~99.9. 예시값, G11). 개별 리뷰는 작성자만 읽는다 | `submit_review`, `list_my_review_targets` |
+| BR-24 | **리뷰(상호 평가):** 모임에 체크인한 참가자가 체크인한 다른 참가자(호스트 포함)를 종료 후 7일 안에, 대상마다 1회 평가한다(별점 1~5 필수, 태그 선택: 긍정 5 + 부정 3). 노쇼·취소한 사람은 쓰지도 받지도 않고, 취소된 모임은 평가하지 않는다. 별점은 즉시 받은 사람의 매너 점수에 반영한다(5 +0.2, 4 +0.1, 3 0, 2 −0.2, 1 −0.5, 0.0~99.9. G11, D-20 확정). 개별 리뷰는 작성자만 읽는다 | `submit_review`, `list_my_review_targets` |
 
 ## 5. 카테고리 파라미터가 쓰이는 곳
 
@@ -282,7 +282,7 @@ stateDiagram-v2
 | G8 | **결정됨(D-9)** | 시작 이후에도 체크인 전까지 `leave_slot` 가능(늦은 취소로 처리) | 현재 동작 유지: 막지 않고 늦은 취소로 처리한다 |
 | G9 | 검토 | `issue_checkin_code`는 슬롯 확정 여부를 보지 않음(체크인 단계에서 `SLOT_NOT_CONFIRMED`로 막힘) | UI에서 확정된 슬롯에만 버튼 노출 |
 | G10 | 앱 필요 | `check_in_with_code` 시도 횟수 제한이 DB에 없음 | 서버 계층 rate limit 필수 |
-| G11 | 예시값 | 매너 점수 차감값(−0.5, −1.0)과 리뷰 가감값(+0.2 ~ −0.5, BR-24) | 운영 정책으로 확정. 리뷰 값은 `review_manner_delta`, 기한은 `review_window` 한 곳에 있다 |
+| G11 | **결정됨(D-20)** | 매너 점수 차감값(−0.5, −1.0)과 리뷰 가감값(+0.2 ~ −0.5, BR-24) | 예시값을 파일럿 값으로 확정. 값은 함수 한 곳씩: `late_cancel_penalty` `no_show_penalty` `review_manner_delta`(기한은 `review_window`). 매너 점수는 아직 화면에 보이지 않고 아무것도 막지 않는 기록용이라, 파일럿 데이터를 보고 조정한다(마이그레이션 `20270109000000`) |
 | G12 | **결정됨(D-9)** | `host_code` 슬롯에서 호스트가 오지 않으면 참가자 체크인이 불가능 | 종료 후 크론이 그 모임의 `joined` 게스트를 패널티 없는 취소로 남기고(`late_cancel`=false), 호스트만 `no_show`(JT-212) |
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | **구현됨** | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다(취소된 `approved` 요청: `status='cancelled' AND resolved_at IS NOT NULL`) | JT-805: `/admin/requests?status=notify` 목록과 운영자 첫 화면 건수. 점포 통지는 전화(09 13절) |

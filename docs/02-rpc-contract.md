@@ -199,7 +199,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `{ ok: true, late_cancel: boolean }` | 정상 취소. `late_cancel=true`면 마감(`cancel_deadline`) 이후 취소 |
 | `{ ok: true, slot_cancelled: true }` | 호스트가 혼자 남아 떠나서 슬롯이 취소됨 |
 
-**부작용:** 참가 `cancelled`, 늦은 취소면 매너 점수 −0.5(예시값, `late_cancel_penalty()`). 시작 후에도 체크인 전이면 나갈 수 있고 늦은 취소다(D-9 G8). 호스트가 떠나고 다른 게스트(`joined`·`checked_in`, D-9 G21)가 있으면 가장 먼저 합류한 게스트가 호스트가 되고 `host_promoted` 알림(`promote_next_host`). 상태 재계산(확정 해제 알림 포함).
+**부작용:** 참가 `cancelled`, 늦은 취소면 매너 점수 −0.5(`late_cancel_penalty()`, D-20). 시작 후에도 체크인 전이면 나갈 수 있고 늦은 취소다(D-9 G8). 호스트가 떠나고 다른 게스트(`joined`·`checked_in`, D-9 G21)가 있으면 가장 먼저 합류한 게스트가 호스트가 되고 `host_promoted` 알림(`promote_next_host`). 상태 재계산(확정 해제 알림 포함).
 
 ### 2.5 `upsert_social_link`
 
@@ -833,9 +833,10 @@ type MyBlock = {
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
 | `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
-| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 호스트가 체크인하지 않은 `host_code` 모임의 `joined` 게스트는 패널티 없는 `cancelled`(D-9 G12) → 노쇼(매너 점수 차감, 그 호스트 포함) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
+| `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 호스트가 체크인하지 않은 `host_code` 모임의 `joined` 게스트는 패널티 없는 `cancelled`(D-9 G12) → 노쇼(매너 점수 −`no_show_penalty()`, 그 호스트 포함) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
-| `late_cancel_penalty()` | 늦은 취소 매너 점수 차감값(0.5, 예시값 G11). `leave_slot`과 교체가 같이 쓴다. 클라이언트 실행 권한 없음 |
+| `late_cancel_penalty()` | 늦은 취소 매너 점수 차감값(0.5, G11·D-20 확정). `leave_slot`과 교체가 같이 쓴다. 클라이언트 실행 권한 없음 |
+| `no_show_penalty()` | 노쇼 매너 점수 차감값(1.0, G11·D-20 확정). `slot_maintenance`가 쓴다. 클라이언트 실행 권한 없음 |
 | `promote_next_host(slot_id)` | 호스트 승계(D-9 G21). 남은 게스트(`joined`·`checked_in`) 중 가장 먼저 합류한 사람을 호스트로 올리고 `host_promoted` 알림, 새 호스트 id(없으면 NULL). `leave_slot`·정지·탈퇴가 쓴다. 클라이언트 실행 권한 없음 |
 | `legal_version()` | 현재 약관·처리방침 버전(2.1a). 누구나 실행 |
 | `legal_consent_outdated(user_id)` | 온보딩을 마쳤고 정지되지 않았는데 동의한 버전이 현재와 다르면 `true`. 서버 전용 |
@@ -844,7 +845,7 @@ type MyBlock = {
 | `admin_set_user_suspension_core` | 탈퇴 확인 전의 정지·해제 본체(3.12). 어떤 역할도 직접 실행할 수 없다 |
 | `join_slot_core` `create_slot_core` `request_venue_slot_core` | 약관 확인 전의 원래 합류·개설·장소 요청 본체. 같은 이름의 바깥 함수가 `TERMS_UPDATED`를 확인한 뒤 부른다. 어떤 역할도 직접 실행할 수 없다(service role 포함) |
 | `cron_health()` | 크론 감시(JT-901, 3.9). service role만 실행 |
-| `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, 예시값). 클라이언트 실행 권한 없음 |
+| `review_window()` / `review_manner_delta(rating)` | 리뷰 기한(종료 후 7일)과 별점별 매너 점수 가감값(JT-604, G11·D-20 확정). 클라이언트 실행 권한 없음 |
 | `email_notification_types()` / `notifications_set_email_state()` | 이메일 대상 알림 종류와, 알림을 넣을 때 발송 상태를 정하는 트리거(JT-605). 클라이언트 실행 권한 없음 |
 | `handle_new_user()` | `auth.users` 가입 트리거. `users` 행을 만든다(이메일·이름이 없어도 실패하지 않음) |
 
