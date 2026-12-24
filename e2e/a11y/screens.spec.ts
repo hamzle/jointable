@@ -31,6 +31,12 @@ for (const locale of LOCALES) {
   test.describe(`screens [${locale}]`, () => {
     const t = translator(locale);
     const offset = locale === "en" ? 300 : 340; // 다른 스펙과 겹치지 않는 시각
+    // fullyParallel이라 beforeAll이 worker마다 돈다. 다른 worker가 만든 같은 제목의 모임과 섞이지 않게(getByText는 부분 일치)
+    // worker마다 다른 꼬리표를 붙인다. 이 값은 파일을 불러올 때 worker마다 한 번 정해진다
+    const tag = Math.random().toString(36).slice(2, 7);
+    const openTitle = `A11y open ${locale} ${tag}`;
+    const confirmedTitle = `A11y confirmed ${locale} ${tag}`;
+    const placeName = `A11y place ${locale} ${tag}`;
     let host: Awaited<ReturnType<typeof createTestUser>>;
     let me: Awaited<ReturnType<typeof createTestUser>>;
     let fresh: Awaited<ReturnType<typeof createTestUser>>;
@@ -56,7 +62,7 @@ for (const locale of LOCALES) {
           status: "confirmed",
           joinedCount: 2,
           hoursFromNow: offset,
-          title: `A11y confirmed ${locale}`,
+          title: confirmedTitle,
         }),
       );
       slots.push(
@@ -66,7 +72,7 @@ for (const locale of LOCALES) {
           min: 4,
           joinedCount: 1,
           hoursFromNow: offset + 4,
-          title: `A11y open ${locale}`,
+          title: openTitle,
         }),
       );
       await admin
@@ -78,7 +84,7 @@ for (const locale of LOCALES) {
         .insert({
           user_id: me.id,
           category_code: "dining_meal",
-          place_name: `A11y place ${locale}`,
+          place_name: placeName,
           desired_start: new Date(Date.now() + 60 * HOUR).toISOString(),
           party_size: 4,
           status: "new",
@@ -111,11 +117,11 @@ for (const locale of LOCALES) {
       await intro.getByRole("button", { name: t("feed.intro.browse") }).click();
       await expect(intro).toBeHidden();
       await waitForHydration(page);
-      await expect(page.getByText(`A11y open ${locale}`)).toBeVisible();
+      await expect(page.getByText(openTitle)).toBeVisible();
       await expectAccessible(page, "feed (signed out)", locale);
 
       await open(page, `/slots/${slots[1]}`, async (p) => {
-        await expect(p.getByRole("heading", { name: `A11y open ${locale}` })).toBeVisible();
+        await expect(p.getByRole("heading", { name: openTitle })).toBeVisible();
       });
       await expectAccessible(page, "detail (signed out)", locale);
 
@@ -149,22 +155,22 @@ for (const locale of LOCALES) {
       await signInContext(context, baseURL!, me);
 
       const screens: [string, string, (p: Page) => Promise<void>][] = [
-        ["feed", "/", async (p) => void (await expect(p.getByText(`A11y open ${locale}`)).toBeVisible())],
+        ["feed", "/", async (p) => void (await expect(p.getByText(openTitle)).toBeVisible())],
         [
           "detail (joined)",
           `/slots/${slots[0]}`,
-          async (p) => void (await expect(p.getByRole("heading", { name: `A11y confirmed ${locale}` })).toBeVisible()),
+          async (p) => void (await expect(p.getByRole("heading", { name: confirmedTitle })).toBeVisible()),
         ],
         [
           "detail (not joined)",
           `/slots/${slots[1]}`,
-          async (p) => void (await expect(p.getByRole("heading", { name: `A11y open ${locale}` })).toBeVisible()),
+          async (p) => void (await expect(p.getByRole("heading", { name: openTitle })).toBeVisible()),
         ],
-        ["my", "/my", async (p) => void (await expect(p.getByText(`A11y place ${locale}`)).toBeVisible())],
+        ["my", "/my", async (p) => void (await expect(p.getByText(placeName)).toBeVisible())],
         [
           "notifications",
           "/notifications",
-          async (p) => void (await expect(p.getByText(`A11y confirmed ${locale}`)).toBeVisible()),
+          async (p) => void (await expect(p.getByText(confirmedTitle)).toBeVisible()),
         ],
         ["me", "/me", async (p) => void (await expect(p.getByRole("heading", { level: 1 })).toBeVisible())],
         ["trust", "/me/trust", async (p) => void (await expect(p.getByRole("heading", { level: 1 })).toBeVisible())],
@@ -186,8 +192,8 @@ for (const locale of LOCALES) {
       try {
         await markOnboarded(joiner.id);
         await signInContext(context, baseURL!, joiner);
-        await open(page, "/", async (p) => void (await expect(p.getByText(`A11y open ${locale}`)).toBeVisible()));
-        const card = page.getByRole("article").filter({ hasText: `A11y open ${locale}` });
+        await open(page, "/", async (p) => void (await expect(p.getByText(openTitle)).toBeVisible()));
+        const card = page.getByRole("article").filter({ hasText: openTitle });
         await card.getByRole("button", { name: t("slotCard.action.join") }).click();
         await expect(page.getByRole("dialog", { name: t("join.safety.title") })).toBeVisible();
         await expectAccessible(page, "join safety sheet", locale, { focusStops: 4 });

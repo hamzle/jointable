@@ -14,6 +14,11 @@ const GLOBAL_STATE_SPECS = /feed-groups\.spec\.ts$/;
 export default defineConfig({
   testDir: "./e2e",
   fullyParallel: true,
+  // 개발 서버 하나를 여러 worker가 함께 쓴다. 처음 요청한 화면·라우트는 그때 컴파일되므로 worker가 많으면 응답이 5초를 넘겨
+  // 동작과 무관한 실패가 난다(기본값은 논리 코어의 절반, 12코어에서 6개일 때 38개 실패). 로컬은 4개, E2E_WORKERS로 바꾼다
+  workers: process.env.E2E_WORKERS ? Number(process.env.E2E_WORKERS) : process.env.CI ? undefined : 4,
+  // 같은 이유로 기대값 대기를 5초에서 늘린다. 실제로 멈춘 화면은 이 시간이나 테스트 제한(30초)에서 실패한다
+  expect: { timeout: 15_000 },
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
