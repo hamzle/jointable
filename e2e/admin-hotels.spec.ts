@@ -9,6 +9,9 @@ import { adminClient, createTestUser, deleteTestUser, markOnboarded, signInConte
 // JT-809: 숙소 등록·로비 QR. 운영자는 숙소를 추가하고, 로비 QR을 내려받거나 인쇄하고, 필요하면 코드를
 // 재발급하고 숙소를 숨긴다. 손님이 로비 QR 주소로 들어오면 피드 머리에 숙소가 보인다. 모든 쓰기는 감사 로그에 남는다.
 test.describe.configure({ mode: "serial" });
+// 한 테스트가 목록·추가·상세 화면을 처음 열고(개발 서버가 그때 컴파일) axe를 두 번 돌린다. 전체 실행에서 다른 worker와
+// 서버를 나눠 쓰면 기본 30초를 넘긴다(다른 운영자 스펙과 같은 값)
+test.setTimeout(90_000);
 
 type User = { id: string; email: string; password: string };
 let operator: User;

@@ -8,6 +8,9 @@ import { adminClient, createTestUser, deleteTestUser, markOnboarded, signInConte
 // JT-807: 제휴 장소·혜택·직원 PIN·테이블 QR 관리. 운영자는 장소를 추가하고, 혜택과 PIN을 설정하고,
 // QR을 내려받거나 인쇄하고, 필요하면 키를 재발급하고 장소를 숨긴다. 모든 쓰기는 감사 로그에 남는다.
 test.describe.configure({ mode: "serial" });
+// 한 테스트가 목록·추가·상세 화면을 처음 열고(개발 서버가 그때 컴파일) axe를 두 번 돌린다. 전체 실행에서 다른 worker와
+// 서버를 나눠 쓰면 기본 30초를 넘긴다(다른 운영자 스펙과 같은 값)
+test.setTimeout(90_000);
 
 type User = { id: string; email: string; password: string };
 let operator: User;
