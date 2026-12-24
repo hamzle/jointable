@@ -1,7 +1,7 @@
 # 03. 권한 (Permissions)
 
 > 누가 무엇을 읽고 쓸 수 있는지의 기준 문서다. 상태 전이와 규칙은 `01-domain-rules.md`, RPC 입출력은 `02-rpc-contract.md`.
-> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-24 기준 `20270109000000`까지).
+> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2027-01-02 기준 `20270110000000`까지).
 > 권한을 바꾸면 이 문서와 `supabase/tests/database/permissions_catalog.test.sql`의 기대값을 **함께** 고친다. 둘이 다르면 pgTAP이 실패한다(6절).
 
 ## 1. 원칙
