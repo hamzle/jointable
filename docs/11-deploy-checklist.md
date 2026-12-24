@@ -9,7 +9,7 @@
 - 비밀값(서비스 키, 연결 문자열, 각종 SECRET)은 대시보드나 환경변수 설정 화면에만 넣는다. 채팅·문서·커밋·이슈에 붙여 넣지 않는다.
 - 운영자 이메일 등 개인정보를 운영 기록이나 SQL 주석에 남기지 않는다(09 3절).
 
-기준: 마이그레이션 28개(`20261217000000` ~ `20270107000000`). 원격 DB에는 앞의 2개(`v2_1_baseline`, `v2_2_non_partner_venues`)만 적용돼 있고 26개(`20261218000000` ~ `20270107000000`)가 남아 있다(2026-12 기준. 실제 상태는 1-2의 `--dry-run`으로 확인한다).
+기준: 마이그레이션 29개(`20261217000000` ~ `20270108000000`). 새 프로젝트에는 29개가 모두 적용된다. 이미 일부가 적용된 프로젝트는 1-2의 `--dry-run`으로 남은 것을 확인한다(2026-12-24 스테이징 `liksyepnjbfgvrmsussq`: 28개 적용, `20270108000000` 남음).
 
 ---
 
@@ -22,6 +22,7 @@
 ### 1-2. 마이그레이션
 - [ ] 미리 보기: `pnpm exec supabase db push --dry-run` → 적용될 파일 목록이 위 기준과 맞는지 본다.
 - [ ] 적용: `pnpm exec supabase db push` (시드를 넣는 옵션은 쓰지 않는다)
+- [ ] 권한 확인: 원격 프로젝트는 로컬과 자동 권한이 달라서 `20270108000000_explicit_api_grants.sql`이 권한을 명시한다(03 6.1). 적용 뒤 `SELECT count(*) FROM information_schema.role_table_grants WHERE table_schema = 'public' AND grantee = 'anon' AND privilege_type = 'SELECT';`가 19인지 본다. 마지막 확인은 5절의 pgTAP(`permissions_catalog`)이다.
 - [ ] 확장 확인(마이그레이션이 켠다): `btree_gist`, `pg_net`, `pg_cron`. 대시보드 Database → Extensions에서 켜져 있는지 본다.
 - [ ] 잡 확인: `SELECT jobname, schedule, active FROM cron.job;` → `jt-slot-maintenance` `jt-email-dispatch` `jt-cron-history-purge` (02 3.9)
 - [ ] Realtime: `slots`, `notifications`가 `supabase_realtime` 발행에 있는지(Database → Publications, baseline이 추가한다).

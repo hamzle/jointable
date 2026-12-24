@@ -1,7 +1,7 @@
 # 03. 권한 (Permissions)
 
 > 누가 무엇을 읽고 쓸 수 있는지의 기준 문서다. 상태 전이와 규칙은 `01-domain-rules.md`, RPC 입출력은 `02-rpc-contract.md`.
-> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-23 기준 `20270107000000`까지).
+> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-24 기준 `20270108000000`까지).
 > 권한을 바꾸면 이 문서와 `supabase/tests/database/permissions_catalog.test.sql`의 기대값을 **함께** 고친다. 둘이 다르면 pgTAP이 실패한다(6절).
 
 ## 1. 원칙
@@ -26,7 +26,7 @@
 
 ### 3.1 읽기
 
-표의 "anon / authenticated"는 RLS 정책을 적용한 뒤 보이는 행이다. GRANT는 Supabase 기본값대로 대부분 `SELECT`가 있지만, 정책이 행을 가린다.
+표의 "anon / authenticated"는 RLS 정책을 적용한 뒤 보이는 행이다. GRANT는 대부분 `SELECT`가 있지만, 정책이 행을 가린다. 이 GRANT는 Supabase 기본값에서 온 것이었으나 `20270108000000_explicit_api_grants.sql`부터 마이그레이션에 명시돼 있다(6.1).
 
 | 테이블 | RLS | anon | authenticated | 비고 |
 |---|---|---|---|---|
@@ -163,6 +163,15 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 
 **권한을 바꿀 때 순서:** 마이그레이션 → 이 문서의 해당 표 → `permissions_catalog.test.sql` 기대값 → 동작이 바뀌면 `permissions.test.sql`에 사례 추가 → `pnpm test:db`, `pnpm test`.
 
+### 6.1 자동 권한 없음: 새 객체는 GRANT를 명시한다
+
+로컬 Supabase는 `public`에 만든 테이블·함수·시퀀스에 `anon`·`authenticated`·`service_role` 권한을 자동으로 주지만, 원격(호스티드) 프로젝트는 그렇지 않다. 2026-12 스테이징에서는 테이블에 DELETE·TRUNCATE·REFERENCES·TRIGGER만 붙고 SELECT·INSERT·UPDATE는 없어서, 로컬에서 통과한 마이그레이션이 원격에서는 앱이 읽지도 쓰지도 못하는 상태가 됐다(P-4). 그래서 `20270108000000_explicit_api_grants.sql`이 세 역할의 권한을 모두 회수하고 이 문서의 권한을 다시 명시했으며, 로컬의 자동 권한도 껐다(`ALTER DEFAULT PRIVILEGES`). 이제 로컬과 원격이 같은 조건이다.
+
+- **새 테이블·뷰:** 필요한 역할에 `GRANT SELECT …`(쓰기가 필요하면 INSERT·UPDATE·DELETE)를 마이그레이션에 쓴다. service role이 직접 읽고 쓰는 테이블은 service_role에도 GRANT한다. TRUNCATE·REFERENCES·TRIGGER는 주지 않는다.
+- **새 함수:** PostgreSQL 기본값대로 PUBLIC 실행 권한이 붙는다. 지금처럼 `REVOKE ALL ON FUNCTION … FROM PUBLIC` 후 4절에 맞는 역할에만 GRANT한다(서버 전용이면 `service_role`만).
+- **시퀀스:** 시퀀스가 붙은 테이블은 정의자 권한 함수만 INSERT하므로 API 역할에 시퀀스 권한을 주지 않는다.
+- **확인:** `permissions_catalog.test.sql` 4a가 자동 권한이 꺼져 있는지, 앱이 쓰지 않는 권한(TRUNCATE·REFERENCES·TRIGGER, 시퀀스)이 없는지 확인한다. GRANT를 빠뜨리면 로컬 pgTAP·E2E에서 바로 권한 오류가 난다.
+
 ## 7. 알려진 점
 
 | ID | 내용 | 상태 |
@@ -170,3 +179,4 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | P-1 | `slot_roster`가 모임의 공개 여부를 보지 않고 활성 참가 행을 모두 내서, 호스트·참가자만 보는 완료된 모임의 참가자도 누구나 읽을 수 있었고 `user_id`로 한 사람의 참여 이력을 모을 수 있었다 | **해결**: 행 범위를 `slots_read`와 같게 좁혔다(`20270107000000_slot_roster_scope.sql`, pgTAP `slot_roster_scope.test.sql`). 열린 모임은 그대로 누구나 본다(D-2) |
 | P-2 | `slot_roster`에 쓰기 GRANT가 남아 있었다(Supabase 기본값, 조인 뷰라 실제로는 쓸 수 없음) | **해결**: 같은 마이그레이션에서 SELECT만 남겼다 |
 | P-3 | 사용자 RPC(4.1)는 anon에도 EXECUTE가 있다. 함수 안의 `AUTH_REQUIRED`가 막는다 | 의도된 동작 |
+| P-4 | 테이블 GRANT가 Supabase 로컬 기본값에 기대고 있어, 자동 권한이 다른 원격 프로젝트에서는 anon SELECT 19→1개, authenticated 21→3개, service_role 28→4개(INSERT·UPDATE 0개)로 줄었다(스테이징 pgTAP에서 발견) | **해결**: `20270108000000_explicit_api_grants.sql`이 권한을 명시하고 로컬 자동 권한을 껐다(6.1). 실제 권한은 이 문서와 같고 TRUNCATE·REFERENCES·TRIGGER·시퀀스 권한만 빠졌다 |
