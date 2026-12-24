@@ -186,6 +186,8 @@ for (const locale of LOCALES) {
     });
 
     test("sheets: join safety and report", async ({ page, context, baseURL }) => {
+      // 피드와 두 시트를 열고 시트마다 axe·초점 순서 검사를 한다. 전체 실행 초반(개발 서버 첫 컴파일)에 30초를 넘긴 적이 있다
+      test.setTimeout(90_000);
       await skipIntro(page);
       // 안전 안내는 첫 합류 때만 보이므로 아직 모임이 없는 사용자로 연다
       const joiner = await createTestUser();
