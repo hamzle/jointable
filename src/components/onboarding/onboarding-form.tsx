@@ -17,6 +17,12 @@ import {
   toCompleteOnboardingArgs,
   type OnboardingField,
 } from "@/lib/onboarding/schema";
+import {
+  accountDisplayName,
+  DISPLAY_NAME_MAX,
+  displayNameError,
+  type DisplayNameError,
+} from "@/lib/profile/display-name";
 import { rpcErrorMessage } from "@/lib/rpc/messages";
 import { completeOnboarding } from "@/lib/rpc/user";
 import { createClient } from "@/lib/supabase/client";
@@ -43,10 +49,15 @@ export type OnboardingResult = "completed" | "alreadyOnboarded";
 
 export function OnboardingForm({ onComplete }: { onComplete: (result: OnboardingResult) => Promise<void> | void }) {
   const t = useTranslations("onboarding");
+  const tMe = useTranslations("me");
   const tErrors = useTranslations("errors");
   const locale = useLocale() as Locale;
   const id = React.useId();
 
+  // null: 아직 고치지 않음(로그인 계정의 이름을 보인다)
+  const [typedName, setTypedName] = React.useState<string | null>(null);
+  const [accountName, setAccountName] = React.useState("");
+  const [nameError, setNameError] = React.useState<DisplayNameError | null>(null);
   const [nationality, setNationality] = React.useState<CountryCode | null>(null);
   const [ageGroup, setAgeGroup] = React.useState<string | null>(null);
   const [gender, setGender] = React.useState<string | null>(null);
@@ -57,8 +68,26 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
   const [errors, setErrors] = React.useState<Partial<Record<ErrorKey, boolean>>>({});
   const [submitError, setSubmitError] = React.useState<string | null>(null);
 
+  // Google·Apple 계정의 이름을 미리 채운다. 읽지 못하면 빈 칸으로 두고 직접 입력받는다
+  React.useEffect(() => {
+    let active = true;
+    createClient()
+      .auth.getSession()
+      .then(({ data }) => {
+        if (active) setAccountName(accountDisplayName(data.session?.user.user_metadata));
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const displayName = typedName ?? accountName;
   const consentsMissing = !(adult && terms && privacy);
   const ids = {
+    name: `${id}-name`,
+    nameHint: `${id}-name-hint`,
+    nameError: `${id}-name-error`,
     country: `${id}-country`,
     countryError: `${id}-country-error`,
     ageGroupError: `${id}-age-error`,
@@ -72,6 +101,7 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
   async function submit() {
     if (consentsMissing) return;
     const parsed = onboardingSchema.safeParse({
+      displayName,
       nationality,
       ageGroup,
       gender,
@@ -87,10 +117,12 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
         if (key) next[key] = true;
       }
       setErrors(next);
+      setNameError(displayNameError(displayName));
       setSubmitError(null);
       return;
     }
     setErrors({});
+    setNameError(null);
     const outcome = await completeOnboarding(createClient(), toCompleteOnboardingArgs(parsed.data));
     if (outcome.ok || (outcome.kind === "business" && outcome.code === "ALREADY_ONBOARDED")) {
       setSubmitError(null);
@@ -110,6 +142,35 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
 
   return (
     <form className="flex flex-col gap-6" noValidate onSubmit={(event) => event.preventDefault()}>
+      <div className="flex flex-col gap-1.5">
+        <label htmlFor={ids.name} className="text-label text-ink">
+          {t("name")}
+        </label>
+        <input
+          id={ids.name}
+          type="text"
+          name="displayName"
+          autoComplete="name"
+          maxLength={DISPLAY_NAME_MAX + 10}
+          value={displayName}
+          onChange={(event) => {
+            setTypedName(event.target.value);
+            setNameError(null);
+          }}
+          aria-invalid={nameError ? true : undefined}
+          aria-describedby={nameError ? `${ids.nameHint} ${ids.nameError}` : ids.nameHint}
+          className="h-12 w-full rounded-input border border-border-strong bg-surface px-4 text-body text-ink aria-invalid:border-destructive"
+        />
+        <p id={ids.nameHint} className="text-caption text-muted-foreground">
+          {tMe("nameHint", { max: DISPLAY_NAME_MAX })}
+        </p>
+        {nameError ? (
+          <p id={ids.nameError} className="text-caption text-destructive">
+            {tMe(`nameErrors.${nameError}`, { max: DISPLAY_NAME_MAX })}
+          </p>
+        ) : null}
+      </div>
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor={ids.country} className="text-label text-ink">
           {t("country")}
@@ -199,11 +260,6 @@ export function OnboardingForm({ onComplete }: { onComplete: (result: Onboarding
         />
         {fieldError("languages", ids.languagesError)}
       </div>
-
-      <p className="flex gap-2 text-caption text-muted-foreground">
-        <Info {...ICON_PROPS} className="mt-0.5 size-4 shrink-0" />
-        {t("firstNameNote")}
-      </p>
 
       <div className="flex flex-col gap-1">
         {(

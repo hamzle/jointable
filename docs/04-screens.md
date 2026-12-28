@@ -73,6 +73,7 @@
 ```
 ┌──────────────────────────────────┐
 │ Tell us a little about you       │
+│ Name           [               ] │
 │ Country        [ Search…      ▾ ]│
 │ Age group      (20s)(30s)(40s)(50s+)
 │ Gender         ( ) Female ( ) Male│
@@ -96,7 +97,7 @@
 - 1단계를 이번에 마치면 2단계(SNS)로 가고, 2단계에서 계정을 추가하든 건너뛰든 보존한 의도를 이어서 실행한다. `ALREADY_ONBOARDED`면 2단계 없이 바로 실행한다(JT-104).
 - 2단계 계정 ID는 앞의 `@`와 공백을 떼고 `^[A-Za-z0-9._-]{1,64}$`로 먼저 검사한다. `INVALID_HANDLE`·`UNSUPPORTED_PLATFORM`은 해당 입력 옆에, 동의가 꺼져 있으면 `Add account`가 비활성이고 `CONSENT_REQUIRED` 문구가 버튼 위에 보인다.
 - 2단계(선택) "Add a social account": 플랫폼 칩(Instagram, Facebook, X, Threads, TikTok, LINE, KakaoTalk, WeChat) + 계정 ID 입력 + 동의 체크. 호출: `upsert_social_link`. 버튼 "Add account"와 "Skip for now". 건너뛰어도 게스트로 참여할 수 있음을 알린다.
-- 이름은 소셜 계정 이름을 쓰고, 다른 사람에게는 first name만 보인다고 안내한다.
+- 이름은 필수 입력이다(앞뒤 공백 제거 후 1~30자, 규칙·오류 문구는 S10 표시 이름과 같다). Google·Apple 계정에 이름이 있으면 미리 채우고 고칠 수 있다. 이메일 코드로 가입하면 빈 칸이다. 다른 사람에게는 first name만 보인다고 입력 아래에 안내한다.
 - 구현 메모(JT-102)
   - 이메일 OTP는 6자리 코드 메일(`supabase/templates/otp.html`)을 쓴다. 운영 프로젝트도 대시보드의 Magic Link·Confirm signup 템플릿을 같은 내용으로 맞춘다.
   - 코드 확인(`verifyOtp`)은 브라우저에서 부른다. 시도 제한은 Supabase Auth의 IP당 rate limit이고, 429는 `RATE_LIMITED` 문구로 보인다. 서버에서 부르면 모든 사용자가 서버 IP 하나로 묶이므로 서버로 옮기지 않는다.

@@ -9,13 +9,19 @@ import ko from "../messages/ko.json";
 import { OnboardingForm } from "@/components/onboarding/onboarding-form";
 import { OnlineStatusProvider } from "@/components/shell/online-status";
 import { COUNTRY_CODES, countryList, flagEmoji, matchesCountry } from "@/lib/onboarding/countries";
+import { accountDisplayName } from "@/lib/profile/display-name";
 import { onboardingSchema, toCompleteOnboardingArgs } from "@/lib/onboarding/schema";
 
+const auth = vi.hoisted(() => ({ metadata: {} as Record<string, unknown> }));
 const rpc = vi.hoisted(() => ({ completeOnboarding: vi.fn(), upsertSocialLink: vi.fn() }));
 vi.mock("@/lib/rpc/user", () => rpc);
-vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({}) }));
+vi.mock("@/lib/supabase/client", () => ({ createClient: () => ({
+    auth: { getSession: async () => ({ data: { session: { user: { user_metadata: auth.metadata } } } }) },
+  }),
+}));
 
 const valid = {
+  displayName: "Anna Lee",
   nationality: "GB",
   ageGroup: "30s",
   gender: "female",
@@ -36,10 +42,14 @@ describe("onboarding schema", () => {
       p_adult_confirmed: true,
       p_accept_terms: true,
       p_accept_privacy: true,
+      p_display_name: "Anna Lee",
     });
   });
 
   it.each([
+    ["blank name", { displayName: "  " }],
+    ["name over 30 characters", { displayName: "a".repeat(31) }],
+    ["name with a line break", { displayName: "Anna\nLee" }],
     ["unknown country", { nationality: "UK" }],
     ["lowercase country", { nationality: "gb" }],
     ["age outside the CHECK", { ageGroup: "10s" }],
@@ -51,6 +61,20 @@ describe("onboarding schema", () => {
     ["terms not accepted", { acceptTerms: false }],
   ])("rejects %s", (_, patch) => {
     expect(onboardingSchema.safeParse({ ...valid, ...patch }).success).toBe(false);
+  });
+});
+
+describe("accountDisplayName", () => {
+  it("uses the sign-in account name with the same clean-up as the sign-up trigger", () => {
+    expect(accountDisplayName({ full_name: "  Anna \n Lee ", name: "x" })).toBe("Anna Lee");
+    expect(accountDisplayName({ full_name: "", name: "Bo" })).toBe("Bo");
+    expect(accountDisplayName({ name: "가".repeat(40) })).toBe("가".repeat(30));
+  });
+
+  it("is empty when the account has no name (email code)", () => {
+    expect(accountDisplayName({ email: "a@example.test" })).toBe("");
+    expect(accountDisplayName(undefined)).toBe("");
+    expect(accountDisplayName({ name: 3 })).toBe("");
   });
 });
 
@@ -85,7 +109,8 @@ function renderForm(onComplete = vi.fn(), locale: "en" | "ko" = "en") {
   return onComplete;
 }
 
-async function fillAll(user: ReturnType<typeof userEvent.setup>) {
+async function fillAll(user: ReturnType<typeof userEvent.setup>, name: string | null = "Anna Lee") {
+  if (name) await user.type(screen.getByRole("textbox", { name: "Name" }), name);
   const country = screen.getByRole("combobox", { name: "Country" });
   await user.click(country);
   await user.type(country, "united kingdom");
@@ -99,7 +124,10 @@ async function fillAll(user: ReturnType<typeof userEvent.setup>) {
 }
 
 describe("OnboardingForm", () => {
-  beforeEach(() => rpc.completeOnboarding.mockReset());
+  beforeEach(() => {
+    rpc.completeOnboarding.mockReset();
+    auth.metadata = {};
+  });
   afterEach(cleanup);
 
   it("keeps Continue disabled with a reason until all three boxes are checked", async () => {
@@ -142,6 +170,7 @@ describe("OnboardingForm", () => {
     }
     await user.click(screen.getByRole("button", { name: "Continue" }));
     for (const text of [
+      "Enter a name.",
       "Choose your country.",
       "Choose your age group.",
       "Choose one option.",
@@ -173,7 +202,24 @@ describe("OnboardingForm", () => {
       p_adult_confirmed: true,
       p_accept_terms: true,
       p_accept_privacy: true,
+      p_display_name: "Anna Lee",
     });
+  });
+
+  it("prefills the name from the sign-in account and lets you change it", async () => {
+    auth.metadata = { full_name: "Grace Park" };
+    rpc.completeOnboarding.mockResolvedValue({ ok: true, data: {} });
+    const user = userEvent.setup();
+    const onComplete = renderForm();
+    const name = screen.getByRole("textbox", { name: "Name" }) as HTMLInputElement;
+    await waitFor(() => expect(name.value).toBe("Grace Park"));
+    await user.clear(name);
+    expect(name.value).toBe("");
+    await user.type(name, " Gigi ");
+    await fillAll(user, null);
+    await user.click(screen.getByRole("button", { name: "Continue" }));
+    await waitFor(() => expect(onComplete).toHaveBeenCalledWith("completed"));
+    expect(rpc.completeOnboarding.mock.calls[0]![1]).toMatchObject({ p_display_name: "Gigi" });
   });
 
   it("treats ALREADY_ONBOARDED as done", async () => {

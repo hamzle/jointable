@@ -161,9 +161,10 @@
 
 ### JT-103 온보딩 1단계 (필수)
 - **상태** Done · **선행** JT-102 · **참조** 04 S1, 02 2.1
-- **범위** 국가 검색 드롭다운(ISO alpha-2, 국기 + 코드), 연령대, 성별 4종, 사용 언어, 필수 체크 3개, Women Only·성별 변경 안내, first name만 노출 안내. `complete_onboarding`.
+- **범위** 이름 입력(필수, 로그인 계정 이름으로 미리 채움. 2026-12-28 추가, `20270109000000_onboarding_display_name.sql`), 국가 검색 드롭다운(ISO alpha-2, 국기 + 코드), 연령대, 성별 4종, 사용 언어, 필수 체크 3개, Women Only·성별 변경 안내, first name만 노출 안내. `complete_onboarding`.
 - **인수 조건**
   - Given 체크 3개 중 하나라도 꺼져 있으면, When 화면을 보면, Then `Continue`가 비활성이고 사유가 보인다.
+  - Given 이메일 코드로 가입한 사용자, When 이름을 비우고 제출하면, Then 입력 옆에 문구가 보이고 RPC를 호출하지 않는다.
   - Given 국가로 영국을 고르면, When 저장하면, Then `nationality='GB'`가 전송된다.
   - Given 입력 값이 CHECK 범위 밖이면, When 제출하면, Then Zod가 먼저 막고 RPC를 호출하지 않는다.
   - Given 이미 온보딩한 사용자, When `ALREADY_ONBOARDED`를 받으면, Then 오류 없이 다음 단계로 진행한다.

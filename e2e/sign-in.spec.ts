@@ -138,6 +138,10 @@ test("new user completes onboarding, skips social, then the kept intent runs", a
     const { violations } = await new AxeBuilder({ page }).withTags(WCAG_TAGS).analyze();
     expect(violations.map((v) => v.id)).toEqual([]);
 
+    // 이메일 코드로 가입하면 이름이 비어 있다
+    const name = sheet.getByRole("textbox", { name: "Name" });
+    await expect(name).toHaveValue("");
+    await name.fill("Anna Lee");
     const country = sheet.getByRole("combobox", { name: "Country" });
     await country.fill("united kingdom");
     await expect(sheet.getByRole("option", { name: /United Kingdom/ })).toBeVisible();
@@ -161,7 +165,7 @@ test("new user completes onboarding, skips social, then the kept intent runs", a
 
     const rpcRequest = page.waitForRequest("**/rest/v1/rpc/complete_onboarding");
     await continueButton.click();
-    expect((await rpcRequest).postDataJSON()).toMatchObject({ p_nationality: "GB", p_languages: ["EN"] });
+    expect((await rpcRequest).postDataJSON()).toMatchObject({ p_nationality: "GB", p_languages: ["EN"], p_display_name: "Anna Lee" });
 
     // 2단계(SNS)는 건너뛴다 → 보존한 의도가 실행된다
     const social = page.getByRole("dialog", { name: "Add a social account" });
@@ -176,12 +180,12 @@ test("new user completes onboarding, skips social, then the kept intent runs", a
     const { adminClient } = await import("./support/supabase");
     const { data } = await adminClient()
       .from("users")
-      .select("id, nationality, age_group, gender, languages, is_onboarded")
+      .select("id, display_name, nationality, age_group, gender, languages, is_onboarded")
       .eq("email", email)
       .single()
       .throwOnError();
     userId = data.id;
-    expect(data).toMatchObject({ nationality: "GB", age_group: "30s", gender: "female", languages: ["EN"], is_onboarded: true });
+    expect(data).toMatchObject({ display_name: "Anna Lee", nationality: "GB", age_group: "30s", gender: "female", languages: ["EN"], is_onboarded: true });
     expect(await participantRows(slotId, data.id)).toEqual([{ status: "joined" }]);
   } finally {
     await deleteSlotFixture(slotId);
@@ -214,6 +218,7 @@ test("social step: @handle is saved without @, bad IDs are explained, then the i
     await openSignIn(page);
     await signInWithEmail(page, email);
     const sheet = page.getByRole("dialog", { name: "Tell us a little about you" });
+    await sheet.getByRole("textbox", { name: "Name" }).fill("Yuki");
     await sheet.getByRole("combobox", { name: "Country" }).fill("japan");
     await sheet.getByRole("option", { name: /Japan/ }).click();
     await sheet.getByText("20s", { exact: true }).click();

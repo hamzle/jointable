@@ -57,6 +57,7 @@ for (const locale of LOCALES) {
       const sheet = page.getByRole("dialog", { name: t("signIn.onboardingTitle") });
       await expect(sheet).toBeVisible();
       const countryName = new Intl.DisplayNames([locale], { type: "region" }).of("GB")!;
+      await sheet.getByRole("textbox", { name: t("onboarding.name") }).fill("Anna Lee");
       const country = sheet.getByRole("combobox", { name: t("onboarding.country") });
       await country.fill(countryName);
       // 목록 항목 이름은 "GB United Kingdom"처럼 국가 코드가 앞에 붙는다
@@ -82,12 +83,13 @@ for (const locale of LOCALES) {
       await expect(page.getByRole("heading", { name: t("my.title"), level: 1 })).toBeVisible();
       const { data: me } = await admin
         .from("users")
-        .select("id, is_onboarded, nationality, gender, languages, current_hotel_id, adult_confirmed_at, locale")
+        .select("id, display_name, is_onboarded, nationality, gender, languages, current_hotel_id, adult_confirmed_at, locale")
         .eq("email", email)
         .single()
         .throwOnError();
       userId = me.id;
       expect(me).toMatchObject({
+        display_name: "Anna Lee",
         is_onboarded: true,
         nationality: "GB",
         gender: "female",

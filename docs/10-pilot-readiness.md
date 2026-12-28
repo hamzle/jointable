@@ -76,7 +76,7 @@ D-9(나가기·교체·호스트 이탈 한계)는 결정해 JT-212로 반영했
 
 재점검(2026-12-24): 크론 잡은 그대로 3개(`jt-slot-maintenance` `jt-email-dispatch` `jt-cron-history-purge`). 리마인더는 `jt-slot-maintenance` 안에서 돌아 감시 대상이 늘지 않았다. 앱 환경변수는 X(2개)·Veriff(3개)가 더해져 15개이고 모두 `.env.example`과 11 2절 표에 있다.
 
-배포 작업 전체(마이그레이션 29개 `20261217000000` ~ `20270108000000`, Auth 설정, TOTP MFA와 첫 운영자, Vault, 환경변수, 크론 감시, 백업, 스테이징 점검)는 순서대로 `docs/11-deploy-checklist.md`에 모았다.
+배포 작업 전체(마이그레이션 30개 `20261217000000` ~ `20270109000000`, Auth 설정, TOTP MFA와 첫 운영자, Vault, 환경변수, 크론 감시, 백업, 스테이징 점검)는 순서대로 `docs/11-deploy-checklist.md`에 모았다.
 
 ## 5. 스테이징에서 RPC·RLS 회귀 테스트 — 충족 (방법 B, 2026-12-24 스테이징 통과)
 

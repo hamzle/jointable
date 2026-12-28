@@ -83,14 +83,16 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_adult_confirmed` | boolean | ✓ | 만 19세 이상 확인 |
 | `p_accept_terms` | boolean | ✓ | |
 | `p_accept_privacy` | boolean | ✓ | |
+| `p_display_name` | text | | 표시 이름. 앞뒤 공백 제거 후 1~30자, 제어 문자 금지. 없으면(NULL) 가입 때 이름을 그대로 둔다(이전 화면 호환. 앱은 항상 보낸다) |
 
-**검사 순서:** 로그인 → 세 동의 모두 `true` → 아직 온보딩 전.
+**검사 순서:** 로그인 → 세 동의 모두 `true` → 이름 규칙 → 아직 온보딩 전.
 **성공:** `{ ok: true }`. 부작용: 프로필 필드 저장, `adult_confirmed_at`·`terms_accepted_at`·`privacy_accepted_at`=now, `legal_version`=`legal_version()`(현재 약관 버전), `is_onboarded=true`.
 
 | code | 조건 |
 |---|---|
 | `AUTH_REQUIRED` | 로그인 안 됨 |
 | `CONSENT_REQUIRED` | 세 동의 중 하나라도 `false` |
+| `INVALID_INPUT` | 표시 이름이 규칙에 맞지 않음(빈 값, 30자 초과, 줄바꿈 등) |
 | `ALREADY_ONBOARDED` | 이미 온보딩 완료 |
 
 ### 2.1a `accept_legal` (약관 다시 동의)
@@ -742,7 +744,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) `start_identity_verification` `record_identity_decision` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `complete_onboarding`(표시 이름) `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) `start_identity_verification` `record_identity_decision` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` `record_identity_decision`(모르는 본인 인증 세션: 웹훅은 200으로 버림) | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |

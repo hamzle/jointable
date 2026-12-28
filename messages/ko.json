@@ -192,6 +192,7 @@
     }
   },
   "onboarding": {
+    "name": "이름",
     "country": "국가",
     "countryNoResults": "일치하는 국가가 없어요",
     "ageGroup": "연령대",
@@ -220,7 +221,6 @@
       "DE": "독일어",
       "VI": "베트남어"
     },
-    "firstNameNote": "로그인한 계정의 이름을 써요. 다른 사람에게는 이름(first name)만 보여요.",
     "consents": {
       "adult": "만 19세 이상이에요",
       "terms": "이용약관에 동의해요",
@@ -354,7 +354,7 @@
       "label": "이 {group, select, dining {테이블} other {그룹}}에 내 SNS 계정 공개하기",
       "hint": "나처럼 공개한 사람만 내 계정을 볼 수 있어요. 언제든 끌 수 있어요.",
       "noAccount": "아직 추가한 SNS 계정이 없어요.",
-      "addAccount": "Me에서 계정 추가하기",
+      "addAccount": "'나'에서 계정 추가하기",
       "started": "{group, select, dining {테이블} other {그룹}}이 시작된 뒤에는 공개를 켤 수 없어요.",
       "on": "이 {group, select, dining {테이블} other {그룹}}에 내 계정을 공개했어요",
       "off": "이 {group, select, dining {테이블} other {그룹}}에 내 계정 공개를 껐어요"
@@ -1795,7 +1795,7 @@
         },
         "rights": {
           "title": "선택할 수 있는 것",
-          "body": "Me에서 프로필과 SNS 계정을 바꿀 수 있고, Me나 알림 메일에서 이메일 알림을 끌 수 있으며, 모임별 SNS 공개를 끌 수 있고, Me에서 탈퇴할 수 있습니다. [법무 검토 후 추가]"
+          "body": "'나'에서 프로필과 SNS 계정을 바꿀 수 있고, '나' 화면이나 알림 메일에서 이메일 알림을 끌 수 있으며, 모임별 SNS 공개를 끌 수 있고, '나'에서 탈퇴할 수 있습니다. [법무 검토 후 추가]"
         },
         "changes": {
           "title": "방침 변경",
