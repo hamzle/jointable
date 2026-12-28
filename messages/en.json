@@ -192,6 +192,7 @@
     }
   },
   "onboarding": {
+    "name": "Name",
     "country": "Country",
     "countryNoResults": "No matching country",
     "ageGroup": "Age group",
@@ -220,7 +221,6 @@
       "DE": "German",
       "VI": "Vietnamese"
     },
-    "firstNameNote": "We use the name from your sign-in account. Other people see only your first name.",
     "consents": {
       "adult": "I'm 19 or older",
       "terms": "I accept the Terms",

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { displayNameSchema } from "@/lib/profile/display-name";
 import { COUNTRY_CODES } from "./countries";
 
 /**
@@ -11,6 +12,7 @@ export const GENDERS = ["female", "male", "nonbinary", "undisclosed"] as const;
 export const LANGUAGES = ["EN", "KO", "JA", "ZH", "ES", "FR", "DE", "VI"] as const;
 
 export const onboardingSchema = z.object({
+  displayName: displayNameSchema,
   nationality: z.enum(COUNTRY_CODES, { error: "country" }),
   ageGroup: z.enum(AGE_GROUPS, { error: "ageGroup" }),
   gender: z.enum(GENDERS, { error: "gender" }),
@@ -34,5 +36,6 @@ export function toCompleteOnboardingArgs(input: OnboardingInput) {
     p_adult_confirmed: input.adultConfirmed,
     p_accept_terms: input.acceptTerms,
     p_accept_privacy: input.acceptPrivacy,
+    p_display_name: input.displayName,
   };
 }

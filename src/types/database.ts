@@ -841,7 +841,7 @@ isOneToOne: false
             }[]
                            },
 "complete_onboarding":
-{ Args: { "p_accept_privacy": boolean,"p_accept_terms": boolean,"p_adult_confirmed": boolean,"p_age_group": string,"p_gender": string,"p_languages": (string)[],"p_nationality": string }; Returns: Json
+{ Args: { "p_accept_privacy": boolean,"p_accept_terms": boolean,"p_adult_confirmed": boolean,"p_age_group": string,"p_display_name"?: string,"p_gender": string,"p_languages": (string)[],"p_nationality": string }; Returns: Json
                            },
 "create_slot":
 { Args: { "p_category": string,"p_description": string,"p_details"?: Json,"p_duration_min": number,"p_main_language": string,"p_max": number,"p_meeting_point_text"?: string,"p_min": number,"p_share_social"?: boolean,"p_similar_age": boolean,"p_start": string,"p_title": string,"p_venue_id": string,"p_women_only": boolean }; Returns: Json

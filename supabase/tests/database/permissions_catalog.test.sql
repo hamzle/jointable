@@ -146,7 +146,7 @@ SELECT set_eq(
   ('cancel_venue_request(uuid)', '111'),
   ('check_in_with_code(uuid,text)', '111'),
   ('claim_email_notifications(integer)', '001'),
-  ('complete_onboarding(text,text,text,text[],boolean,boolean,boolean)', '111'),
+  ('complete_onboarding(text,text,text,text[],boolean,boolean,boolean,text)', '111'),
   ('create_slot_core(text,uuid,text,text,timestamp with time zone,integer,integer,integer,boolean,boolean,text,text,jsonb,boolean)', '000'),
   ('create_slot(text,uuid,text,text,timestamp with time zone,integer,integer,integer,boolean,boolean,text,text,jsonb,boolean)', '111'),
   ('cron_health()', '001'),
