@@ -35,6 +35,17 @@ import {
   type CreateVenue,
   type VenueTab,
 } from "@/lib/slot/create-venues";
+import {
+  EMPTY_PLACE,
+  FREE_VENUE_ID,
+  PLACE_ADDRESS_MAX,
+  PLACE_NAME_MAX,
+  freeVenue,
+  placeErrors,
+  type AreaOption,
+  type PlaceField,
+  type PlaceInput,
+} from "@/lib/slot/free-place";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { cn } from "@/lib/utils";
 import { HostGate } from "./host-gate";
@@ -54,6 +65,8 @@ export type CreateWizardProps = {
   venues: CreateVenue[];
   approvals: CreateApproval[];
   host: CreateHost;
+  /** 장소 직접 입력의 지역 선택지(JT-313) */
+  areas: AreaOption[];
   /** My 요청 카드의 "Host a table here"(?request=<id>, JT-703). 쓸 수 있는 승인 요청이면 그 장소를 고른 채 2단계에서 시작 */
   requestId?: string | null;
 };
@@ -72,7 +85,7 @@ function approvalPreset(
   return venuesForTab(category, "confirmed", [venue], approvals).length ? approval : null;
 }
 
-export function CreateWizard({ categories, venues, approvals, host, requestId = null }: CreateWizardProps) {
+export function CreateWizard({ categories, venues, approvals, host, areas, requestId = null }: CreateWizardProps) {
   const t = useTranslations("createSlot");
   const tErrors = useTranslations("errors");
   const router = useRouter();
@@ -85,6 +98,9 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
   const [categoryCode, setCategoryCode] = React.useState<string | null>(preset?.categoryCode ?? null);
   const [tab, setTab] = React.useState<VenueTab>(preset ? "confirmed" : "partner");
   const [venueId, setVenueId] = React.useState<string | null>(preset?.venueId ?? null);
+  // 2단계 "Your own place"(JT-313): 장소 이름·지역·주소. 오류는 "Next"를 누른 뒤부터 보인다
+  const [place, setPlace] = React.useState<PlaceInput>(EMPTY_PLACE);
+  const [placeChecked, setPlaceChecked] = React.useState(false);
   // 3단계: 선택 범위는 단계에 들어올 때의 현재 시각으로 계산한다(서버가 다시 검사한다)
   const [timeRange, setTimeRange] = React.useState<StartWindow | null>(null);
   const [days, setDays] = React.useState<StartDay[]>([]);
@@ -105,7 +121,13 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
   }, []);
 
   const category = categories.find((c) => c.code === categoryCode) ?? null;
-  const venue = venues.find((v) => v.id === venueId) ?? null;
+  const venue =
+    venueId === FREE_VENUE_ID
+      ? category
+        ? freeVenue(category, place, areas)
+        : null
+      : (venues.find((v) => v.id === venueId) ?? null);
+  const placeErrs = placeChecked ? placeErrors(place) : {};
 
   const openTime = () => {
     if (!category || !venue) return;
@@ -159,6 +181,29 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
     setServerError(null);
   };
 
+  // 직접 입력 탭을 고르면 그 장소를 고른 것이고, 다른 탭으로 나가면 고름을 푼다(목록에서 다시 고른다)
+  const changeTab = (next: VenueTab) => {
+    setTab(next);
+    if (next === "free") chooseVenue(FREE_VENUE_ID);
+    else if (venueId === FREE_VENUE_ID) {
+      setVenueId(null);
+      setServerError(null);
+    }
+  };
+
+  const changePlace = (next: PlaceInput) => {
+    setPlace(next);
+    if (serverError?.step === 2) setServerError(null);
+  };
+
+  const nextFromPlace = () => {
+    setPlaceChecked(true);
+    const found = placeErrors(place);
+    const first = PLACE_ORDER.find((field) => found[field]);
+    if (!first) return go(3);
+    requestAnimationFrame(() => document.getElementById(`place-${first}`)?.focus());
+  };
+
   const chooseStart = (iso: string | null) => {
     setStart(iso);
     if (serverError?.step === 3) setServerError(null);
@@ -182,9 +227,11 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
     if (submitting.current || !category || !venue || !start || !who) return;
     submitting.current = true;
     try {
+      const free = venue.source === "user_added";
       const result = await createSlotAction({
         category: category.code,
-        venueId: venue.id,
+        venueId: free ? null : venue.id,
+        place: free ? { name: place.name.trim(), address: place.address.trim(), areaCode: place.areaCode } : null,
         start,
         min: who.min,
         max: who.max,
@@ -273,13 +320,17 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
         <StepVenue
           category={category}
           tab={tab}
-          onTab={setTab}
+          onTab={changeTab}
           venues={venuesForTab(category, tab, venues, approvals)}
           allVenues={venues}
           approvedIds={new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId))}
           value={venueId}
           onChange={chooseVenue}
           error={errorFor(2)}
+          areas={areas}
+          place={place}
+          onPlace={changePlace}
+          placeErrors={placeErrs}
         />
       ) : step === 3 ? (
         <StepTime
@@ -313,6 +364,7 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
           start={start}
           who={who}
           confirmHours={confirmHoursBefore(category, venue)}
+          address={venue.source === "user_added" ? place.address.trim() : null}
           usesApproval={venueApprovals.length > 0}
           error={errorFor(5)}
         />
@@ -336,6 +388,7 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
             aria-disabled={!canNext || undefined}
             onClick={() => {
               if (step === 4) nextFromWho();
+              else if (step === 2 && venueId === FREE_VENUE_ID) nextFromPlace();
               else if (canNext) go((step + 1) as Step);
             }}
           >
@@ -346,6 +399,8 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
     </section>
   );
 }
+
+const PLACE_ORDER: PlaceField[] = ["name", "areaCode", "address"];
 
 const WHO_ORDER: WhoField[] = ["min", "max", "womenOnly", "similarAge", "language", "title", "note", "details"];
 
@@ -656,6 +711,10 @@ function StepVenue({
   value,
   onChange,
   error,
+  areas,
+  place,
+  onPlace,
+  placeErrors: placeErrs,
 }: {
   category: CreateCategory;
   tab: VenueTab;
@@ -667,6 +726,10 @@ function StepVenue({
   value: string | null;
   onChange: (id: string) => void;
   error: string | null;
+  areas: AreaOption[];
+  place: PlaceInput;
+  onPlace: (place: PlaceInput) => void;
+  placeErrors: Partial<Record<PlaceField, string>>;
 }) {
   const t = useTranslations("createSlot");
   const tDetail = useTranslations("slotDetail");
@@ -697,7 +760,9 @@ function StepVenue({
       </div>
 
       <div role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-tab-${tab}`} data-testid="venue-panel">
-        {tab === "request" ? (
+        {tab === "free" ? (
+          <FreePlaceForm areas={areas} value={place} onChange={onPlace} errors={placeErrs} />
+        ) : tab === "request" ? (
           <div className="flex flex-col gap-3 rounded-card bg-surface-sunken p-4">
             <p className="text-body text-ink">{t("request.body")}</p>
             <p className="text-body-sm text-muted-foreground">{t("request.hint")}</p>
@@ -874,6 +939,88 @@ function StepTime({
 }
 
 /** 단계 위쪽의 오류 문구(create_slot 거절). 바로 읽히도록 role="alert" */
+/** 2단계 "Your own place"(JT-313): 장소 이름, 지역, 주소. 형식은 placeSchema, 최종 판단은 create_free_venue_slot */
+function FreePlaceForm({
+  areas,
+  value,
+  onChange,
+  errors,
+}: {
+  areas: AreaOption[];
+  value: PlaceInput;
+  onChange: (place: PlaceInput) => void;
+  errors: Partial<Record<PlaceField, string>>;
+}) {
+  const t = useTranslations("createSlot.free");
+  const set = (field: PlaceField, next: string) => onChange({ ...value, [field]: next });
+  const field = (name: PlaceField, label: string, control: (props: FieldProps) => React.ReactNode, hint?: string) => {
+    const id = `place-${name}`;
+    const error = errors[name] ? t(`errors.${errors[name] as "nameRequired"}`) : null;
+    const described = [hint ? `${id}-hint` : null, error ? `${id}-error` : null].filter(Boolean).join(" ");
+    return (
+      <div className="flex flex-col gap-2">
+        <label htmlFor={id} className="text-label text-ink">
+          {label}
+        </label>
+        {control({ id, "aria-invalid": error ? true : undefined, "aria-describedby": described || undefined })}
+        {hint ? (
+          <p id={`${id}-hint`} className="text-body-sm text-muted-foreground">
+            {hint}
+          </p>
+        ) : null}
+        {error ? (
+          <p id={`${id}-error`} className="text-body-sm text-destructive">
+            {error}
+          </p>
+        ) : null}
+      </div>
+    );
+  };
+
+  return (
+    <div className="flex flex-col gap-4" data-testid="free-place">
+      <p className="rounded-card bg-surface-sunken p-3 text-body-sm text-ink">{t("body")}</p>
+      {field("name", t("name"), (props) => (
+        <input
+          {...props}
+          type="text"
+          maxLength={PLACE_NAME_MAX}
+          autoComplete="off"
+          value={value.name}
+          onChange={(e) => set("name", e.target.value)}
+          className={INPUT_CLASS}
+        />
+      ))}
+      {field("areaCode", t("area"), (props) => (
+        <select {...props} value={value.areaCode} onChange={(e) => set("areaCode", e.target.value)} className={INPUT_CLASS}>
+          <option value="">{t("areaPlaceholder")}</option>
+          {areas.map((area) => (
+            <option key={area.code} value={area.code}>
+              {area.label}
+            </option>
+          ))}
+        </select>
+      ))}
+      {field(
+        "address",
+        t("address"),
+        (props) => (
+          <input
+            {...props}
+            type="text"
+            maxLength={PLACE_ADDRESS_MAX}
+            autoComplete="street-address"
+            value={value.address}
+            onChange={(e) => set("address", e.target.value)}
+            className={INPUT_CLASS}
+          />
+        ),
+        t("addressHelp"),
+      )}
+    </div>
+  );
+}
+
 function ErrorNote({ text }: { text: string | null }) {
   if (!text) return null;
   return (
@@ -891,6 +1038,7 @@ function StepReview({
   confirmHours,
   usesApproval,
   error,
+  address,
 }: {
   category: CreateCategory;
   venue: CreateVenue;
@@ -900,8 +1048,11 @@ function StepReview({
   /** 승인 요청(1회용)으로 여는 경우 */
   usesApproval: boolean;
   error: string | null;
+  /** 직접 입력 장소의 주소(JT-313) */
+  address: string | null;
 }) {
   const t = useTranslations("createSlot.review");
+  const tFree = useTranslations("createSlot.free");
   const tWho = useTranslations("createSlot.who");
   const tLang = useTranslations("onboarding.languageNames");
   const tCard = useTranslations("slotCard");
@@ -921,12 +1072,13 @@ function StepReview({
   ].filter((x): x is string => !!x);
   const rows: [string, string][] = [
     [t("what"), category.label],
-    [t("where"), venue.name],
+    [t("where"), address ? [venue.name, venue.areaLabel].filter(Boolean).join(", ") : venue.name],
     [t("when"), `${when(startDate)} (${tCommon("seoulTime")})`],
     [t("seats"), t("seatsValue", { min: who.min, max: who.max })],
     [tWho("language"), `${tLang(who.language as "EN")} (${who.language})`],
     [tWho("title"), who.title.trim()],
   ];
+  if (address) rows.splice(2, 0, [tFree("address"), address]);
   if (who.note.trim()) rows.push([t("note"), who.note.trim()]);
   if (options.length) rows.push([t("options"), options.join(", ")]);
 

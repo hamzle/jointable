@@ -11,6 +11,7 @@ const VENUE = "00000000-0000-4000-8000-000000000201";
 const input: CreateInput = {
   category: "dining_meal",
   venueId: VENUE,
+  place: null,
   start: "2026-12-19T10:00:00.000Z",
   min: 4,
   max: 6,
@@ -125,5 +126,33 @@ describe("createInputSchema", () => {
     expect(createInputSchema.safeParse({ ...input, title: " " }).success).toBe(false);
     expect(createInputSchema.safeParse({ ...input, details: { x: 1 } }).success).toBe(false);
     expect(createInputSchema.safeParse({ ...input, category: "unknown" }).success).toBe(false);
+  });
+
+  it("calls create_free_venue_slot for a place entered by the host and sends its errors to step 2 (JT-313)", async () => {
+    const place = { name: "Home Kitchen", address: "Seoul Mapo-gu 9", areaCode: "hongdae" };
+    const fake = db({ ok: true, slot_id: "00000000-0000-4000-8000-00000000c002" });
+    expect(await runCreateFlow(fake.db, { input: { ...input, venueId: null, place }, locale: "en" })).toEqual({
+      kind: "created",
+      slotId: "00000000-0000-4000-8000-00000000c002",
+    });
+    expect(fake.rpc).toHaveBeenCalledWith(
+      "create_free_venue_slot",
+      expect.objectContaining({ p_place_name: "Home Kitchen", p_place_address: "Seoul Mapo-gu 9", p_area_code: "hongdae" }),
+    );
+    expect((fake.rpc.mock.calls[0] as unknown[])[1]).not.toHaveProperty("p_venue_id");
+
+    for (const code of ["FREE_VENUE_NOT_ALLOWED", "INVALID_INPUT"]) {
+      const failed = db({ ok: false, code });
+      const result = await runCreateFlow(failed.db, { input: { ...input, venueId: null, place }, locale: "en" });
+      expect(result).toMatchObject({ kind: "failed", step: 2, field: "venue" });
+    }
+  });
+
+  it("accepts exactly one of a listed place or an entered place", () => {
+    const place = { name: "Home Kitchen", address: "Seoul Mapo-gu 9", areaCode: "hongdae" };
+    expect(createInputSchema.safeParse({ ...input, venueId: null, place }).success).toBe(true);
+    expect(createInputSchema.safeParse({ ...input, place }).success).toBe(false);
+    expect(createInputSchema.safeParse({ ...input, venueId: null }).success).toBe(false);
+    expect(createInputSchema.safeParse({ ...input, venueId: null, place: { ...place, name: " " } }).success).toBe(false);
   });
 });

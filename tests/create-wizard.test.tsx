@@ -44,6 +44,11 @@ vi.mock("@/lib/slot/actions", () => ({ createSlotAction: mocks.create }));
 vi.mock("@/components/ui/toast", () => ({ useToast: () => ({ show: mocks.show }) }));
 vi.mock("@/components/shell/sign-in-prompt", () => ({ useSignInPrompt: () => ({ open: mocks.open }) }));
 
+const AREAS = [
+  { code: "hongdae", label: "Hongdae / Yeonnam" },
+  { code: "jongno_euljiro", label: "Jongno / Euljiro" },
+];
+
 // 시드와 같은 모양의 카테고리 값. 테스트는 코드가 아니라 값으로 동작을 확인한다
 const meal: CreateCategory = {
   code: "dining_meal",
@@ -51,6 +56,7 @@ const meal: CreateCategory = {
   allowedVenueTypes: ["restaurant"],
   requiresPartnerVenue: true,
   allowNonPartnerVenue: true,
+  allowFreeVenue: true,
   group: "dining",
   defaultMin: 4,
   defaultMax: 6,
@@ -66,6 +72,7 @@ const drink: CreateCategory = {
   allowedVenueTypes: ["restaurant", "bar"],
   requiresPartnerVenue: true,
   allowNonPartnerVenue: false,
+  allowFreeVenue: true,
   group: "dining",
   defaultMin: 4,
   defaultMax: 6,
@@ -77,6 +84,7 @@ const tour: CreateCategory = {
   allowedVenueTypes: ["palace"],
   requiresPartnerVenue: false,
   allowNonPartnerVenue: false,
+  allowFreeVenue: false,
   group: "tour",
   defaultMin: 3,
   defaultMax: 6,
@@ -101,10 +109,10 @@ const ids = (list: CreateVenue[]) => list.map((v) => v.id);
 
 describe("venueTabs", () => {
   it("shows all three tabs when the category allows non-partner places", () => {
-    expect(venueTabs(meal)).toEqual(["partner", "confirmed", "request"]);
+    expect(venueTabs(meal)).toEqual(["partner", "confirmed", "request", "free"]);
   });
   it("has no Request a place (nor Confirmed places) when the category needs partner places only", () => {
-    expect(venueTabs(drink)).toEqual(["partner"]);
+    expect(venueTabs(drink)).toEqual(["partner", "free"]);
   });
   it("keeps Confirmed places without requests when partner places are not required", () => {
     expect(venueTabs(tour)).toEqual(["partner", "confirmed"]);
@@ -144,19 +152,19 @@ describe("Your store tab (JT-312)", () => {
   const withStore = [...venues, store];
 
   it("comes first when my store's type is allowed in the category", () => {
-    expect(venueTabs(hotelMeal, withStore)).toEqual(["store", "partner", "confirmed", "request"]);
+    expect(venueTabs(hotelMeal, withStore)).toEqual(["store", "partner", "confirmed", "request", "free"]);
     expect(ids(venuesForTab(hotelMeal, "store", withStore, approvals))).toEqual(["my-store"]);
   });
 
   it("is hidden when the category doesn't allow my store's type", () => {
-    expect(venueTabs(drink, withStore)).toEqual(["partner"]);
+    expect(venueTabs(drink, withStore)).toEqual(["partner", "free"]);
     expect(venuesForTab(drink, "store", withStore, approvals)).toEqual([]);
   });
 
   it("shows the partner place linked to my store in Your store, and keeps it under partner places (JT-312b)", () => {
     const linked = venue("partner-restaurant", "restaurant", "partner", { mine: true });
     const list = [linked, venue("partner-bar", "bar", "partner")];
-    expect(venueTabs(meal, list)).toEqual(["store", "partner", "confirmed", "request"]);
+    expect(venueTabs(meal, list)).toEqual(["store", "partner", "confirmed", "request", "free"]);
     expect(ids(venuesForTab(meal, "store", list, approvals))).toEqual(["partner-restaurant"]);
     expect(ids(venuesForTab(meal, "partner", list, approvals))).toEqual(["partner-restaurant"]);
     expect(isNonPartnerFlow(meal, linked)).toBe(false);
@@ -268,7 +276,7 @@ describe("CreateWizard", () => {
     return render(
       <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
         <OnlineStatusProvider>
-          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} host={host} requestId={requestId} />
+          <CreateWizard categories={[meal, drink]} venues={venues} approvals={approvals} host={host} areas={AREAS} requestId={requestId} />
         </OnlineStatusProvider>
       </NextIntlClientProvider>,
     );
@@ -308,13 +316,13 @@ describe("CreateWizard", () => {
     await user.click(screen.getByRole("radio", { name: "Chimaek & BBQ" }));
     await user.click(next);
     expect(screen.getByText("Step 2 of 5")).toBeTruthy();
-    expect(within(screen.getByTestId("venue-tabs")).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Partner places"]);
+    expect(within(screen.getByTestId("venue-tabs")).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Partner places", "Your own place"]);
 
     await user.click(screen.getByRole("button", { name: "Back" }));
     await user.click(screen.getByRole("radio", { name: "Korean Meal" }));
     await user.click(screen.getByRole("button", { name: "Next" }));
     const tabs = within(screen.getByTestId("venue-tabs")).getAllByRole("tab");
-    expect(tabs.map((tab) => tab.textContent)).toEqual(["Partner places", "Confirmed places", "Request a place"]);
+    expect(tabs.map((tab) => tab.textContent)).toEqual(["Partner places", "Confirmed places", "Request a place", "Your own place"]);
     expect(tabs[0]!.getAttribute("aria-selected")).toBe("true");
 
     await user.click(tabs[1]!);
@@ -514,6 +522,62 @@ describe("CreateWizard", () => {
     }
     const CREATED = "00000000-0000-4000-8000-00000000c001";
 
+    it("hosts at a place you enter yourself, with partner time rules and a host code (JT-313)", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("radio", { name: "Korean Meal" }));
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      await user.click(screen.getByRole("tab", { name: "Your own place" }));
+      expect(screen.getByTestId("free-place").textContent).toContain("isn't a JoinTable partner place");
+
+      // 비어 있으면 첫 오류 입력에 문구가 붙고 다음 단계로 가지 않는다
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByText("Step 2 of 5")).toBeTruthy();
+      expect(screen.getByText("Enter the place name.")).toBeTruthy();
+      expect(screen.getByText("Choose an area.")).toBeTruthy();
+      expect(screen.getByText("Enter the address.")).toBeTruthy();
+
+      await user.type(screen.getByRole("textbox", { name: "Place name" }), "Grandma's Kitchen");
+      await user.selectOptions(screen.getByRole("combobox", { name: "Area" }), "hongdae");
+      await user.type(screen.getByRole("textbox", { name: "Address" }), "Seoul Mapo-gu 9");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      expect(screen.getByText("Step 3 of 5")).toBeTruthy();
+      // 제휴 시간 규칙(D-21c): 비제휴 흐름의 6시간이 아니라 3시간 뒤부터
+      expect(screen.getByTestId("start-range").textContent).toBe("Start between Today 17:30 and Mon, Dec 21 14:00.");
+      await user.selectOptions(screen.getByRole("combobox", { name: "Start time" }), "2026-12-18T10:00:00.000Z");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      await waitForHeadingFocus();
+      await user.type(screen.getByRole("textbox", { name: "Title" }), "Home cooking");
+      await user.click(screen.getByRole("button", { name: "Next" }));
+
+      const summary = screen.getByTestId("review-summary").textContent;
+      expect(summary).toContain("Grandma's Kitchen, Hongdae / Yeonnam");
+      expect(summary).toContain("Seoul Mapo-gu 9");
+      expect(screen.getByTestId("review-host-code")).toBeTruthy();
+      expect(screen.getByTestId("review-auto-cancel").textContent).toContain("1 hour before");
+
+      mocks.create.mockResolvedValueOnce({ kind: "created", slotId: CREATED });
+      await user.click(screen.getByRole("button", { name: "Host this table" }));
+      expect(mocks.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          category: "dining_meal",
+          venueId: null,
+          place: { name: "Grandma's Kitchen", address: "Seoul Mapo-gu 9", areaCode: "hongdae" },
+        }),
+      );
+    });
+
+    it("sends the place step errors back to step 2 (JT-313)", async () => {
+      renderWizard();
+      const user = userEvent.setup();
+      await user.click(screen.getByRole("radio", { name: "Korean Meal" }));
+      await user.click(screen.getByRole("button", { name: "Next" }));
+      await user.click(screen.getByRole("tab", { name: "Your own place" }));
+      // 다른 탭으로 나가면 직접 입력 고름이 풀린다
+      await user.click(screen.getByRole("tab", { name: "Partner places" }));
+      expect(screen.getByRole("button", { name: "Next" }).getAttribute("aria-disabled")).toBe("true");
+    });
+
     it("step 5: shows the summary, free cancel and auto-cancel, then creates once", async () => {
       renderWizard();
       const user = userEvent.setup();
@@ -540,6 +604,7 @@ describe("CreateWizard", () => {
       expect(mocks.create).toHaveBeenCalledWith({
         category: "dining_meal",
         venueId: "partner-restaurant",
+        place: null,
         start: "2026-12-18T10:00:00.000Z",
         min: 4,
         max: 6,

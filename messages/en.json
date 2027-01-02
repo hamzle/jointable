@@ -103,7 +103,8 @@
       "STORE_NOT_FOUND": "This account isn't hosting as a store anymore.",
       "STORE_ALREADY_LINKED": "This store is already linked to a partner place. Unlink it first.",
       "VENUE_ALREADY_LINKED": "Another store is already linked to this place.",
-      "STORE_NOT_LINKED": "This store isn't linked to a partner place."
+      "STORE_NOT_LINKED": "This store isn't linked to a partner place.",
+      "FREE_VENUE_NOT_ALLOWED": "This activity can't be hosted at a place you enter yourself. Choose a place from the list."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -285,7 +286,8 @@
     "venue": {
       "partner": "JoinTable partner",
       "curated": "Checked with the venue",
-      "store": "Host's store"
+      "store": "Host's store",
+      "user_added": "Not a partner place"
     },
     "trust": {
       "account": {
@@ -393,7 +395,11 @@
       "leavingBody": "{platform} opens in a new tab. JoinTable doesn't control what you see there.",
       "continue": "Continue to {platform}",
       "back": "Back"
-    }
+    },
+    "freePlace": "The host chose this place. It isn't a JoinTable partner place.",
+    "signInAddress": "Sign in to see the address.",
+    "openMap": "Open in Google Maps",
+    "openMapLabel": "Open {place} in Google Maps"
   },
   "join": {
     "joined": "{group, select, dining {Joined this table} other {Joined this group}}",
@@ -452,7 +458,8 @@
       "store": "Your store",
       "partner": "Partner places",
       "confirmed": "Confirmed places",
-      "request": "Request a place"
+      "request": "Request a place",
+      "free": "Your own place"
     },
     "request": {
       "body": "Have a restaurant in mind? We'll check with the restaurant for you.",
@@ -522,7 +529,22 @@
     "requestUnavailable": "That approved request can't be used anymore. It may have been used, cancelled or expired. Pick a place to host.",
     "consentTitle": "Accept the updated Terms to host",
     "consentBody": "We changed our Terms and Privacy Policy. Review and accept them, then you can host.",
-    "reviewTerms": "Review the Terms"
+    "reviewTerms": "Review the Terms",
+    "free": {
+      "body": "Enter a place that isn't on the list. Guests see that it isn't a JoinTable partner place. Check-in uses a host code and there are no benefits.",
+      "name": "Place name",
+      "area": "Area",
+      "areaPlaceholder": "Choose an area",
+      "address": "Address",
+      "addressHelp": "Signed-in people can see the address and open it in Google Maps.",
+      "errors": {
+        "nameRequired": "Enter the place name.",
+        "nameTooLong": "Use 80 characters or fewer.",
+        "addressRequired": "Enter the address.",
+        "addressTooLong": "Use 200 characters or fewer.",
+        "areaRequired": "Choose an area."
+      }
+    }
   },
   "trust": {
     "title": "Verification",

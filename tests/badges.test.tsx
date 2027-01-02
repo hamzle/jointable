@@ -121,7 +121,15 @@ describe("VenueBadge", () => {
     expect(badge.querySelector("svg")!.getAttribute("class")).toContain("lucide-handshake");
   });
 
-  it.each([null, undefined, "public", "user_added"])("draws nothing for %s", (source) => {
+  it("marks a place the host entered as not a partner place (JT-313)", () => {
+    renderIntl(<VenueBadge source="user_added" />);
+    const badge = document.querySelector('[data-slot="venue-badge"]')!;
+    expect(badge.textContent).toBe("Not a partner place");
+    expect(badge.getAttribute("data-source")).toBe("user_added");
+    expect(badge.querySelector("svg")!.getAttribute("class")).toContain("lucide-map-pinned");
+  });
+
+  it.each([null, undefined, "public"])("draws nothing for %s", (source) => {
     renderIntl(<VenueBadge source={source} />);
     expect(document.querySelector('[data-slot="venue-badge"]')).toBeNull();
   });

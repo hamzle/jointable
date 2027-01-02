@@ -1,5 +1,7 @@
 // 사용자 RPC 래퍼. 브라우저(lib/supabase/client)와 서버(lib/supabase/server) 클라이언트 모두 받는다.
 // 인자 이름은 SQL 그대로(p_ 접두사). 결과는 RpcOutcome으로, 오류 문구는 messages.ts가 정한다.
+import { z } from "zod";
+
 import { callRowsRpc, callRpc, type Db, type RpcArgs } from "./call";
 import type { RpcOutcome } from "./result";
 import {
@@ -20,6 +22,18 @@ export type CreateSlotArgs = Nullable<RpcArgs<"create_slot">, "p_description" | 
 
 export const createSlot = (db: Db, args: CreateSlotArgs) =>
   callRpc(db, "create_slot", args as RpcArgs<"create_slot">, createSlotOk);
+
+/** create_free_venue_slot(JT-313): 장소 이름·지역·주소를 직접 입력해 연다. 나머지 인자는 create_slot과 같다 */
+export type CreateFreeVenueSlotArgs = Nullable<
+  RpcArgs<"create_free_venue_slot">,
+  "p_description" | "p_duration_min" | "p_main_language"
+>;
+export const createFreeVenueSlot = (db: Db, args: CreateFreeVenueSlotArgs) =>
+  callRpc(db, "create_free_venue_slot", args as RpcArgs<"create_free_venue_slot">, createSlotOk);
+
+/** get_slot_place_address(JT-313): 직접 입력 장소의 주소. 로그인 사용자만, 볼 수 없으면 null */
+export const getSlotPlaceAddress = (db: Db, args: RpcArgs<"get_slot_place_address">): Promise<RpcOutcome<string | null>> =>
+  callRowsRpc(db, "get_slot_place_address", args, z.string().nullable());
 
 export const joinSlot = (db: Db, args: RpcArgs<"join_slot">) =>
   callRpc(db, "join_slot", args, joinSlotOk);

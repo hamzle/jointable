@@ -3,7 +3,7 @@ import "server-only";
 import type { Locale } from "@/lib/i18n/routing";
 import type { Db } from "@/lib/rpc/call";
 import { rpcErrorMessage, type RpcErrorMessage } from "@/lib/rpc/messages";
-import { createSlot } from "@/lib/rpc/user";
+import { createFreeVenueSlot, createSlot } from "@/lib/rpc/user";
 import type { CreateInput } from "./create-form";
 
 /**
@@ -29,6 +29,9 @@ const STEP_OF: Partial<Record<string, { step: CreateStep; field: CreateErrorFiel
   CATEGORY_DISABLED: { step: 1, field: "category" },
   VENUE_INVALID: { step: 2, field: "venue" },
   VENUE_NOT_PARTNER: { step: 2, field: "venue" },
+  // 직접 입력(JT-313): 허용되지 않은 카테고리, 장소 이름·주소·지역 형식
+  FREE_VENUE_NOT_ALLOWED: { step: 2, field: "venue" },
+  INVALID_INPUT: { step: 2, field: "venue" },
   START_TOO_SOON: { step: 3, field: "start" },
   START_TOO_FAR: { step: 3, field: "start" },
   END_TOO_LATE: { step: 3, field: "start" },
@@ -41,9 +44,8 @@ export async function runCreateFlow(
   db: Db,
   { input, locale }: { input: CreateInput; locale: Locale },
 ): Promise<CreateFlowResult> {
-  const outcome = await createSlot(db, {
+  const common = {
     p_category: input.category,
-    p_venue_id: input.venueId,
     p_title: input.title,
     p_description: input.note || null,
     p_start: input.start,
@@ -56,7 +58,16 @@ export async function runCreateFlow(
     p_details: input.details,
     // 호스트 계정은 항상 공개(D-21, JT-311). DB 트리거도 호스트 행을 true로 고정한다
     p_share_social: true,
-  });
+  };
+  // 목록의 장소는 create_slot, 직접 입력 장소는 create_free_venue_slot(JT-313). 둘 중 하나만 온다(createInputSchema)
+  const outcome = input.place
+    ? await createFreeVenueSlot(db, {
+        ...common,
+        p_place_name: input.place.name,
+        p_place_address: input.place.address,
+        p_area_code: input.place.areaCode,
+      })
+    : await createSlot(db, { ...common, p_venue_id: input.venueId ?? "" });
   if (outcome.ok) return { kind: "created", slotId: outcome.data.slot_id };
 
   if (outcome.kind === "business") {

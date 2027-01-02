@@ -261,6 +261,7 @@
   - 장소: 이름, 공식 페이지(http(s)만, 새 탭), 숙소 컨텍스트면 도보 시간, 아니면 지역과 주소. **지도 링크는 지도 공급자를 정할 때까지 생략한다**(D-7은 도보 시간 산출만 결정, JT-808).
   - 비용은 `cost_note`가 있으면 그 값, 없으면 결제 안내 문구. `ticket_policy='each_buys_own'`이면 "Everyone buys their own ticket."을 덧붙인다. 무료 취소는 `cancel_deadline` 기준(지났으면 "Free cancellation has ended.").
   - `venue_source='curated'`면 비제휴 안내와 "JoinTable benefits are only at partner places.", 제휴면 혜택 문구와 체크인 인원 조건.
+  - `venue_source='user_added'`(JT-313)면 "호스트가 고른 장소, 제휴 장소 아님" 안내와 혜택 없음 문구. 주소는 로그인 사용자에게만 지역 뒤에 붙고 "Open in Google Maps" 링크(새 탭, 구글 지도 검색)가 보인다. 비로그인이면 "Sign in to see the address."
   - `⋯` 메뉴의 Report는 모임 신고 시트를 연다(JT-602, S8 구현 메모. 비로그인은 로그인 시트). SNS 영역·공개 토글은 위 JT-211 메모.
 
 ### S4. 모임 개설 (`/slots/new`, 풀스크린 시트, 5단계)
@@ -313,6 +314,7 @@
   - Your store 탭(JT-312): 내 점포 장소(`source='store'`, 본인 것만 조회)의 유형이 카테고리의 `allowed_venue_types`에 있으면 맨 앞에 보인다. 남의 점포는 목록에 없다. 자기 점포는 비제휴 흐름이 아니라 시간 규칙은 제휴 값, 체크인은 호스트 코드.
   - 운영자가 내 점포를 제휴 장소에 연결하면(JT-312b, D-21i) 자기 장소는 닫혀 목록에서 빠지고, 연결된 제휴 장소가 Your store 탭에 보인다(Partner places 탭에도 그대로). 그 장소 모임은 QR 체크인과 혜택을 쓴다.
   - Request a place 탭은 안내와 `/slots/request` 링크만 둔다. 요청 폼은 JT-701 전까지 임시 화면이다.
+  - Your own place 탭(JT-313, D-21d): 카테고리의 `allow_free_venue`가 켜져 있으면 마지막에 보인다. 목록이 아니라 장소 이름(80자)·지역(켜진 지역 선택)·주소(200자) 입력이고, 위에 "제휴 장소가 아니라 호스트 코드로 체크인하고 혜택이 없다"는 안내를 둔다. 탭을 고르면 그 장소를 고른 것이고, "Next"를 누르면 형식을 확인해 입력 옆에 문구를 붙이고 첫 오류 칸으로 포커스를 옮긴다(`src/lib/slot/free-place.ts`). 시간 규칙은 제휴 값(3단계), 5단계 요약에 장소 이름·지역과 주소, 호스트 코드 안내가 보인다. 개설은 `create_free_venue_slot`(02 2.2a)이며 `FREE_VENUE_NOT_ALLOWED`·`INVALID_INPUT`은 2단계로 돌아간다. 직접 입력 장소는 누구의 목록에도 나오지 않는다.
   - 단계가 바뀌면 제목으로 포커스를 옮긴다.
 - 구현 메모(JT-303, 3단계 시간)
   - 범위 계산은 `src/lib/slot/create-time.ts`. `create_slot`의 시간 검사를 화면에서 미리 따라 하며 최종 판단은 RPC가 한다.

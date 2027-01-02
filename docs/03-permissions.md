@@ -53,6 +53,7 @@
 | `venue_requests` | 켜짐 | 0행 | 본인 요청 | 정책 `venue_requests_select_own` |
 | `venue_secrets` | 켜짐 | 0행 | 0행 | **정책 없음**(불변식 10). service role만 |
 | `slot_checkin_codes` | 켜짐 | 0행 | 0행 | **정책 없음**(불변식 10). service role만 |
+| `user_added_places` | 켜짐 | 거부 | 거부 | 직접 입력 장소의 주소(JT-313). GRANT·정책 없음. 쓰기는 `create_free_venue_slot`, 읽기는 `get_slot_place_address`(로그인 사용자, BR-16 적용)만 |
 | `operators` | 켜짐 | 거부 | 거부 | GRANT 없음. 본인이 운영자인지는 `am_i_operator()` |
 | `admin_audit_log` | 켜짐 | 거부 | 거부 | service role은 SELECT만(쓰기는 `log_admin_action`) |
 | `user_suspensions` | 켜짐 | 거부 | 거부 | service role은 SELECT만(쓰기는 정지 RPC) |
@@ -95,11 +96,12 @@
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
 | 인증 여부 | `social_links`·`identity_verifications`·`store_hosts` | 배지만(`sns_verified`, `id_verified`, `store_partner`) | 배지만 | 전체 |
 | SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 안 보임(호스트 계정은 로그인 후 보임) | 전체 |
+| 직접 입력 장소 주소(JT-313) | 전체 | 로그인 사용자(`get_slot_place_address`, Women Only·차단은 BR-16 유지) | 안 보임(이름·지역만) | 전체 |
 | 호스트 링크(D-21) | 전체 | 호스트의 SNS(`get_slot_social_links`, JT-311)와 점포 이름·주소(`get_slot_host_store`, JT-312)는 로그인 사용자에게 토글 없이 공개(Women Only·차단은 BR-16 유지) | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
 
-D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3), 점포 전환·해제·열람 RPC(4.2, JT-312a)는 반영했다. 점포 장소(`venues.source='store'`)는 다른 장소처럼 누구나 읽지만, 개설 목록에는 본인 점포만 나온다(앱 조회 조건. 남의 점포에서 여는 것은 `create_slot`이 `VENUE_INVALID`로 막는다). 점포 계정과 제휴 장소 연결(`admin_link_store`·`admin_unlink_store`, 운영자, service role만, JT-312b, 4.3)과 주인의 닫힌 점포 장소 읽기(`read_own_store`)도 반영했다. 남은 예정: 장소 직접 입력 개설(JT-313). 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
+D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3), 점포 전환·해제·열람 RPC(4.2, JT-312a)는 반영했다. 점포 장소(`venues.source='store'`)는 다른 장소처럼 누구나 읽지만, 개설 목록에는 본인 점포만 나온다(앱 조회 조건. 남의 점포에서 여는 것은 `create_slot`이 `VENUE_INVALID`로 막는다). 점포 계정과 제휴 장소 연결(`admin_link_store`·`admin_unlink_store`, 운영자, service role만, JT-312b, 4.3)과 주인의 닫힌 점포 장소 읽기(`read_own_store`)도 반영했다. 장소 직접 입력 개설(JT-313)도 반영했다: 모임마다 장소 행(`venues.source='user_added'`, 주인=호스트)을 만들고, 이름·지역은 다른 장소처럼 누구나 읽지만 주소는 `venues.address`에 두지 않고(CHECK `venues_user_added_address_chk`) `user_added_places`에만 둔다. 주소는 로그인 사용자만 `get_slot_place_address`로 읽는다. 직접 입력 장소는 개설 목록에 나오지 않고(앱 조회 조건) 다른 사람이나 같은 호스트가 다시 쓰면 `create_slot`이 `VENUE_INVALID`로 막는다. 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
 
 `slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified` `store_partner`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 
@@ -121,7 +123,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 
 ### 4.2 로그인 사용자 RPC (authenticated만)
 
-`accept_legal` `am_i_operator` `list_my_blocks` `list_my_review_targets` `submit_review` `request_social_verification` `submit_social_verification` `save_store_host` `remove_store_host` `get_slot_host_store`(JT-312)
+`accept_legal` `am_i_operator` `list_my_blocks` `list_my_review_targets` `submit_review` `request_social_verification` `submit_social_verification` `save_store_host` `remove_store_host` `get_slot_host_store`(JT-312) `create_free_venue_slot` `get_slot_place_address`(JT-313)
 
 ### 4.3 서버 전용 (service role만)
 
