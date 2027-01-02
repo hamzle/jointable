@@ -42,6 +42,7 @@
 | `users` | 켜짐 | 0행 | 본인 행 | 정책 `users_select_own` |
 | `social_links` | 켜짐 | 0행 | 본인 행 | 정책 `social_select_own`. 타인 계정은 `get_slot_social_links`로만 |
 | `social_verification_requests` | 켜짐 | 거부 | 본인 행 | anon에는 GRANT 없음 |
+| `store_hosts` | 켜짐 | 거부 | 본인 행(`store_hosts_select_own`) | 점포 호스트(JT-312). anon에는 GRANT 없음. 쓰기는 `save_store_host`·`remove_store_host`, 타인 열람은 `get_slot_host_store`만 |
 | `identity_verifications` | 켜짐 | 0행 | 본인 행 | 결과만 저장(신분증 원본 없음) |
 | `identity_verification_sessions` | 켜짐 | 거부 | 본인 행 | anon에는 GRANT 없음 |
 | `notifications` | 켜짐 | 0행 | 본인 행 | 정책 `notif_select_own`. Realtime 게시 대상 |
@@ -94,11 +95,11 @@
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
 | 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
 | SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 안 보임(호스트 계정은 로그인 후 보임) | 전체 |
-| 호스트 링크(D-21) | 전체 | 호스트의 SNS는 로그인 사용자에게 토글 없이 공개(JT-311, Women Only·차단은 BR-16 유지). 점포 주소는 JT-312 예정 | 안 보임 | 전체 |
+| 호스트 링크(D-21) | 전체 | 호스트의 SNS(`get_slot_social_links`, JT-311)와 점포 이름·주소(`get_slot_host_store`, JT-312)는 로그인 사용자에게 토글 없이 공개(Women Only·차단은 BR-16 유지) | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
 
-D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3)는 반영했다. 남은 예정: 점포 주소 저장 RPC와 점포 계정 연결(운영자, service role), 장소 직접 입력 개설. 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
+D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3), 점포 전환·해제·열람 RPC(4.2, JT-312a)는 반영했다. 점포 장소(`venues.source='store'`)는 다른 장소처럼 누구나 읽지만, 개설 목록에는 본인 점포만 나온다(앱 조회 조건. 남의 점포에서 여는 것은 `create_slot`이 `VENUE_INVALID`로 막는다). 남은 예정: 점포 계정 연결(운영자, service role, JT-312b), 장소 직접 입력 개설(JT-313). 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
 
 `slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 
@@ -120,7 +121,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 
 ### 4.2 로그인 사용자 RPC (authenticated만)
 
-`accept_legal` `am_i_operator` `list_my_blocks` `list_my_review_targets` `submit_review` `request_social_verification` `submit_social_verification`
+`accept_legal` `am_i_operator` `list_my_blocks` `list_my_review_targets` `submit_review` `request_social_verification` `submit_social_verification` `save_store_host` `remove_store_host` `get_slot_host_store`(JT-312)
 
 ### 4.3 서버 전용 (service role만)
 
@@ -129,14 +130,14 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | 묶음 | 함수 |
 |---|---|
 | 체크인·혜택 | `perform_check_in` `redeem_benefit` |
-| 인증 | `mark_social_verified` `verify_social_oauth` `start_identity_verification` `record_identity_decision` `is_trust_verified`(확인 배지) `can_host`(호스트 자격, D-21) |
+| 인증 | `mark_social_verified` `verify_social_oauth` `start_identity_verification` `record_identity_decision` `is_trust_verified`(확인 배지) `can_host`(호스트 자격, D-21) `store_url_kind`(점포 주소 검사, JT-312) |
 | 장소 요청 | `resolve_venue_request` `set_venue_request_contacting` |
 | 운영자(5절) | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_save_curated_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `admin_resolve_social_verification` |
 | 계정 | `delete_account` `legal_consent_outdated` |
 | 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
 | 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |
 | 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `no_show_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
-| 트리거 함수 | `notifications_set_email_state` `participants_host_always_shares`(JT-311) `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
+| 트리거 함수 | `notifications_set_email_state` `participants_host_always_shares`(JT-311) `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` `users_close_store_on_delete`(JT-312) |
 
 내부 도우미와 트리거 함수는 service role에 EXECUTE가 남아 있지만(Supabase 기본값) 앱은 부르지 않는다.
 

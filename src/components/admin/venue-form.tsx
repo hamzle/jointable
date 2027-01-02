@@ -11,10 +11,10 @@ import {
   MAX_CONCURRENT_MIN,
   VENUE_ADDRESS_MAX,
   VENUE_NAME_MAX,
-  VENUE_TYPES,
+  PARTNER_VENUE_TYPES,
   VENUE_URL_MAX,
   venueInput,
-  type VenueType,
+  type PartnerVenueType,
 } from "@/lib/admin/venue-fields";
 import type { AreaOption } from "@/lib/admin/venues";
 import { useRouter } from "@/lib/i18n/navigation";
@@ -24,7 +24,7 @@ import { useHydrated } from "./use-hydrated";
 export type VenueFormValues = {
   nameKo: string;
   nameEn: string;
-  venueType: VenueType;
+  venueType: PartnerVenueType;
   areaCode: string;
   address: string;
   latitude: string;
@@ -126,8 +126,8 @@ export function VenueForm({ venueId, initial, areas }: { venueId?: string; initi
         )}
         {field(
           t("form.type"),
-          <select name="venueType" value={values.venueType} onChange={(e) => set("venueType")(e.target.value as VenueType)} className={inputClass}>
-            {VENUE_TYPES.map((type) => (
+          <select name="venueType" value={values.venueType} onChange={(e) => set("venueType")(e.target.value as PartnerVenueType)} className={inputClass}>
+            {PARTNER_VENUE_TYPES.map((type) => (
               <option key={type} value={type}>
                 {t(`types.${type}`)}
               </option>

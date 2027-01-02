@@ -13,7 +13,7 @@ import { loadStaffPinVenueIds } from "@/lib/qr/venue-secret";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { runOperatorAction, type OperatorActionResult } from "./guard";
 import { hashStaffPin } from "./staff-pin";
-import { benefitInput, BENEFIT_LOCALES, staffPin, venueInput, VENUE_TYPES, type BenefitLocale, type VenueType } from "./venue-fields";
+import { benefitInput, BENEFIT_LOCALES, staffPin, venueInput, PARTNER_VENUE_TYPES, type BenefitLocale, type PartnerVenueType } from "./venue-fields";
 
 export const VENUE_LIST_LIMIT = 200;
 export const BENEFIT_LIST_LIMIT = 50;
@@ -26,7 +26,7 @@ export type AdminVenueRow = {
   id: string;
   nameKo: string;
   nameEn: string | null;
-  venueType: VenueType;
+  venueType: PartnerVenueType;
   areaCode: string;
   maxConcurrentSlots: number;
   active: boolean;
@@ -67,7 +67,9 @@ export class VenueLoadError extends Error {
 }
 
 
-const asVenueType = (value: string): VenueType => ((VENUE_TYPES as readonly string[]).includes(value) ? (value as VenueType) : "other");
+// 제휴 장소만 읽으므로 제휴 폼의 값으로 좁힌다
+const asVenueType = (value: string): PartnerVenueType =>
+  (PARTNER_VENUE_TYPES as readonly string[]).includes(value) ? (value as PartnerVenueType) : "other";
 
 export async function loadAreas(): Promise<AreaOption[]> {
   const { data, error } = await createAdminClient().from("areas").select("code, label_en, label_ko").order("code");
@@ -178,6 +180,8 @@ export async function loadAdminVenue(id: string, now: Date = new Date()): Promis
     }
   }
 
+  // 제휴 장소는 좌표가 반드시 있다(venues_coords_chk: 좌표가 없는 것은 점포 장소뿐)
+  if (venue.latitude === null || venue.longitude === null) throw new VenueLoadError("venues", "coords");
   return {
     id: venue.id,
     nameKo: venue.name_ko,

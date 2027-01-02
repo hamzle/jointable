@@ -123,7 +123,7 @@ async function DetailBody({
   const host = detail.members.find((m) => m.role === "host");
   const guests = detail.members.filter((m) => m.role === "guest");
   const group = detail.group;
-  const memberProps = { accounts: social.accounts, group, someone: t("accounts.someone"), slotId: detail.id, viewerId };
+  const memberProps = { accounts: social.accounts, stores: social.stores, group, someone: t("accounts.someone"), slotId: detail.id, viewerId };
 
   return (
     <DetailLiveProvider
@@ -273,6 +273,7 @@ function MemberGroup({
   empty,
   testId,
   accounts,
+  stores,
   group,
   someone,
   slotId,
@@ -284,6 +285,8 @@ function MemberGroup({
   testId: string;
   /** get_slot_social_links로 열람 가능한 계정(user_id별). 없으면 배지만 보인다 */
   accounts: SlotSocial["accounts"];
+  /** get_slot_host_store로 열람 가능한 호스트 점포(JT-312) */
+  stores?: SlotSocial["stores"];
   group: string;
   /** 이름이 없을 때 시트 제목에 쓰는 말 */
   someone: string;
@@ -309,11 +312,12 @@ function MemberGroup({
               {member.snsVerified ? <TrustBadge kind="account" /> : null}
               {member.idVerified ? <TrustBadge kind="id" /> : null}
               {member.role === "host" && !member.snsVerified && !member.idVerified ? <TrustBadge kind="unverified" /> : null}
-              {accounts[member.userId]?.length ? (
+              {accounts[member.userId]?.length || stores?.[member.userId] ? (
                 <MemberAccounts
                   name={member.firstName?.trim() || someone}
                   group={group}
                   accounts={accounts[member.userId] ?? []}
+                  store={stores?.[member.userId] ?? null}
                 />
               ) : null}
               {viewerId && viewerId !== member.userId ? (

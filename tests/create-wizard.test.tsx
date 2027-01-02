@@ -16,7 +16,7 @@ import {
   type CreateVenue,
 } from "@/lib/slot/create-venues";
 import type { CreateHost } from "@/lib/slot/create-options";
-import { OPEN_ENDED_DAYS, parseTimeRules, startBounds, startDays, startWindow, type StartDay } from "@/lib/slot/create-time";
+import { isNonPartnerFlow, OPEN_ENDED_DAYS, parseTimeRules, startBounds, startDays, startWindow, type StartDay } from "@/lib/slot/create-time";
 
 const mocks = vi.hoisted(() => ({
   create: vi.fn(),
@@ -135,6 +135,27 @@ describe("venuesForTab", () => {
 
   it("lists every curated place of the right type when partner places are not required", () => {
     expect(ids(venuesForTab(tour, "confirmed", venues, approvals))).toEqual(["curated-palace"]);
+  });
+});
+
+describe("Your store tab (JT-312)", () => {
+  const hotelMeal: CreateCategory = { ...meal, allowedVenueTypes: ["restaurant", "hotel", "guesthouse"] };
+  const store = venue("my-store", "hotel", "store");
+  const withStore = [...venues, store];
+
+  it("comes first when my store's type is allowed in the category", () => {
+    expect(venueTabs(hotelMeal, withStore)).toEqual(["store", "partner", "confirmed", "request"]);
+    expect(ids(venuesForTab(hotelMeal, "store", withStore, approvals))).toEqual(["my-store"]);
+  });
+
+  it("is hidden when the category doesn't allow my store's type", () => {
+    expect(venueTabs(drink, withStore)).toEqual(["partner"]);
+    expect(venuesForTab(drink, "store", withStore, approvals)).toEqual([]);
+  });
+
+  it("never lists my store under partner or confirmed places, and uses partner time rules", () => {
+    for (const tab of ["partner", "confirmed"] as const) expect(ids(venuesForTab(hotelMeal, tab, withStore, approvals))).not.toContain("my-store");
+    expect(isNonPartnerFlow(hotelMeal, store)).toBe(false);
   });
 });
 

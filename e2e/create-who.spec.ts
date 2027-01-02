@@ -15,7 +15,7 @@ test.beforeAll(async () => {
   host = await createTestUser();
   await markOnboarded(host.id);
   await adminClient().from("users").update({ gender: "male" }).eq("id", host.id).throwOnError();
-  // 본인 인증만 있고 SNS 계정은 없는 호스트: 공개 토글이 비활성이어야 한다
+  // 본인 인증만 있고 SNS 계정은 없는 호스트
   await adminClient()
     .from("identity_verifications")
     .insert({ user_id: host.id, provider: "e2e", method: "phone" })

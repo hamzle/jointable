@@ -115,8 +115,8 @@ describe("runShareFlow", () => {
 });
 
 describe("loadSlotSocial", () => {
-  function fakeDb(userId: string | null, rows: unknown[], ownCount: number) {
-    const rpc = vi.fn(async () => ({ data: rows, error: null }));
+  function fakeDb(userId: string | null, rows: unknown[], ownCount: number, storeRows: unknown[] = []) {
+    const rpc = vi.fn(async (name: string) => ({ data: name === "get_slot_host_store" ? storeRows : rows, error: null }));
     const from = vi.fn(() => ({
       select: () => ({ eq: async () => ({ count: ownCount, error: null }) }),
     }));
@@ -140,6 +140,7 @@ describe("loadSlotSocial", () => {
         { out_user_id: host, out_role: "host", out_platform: "line", out_handle: "anna.l", out_verification: "unverified" },
       ],
       1,
+      [{ out_user_id: host, out_name: "Mapo Kitchen", out_url: "https://map.naver.com/p/1", out_kind: "naver_map" }],
     );
     expect(await loadSlotSocial(db, SLOT_ID)).toEqual({
       accounts: {
@@ -149,7 +150,9 @@ describe("loadSlotSocial", () => {
         ],
       },
       hasLink: true,
+      stores: { [host]: { name: "Mapo Kitchen", url: "https://map.naver.com/p/1", kind: "naver_map" } },
     });
+    expect(rpc).toHaveBeenCalledWith("get_slot_host_store", { p_slot_id: SLOT_ID });
     expect(rpc).toHaveBeenCalledWith("get_slot_social_links", { p_slot_id: SLOT_ID });
   });
 });
@@ -264,6 +267,31 @@ describe("MemberAccounts", () => {
 
     await user.click(within(notice).getByRole("button", { name: "Back" }));
     expect(await screen.findByRole("dialog", { name: "Anna's accounts" })).toBeTruthy();
+  });
+
+  it("shows the host's store first and opens it after the leaving notice (JT-312)", async () => {
+    render(
+      <NextIntlClientProvider locale="en" messages={en} timeZone="Asia/Seoul">
+        <OnlineStatusProvider>
+          <MemberAccounts
+            name="Mina"
+            group="dining"
+            accounts={[]}
+            store={{ name: "Mapo Kitchen", url: "https://map.naver.com/p/1", kind: "naver_map" }}
+          />
+        </OnlineStatusProvider>
+      </NextIntlClientProvider>,
+    );
+    const user = userEvent.setup();
+    await user.click(screen.getByRole("button", { name: "View accounts for Mina" }));
+    const sheet = await screen.findByRole("dialog", { name: "Mina's accounts" });
+    expect(within(sheet).getByTestId("host-store").textContent).toContain("Mapo Kitchen");
+    expect(within(sheet).queryByRole("link")).toBeNull();
+    await user.click(within(sheet).getByRole("button", { name: "Open Naver Map profile" }));
+    const notice = await screen.findByRole("dialog", { name: "You're leaving JoinTable" });
+    const link = within(notice).getByRole("link", { name: "Continue to Naver Map" });
+    expect(link.getAttribute("href")).toBe("https://map.naver.com/p/1");
+    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
   it("copies the ID for platforms without a public profile link", async () => {

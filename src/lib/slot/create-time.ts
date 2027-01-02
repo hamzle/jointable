@@ -74,7 +74,8 @@ export type StartWindow = {
 };
 
 export function isNonPartnerFlow(category: CreateCategory, venue: CreateVenue): boolean {
-  return category.requiresPartnerVenue && venue.source !== "partner";
+  // 자기 점포(store)는 승인 흐름이 아니고 제휴 시간 규칙을 쓴다(D-21b, create_slot 7번)
+  return category.requiresPartnerVenue && venue.source !== "partner" && venue.source !== "store";
 }
 
 export function startWindow(

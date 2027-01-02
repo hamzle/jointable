@@ -118,6 +118,20 @@ export const slotSocialLinks = z.array(
 );
 export type SlotSocialLink = z.infer<typeof slotSocialLinks>[number];
 
+// save_store_host(JT-312): 점포 장소 id
+export const saveStoreHostOk = z.looseObject({ venue_id: z.guid() }).transform(({ venue_id }) => ({ venueId: venue_id }));
+
+// get_slot_host_store(JT-312): 호스트의 점포 이름·주소(점포 호스트가 아니면 빈 배열)
+export const slotHostStore = z.array(
+  z.object({
+    out_user_id: z.guid(),
+    out_name: z.string(),
+    out_url: z.string(),
+    out_kind: z.enum(["google_maps", "naver_map", "kakao_map", "website"]),
+  }),
+);
+export type SlotHostStore = z.infer<typeof slotHostStore>[number];
+
 // list_my_blocks(JT-603): 내가 차단한 사람. first name이 없으면 null
 export const myBlocks = z.array(
   z.object({

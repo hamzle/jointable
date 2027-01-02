@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canHost, isVerifiedHost, toTrustSummary, type TrustAccount, type VerificationRequestRow } from "@/lib/trust/status";
+import { canHost, isVerifiedHost, toTrustStore, toTrustSummary, type TrustAccount, type VerificationRequestRow } from "@/lib/trust/status";
 
 describe("toTrustSummary", () => {
   it("keeps known platforms in a fixed order and reads verification", () => {
@@ -20,7 +20,42 @@ describe("toTrustSummary", () => {
       phone: true,
       idDocument: false,
       idCheck: "none",
+      store: null,
     });
+  });
+});
+
+describe("store host (JT-312)", () => {
+  const row = {
+    store_url: "https://map.naver.com/p/1",
+    url_kind: "naver_map",
+    venues: { name_ko: "Mapo Kitchen", venue_type: "hotel", area_code: "hongdae", address: "Seoul Mapo-gu 1" },
+  };
+
+  it("reads the store venue and link", () => {
+    expect(toTrustStore(row)).toEqual({
+      name: "Mapo Kitchen",
+      storeType: "hotel",
+      areaCode: "hongdae",
+      address: "Seoul Mapo-gu 1",
+      url: "https://map.naver.com/p/1",
+      urlKind: "naver_map",
+    });
+  });
+
+  it("drops rows it can't read", () => {
+    expect(toTrustStore(null)).toBeNull();
+    expect(toTrustStore({ ...row, venues: null })).toBeNull();
+    expect(toTrustStore({ ...row, venues: { ...row.venues, venue_type: "palace" } })).toBeNull();
+    expect(toTrustStore({ ...row, url_kind: "ftp" })).toBeNull();
+  });
+
+  it("a store alone lets you host, but it isn't a verified badge", () => {
+    const store = toTrustStore(row);
+    const summary = { accounts: [], phone: false, idDocument: false, store };
+    expect(canHost(summary)).toBe(true);
+    expect(isVerifiedHost(summary)).toBe(false);
+    expect(canHost({ ...summary, store: null })).toBe(false);
   });
 });
 

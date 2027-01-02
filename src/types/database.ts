@@ -567,6 +567,38 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"store_hosts": {
+                  Row: {
+                    "created_at": string,"store_url": string,"updated_at": string,"url_kind": string,"user_id": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"store_url": string,"updated_at"?: string,"url_kind": string,"user_id": string,"venue_id": string
+                  }
+                  Update: {
+                    "created_at"?: string,"store_url"?: string,"updated_at"?: string,"url_kind"?: string,"user_id"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "store_hosts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "store_hosts_user_id_fkey"
+      columns: ["user_id"]
+isOneToOne: true
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "store_hosts_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: true
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_suspensions": {
                   Row: {
                     "action": string,"cancelled_tables": number,"created_at": string,"id": number,"left_tables": number,"note": string,"operator_id": string,"report_id": string | null,"user_id": string
@@ -743,14 +775,14 @@ isOneToOne: false
                   ]
                 },"venues": {
                   Row: {
-                    "active": boolean,"address": string,"area_code": string,"created_at": string,"id": string,"is_partner": boolean | null,"latitude": number,"longitude": number,"max_concurrent_slots": number,"max_party_size": number | null,"name_en": string | null,"name_ko": string,"official_url": string | null,"opening_info": NonNullable<Json>,"source": string,"standing_approval": boolean,"venue_type": string,"verification_status": string
+                    "active": boolean,"address": string,"area_code": string,"created_at": string,"id": string,"is_partner": boolean | null,"latitude": number | null,"longitude": number | null,"max_concurrent_slots": number,"max_party_size": number | null,"name_en": string | null,"name_ko": string,"official_url": string | null,"opening_info": NonNullable<Json>,"owner_user_id": string | null,"source": string,"standing_approval": boolean,"venue_type": string,"verification_status": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "active"?: boolean,"address": string,"area_code": string,"created_at"?: string,"id"?: string,"is_partner"?: never,"latitude": number,"longitude": number,"max_concurrent_slots"?: number,"max_party_size"?: number | null,"name_en"?: string | null,"name_ko": string,"official_url"?: string | null,"opening_info"?: NonNullable<Json>,"source": string,"standing_approval"?: boolean,"venue_type": string,"verification_status"?: string
+                    "active"?: boolean,"address": string,"area_code": string,"created_at"?: string,"id"?: string,"is_partner"?: never,"latitude"?: number | null,"longitude"?: number | null,"max_concurrent_slots"?: number,"max_party_size"?: number | null,"name_en"?: string | null,"name_ko": string,"official_url"?: string | null,"opening_info"?: NonNullable<Json>,"owner_user_id"?: string | null,"source": string,"standing_approval"?: boolean,"venue_type": string,"verification_status"?: string
                   }
                   Update: {
-                    "active"?: boolean,"address"?: string,"area_code"?: string,"created_at"?: string,"id"?: string,"is_partner"?: never,"latitude"?: number,"longitude"?: number,"max_concurrent_slots"?: number,"max_party_size"?: number | null,"name_en"?: string | null,"name_ko"?: string,"official_url"?: string | null,"opening_info"?: NonNullable<Json>,"source"?: string,"standing_approval"?: boolean,"venue_type"?: string,"verification_status"?: string
+                    "active"?: boolean,"address"?: string,"area_code"?: string,"created_at"?: string,"id"?: string,"is_partner"?: never,"latitude"?: number | null,"longitude"?: number | null,"max_concurrent_slots"?: number,"max_party_size"?: number | null,"name_en"?: string | null,"name_ko"?: string,"official_url"?: string | null,"opening_info"?: NonNullable<Json>,"owner_user_id"?: string | null,"source"?: string,"standing_approval"?: boolean,"venue_type"?: string,"verification_status"?: string
                   }
                   Relationships: [
                     {
@@ -759,6 +791,18 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "areas"
       referencedColumns: ["code"]
+    },{
+      foreignKeyName: "venues_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "slot_roster"
+      referencedColumns: ["user_id"]
+    },{
+      foreignKeyName: "venues_owner_user_id_fkey"
+      columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
     }
                   ]
                 }
@@ -869,6 +913,11 @@ isOneToOne: false
 "finish_email_notification":
 { Args: { "p_id": string,"p_sent": boolean }; Returns: undefined
                            },
+"get_slot_host_store":
+{ Args: { "p_slot_id": string }; Returns: {
+              "out_kind": string,"out_name": string,"out_url": string,"out_user_id": string
+            }[]
+                           },
 "get_slot_social_links":
 { Args: { "p_slot_id": string }; Returns: {
               "out_handle": string,"out_platform": string,"out_role": string,"out_user_id": string,"out_verification": string
@@ -956,6 +1005,9 @@ isOneToOne: false
 "remove_social_link":
 { Args: { "p_platform": string }; Returns: Json
                            },
+"remove_store_host":
+{ Args: Record<PropertyKey, never>; Returns: Json
+                           },
 "request_email_dispatch":
 { Args: Record<PropertyKey, never>; Returns: number
                            },
@@ -977,6 +1029,9 @@ isOneToOne: false
 "review_window":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"save_store_host":
+{ Args: { "p_address": string,"p_area_code": string,"p_name": string,"p_store_type": string,"p_url": string }; Returns: Json
+                           },
 "set_social_sharing":
 { Args: { "p_share": boolean,"p_slot_id": string }; Returns: Json
                            },
@@ -988,6 +1043,9 @@ isOneToOne: false
                            },
 "start_identity_verification":
 { Args: { "p_provider": string,"p_session_id": string,"p_user_id": string }; Returns: Json
+                           },
+"store_url_kind":
+{ Args: { "p_url": string }; Returns: string
                            },
 "submit_review":
 { Args: { "p_reviews": Json,"p_slot_id": string }; Returns: Json

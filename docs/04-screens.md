@@ -146,7 +146,7 @@
 | 이미 참여 중 | "You're in" (비활성) | |
 | 비로그인 | "Join this table" | 로그인 시트(의도 보존) |
 
-- **장소 배지:** 제휴 장소는 "JoinTable partner", 운영자가 점포에 확인한 비제휴 장소는 "Checked with the venue", 고궁·둘레길 같은 공공 장소는 배지 없음. 비제휴 장소는 혜택이 없다는 점을 상세 화면에서 설명한다. 필터에 "Partner places only"를 둔다.
+- **장소 배지:** 제휴 장소는 "JoinTable partner", 운영자가 점포에 확인한 비제휴 장소는 "Checked with the venue", 점포 호스트의 자기 점포는 "Host's store"(JT-312, Store 아이콘, 혜택 없음), 고궁·둘레길 같은 공공 장소는 배지 없음. 비제휴 장소는 혜택이 없다는 점을 상세 화면에서 설명한다. 필터에 "Partner places only"를 둔다.
 - **빈 상태:** "No tables here yet." / "Be the first to host one for tonight." / 버튼 "Host a table".
 - **오류:** "We couldn't load tables." / 버튼 "Try again".
 - **실시간:** `slots`의 `joined_count`, `status` 구독. 변경 시 Table Meter의 새 접시 전환과 문구를 갱신하고 `aria-live`로 알린다. 카드 순서는 사용자가 스크롤 중일 때 즉시 재정렬하지 않는다(상단 "New updates" 칩으로 알림).
@@ -221,6 +221,7 @@
   - 조회는 `src/lib/slot/social.ts`: 로그인 사용자만 `get_slot_social_links`를 부르고(비로그인은 호출 없이 배지만), 결과를 참가자별로 묶는다. 내 계정 유무는 본인 `social_links` 행 수로 판단한다.
   - 계정이 열람 가능한 참가자 행에만 "View accounts"가 붙고, 시트에 플랫폼·계정 ID·인증 배지가 보인다. 링크는 `src/lib/social/url.ts`가 만든다(Instagram, Facebook, X, Threads, TikTok). LINE·KakaoTalk·WeChat은 공개 프로필 URL이 없어 "Copy ID"로 대체한다(06 I-9).
   - "Open"을 누르면 같은 시트 안에서 "You're leaving JoinTable" 안내로 바뀌고, "Continue to {platform}"이 새 탭(`noopener noreferrer`)으로 연다.
+  - 점포 호스트(JT-312): 호스트 행의 시트 맨 위에 점포 이름과 주소 종류("Google Maps"/"Naver Map"/"KakaoMap"/"Website") 줄(`host-store`)이 있고, SNS와 같은 "You're leaving JoinTable" 안내를 거쳐 연다. 조회는 `get_slot_host_store`(로그인 사용자만, BR-16 규칙). SNS가 없어도 점포가 있으면 "View accounts"가 붙는다.
   - 공개 토글은 참가자 목록 아래에 있다. 호스트에게는 토글 대신 "You're the host, so people who are signed in can see your social account."를 보인다(D-21, JT-311. Me의 내 일정 카드도 같다). 비로그인이면 없고, 참여 전에는 참여할 수 있을 때만 보인다. 참여 전 값은 "Join this table"이 `join_slot(p_share_social)`로 넘긴다(첫 참여 안내·교체 대화상자를 거쳐도 유지, 로그인 후 재개된 참여는 비공개). 참여 후에는 `set_social_sharing`을 부르고 응답 뒤에 값이 바뀐 다음 다시 조회한다(낙관적 UI 없음).
   - 계정이 없으면 비활성 + "Add an account in Me"(`/me`)이며 서버를 부르지 않는다(G6). 시작 후에는 켤 수 없고("Sharing can't be turned on after the table starts.") 끄기만 된다.
 - **교체(스왑) 대화상자:** `join_slot`이 `TIME_CONFLICT`를 반환하면 열린다.
@@ -300,7 +301,7 @@
 
 - 구현 메모(JT-301, 호스트 인증 게이트)
   - `/slots/new` 진입 판단은 `src/lib/slot/host-access.ts`: 비로그인 → "Sign in to host a table"(로그인 시트, 개설 의도 보존), 온보딩 전 → "Finish profile"(온보딩 시트), 호스트 인증 없음 → 게이트, 그 밖 → 1단계. 조회 실패는 오류 문구 + "Try again".
-  - 자격 기준은 `social_links` 행(미인증 포함, D-21) 또는 `identity_verifications` 본인 행이다. DB의 `can_host`와 같다. 게이트 여부는 카테고리 값으로 정한다: 활성 카테고리 중 `host_trust_required=false`가 있으면 막지 않는다(현재는 모두 `true`라 미인증이면 항상 게이트).
+  - 자격 기준은 `social_links` 행(미인증 포함, D-21), `identity_verifications` 본인 행, `store_hosts` 본인 행(JT-312) 중 하나다. 게이트 선택지에 "Add your store (hotel, guesthouse, restaurant or bar)"가 있다. DB의 `can_host`와 같다. 게이트 여부는 카테고리 값으로 정한다: 활성 카테고리 중 `host_trust_required=false`가 있으면 막지 않는다(현재는 모두 `true`라 미인증이면 항상 게이트).
   - `HOST_VERIFICATION_REQUIRED`는 `opensHostGate()`로 같은 게이트(`HostGate`)를 연다. 개설 RPC 연결(JT-305)에서 쓴다.
   - "Go to verification"은 개설 의도(`create`)를 보존하고 `/me/trust`로 간다. `/me/trust`는 JT-501 전까지 임시 화면이며, 개설 의도가 남아 있으면 "Back to hosting"을 보여 준다. 1단계가 열리면 의도를 지운다.
   - 1단계의 카테고리 선택은 아래 JT-302 메모.
@@ -309,6 +310,7 @@
   - 1단계: `enabled` 카테고리(라디오 카드). 고르면 "Next"가 활성.
   - 2단계 탭: Partner places는 항상. Confirmed places는 비제휴 장소를 쓸 수 있는 카테고리(`requires_partner_venue=false` 또는 `allow_non_partner_venue=true`)에서만 보이며, 제휴가 필요한 카테고리면 상시 허용 장소와 내 미사용 승인 요청(승인 시간대가 끝나지 않은 것)의 장소만 보인다("Approved for your request"). Request a place는 `allow_non_partner_venue`에서만. 따라서 `dining_drink`는 Partner places만 보인다.
   - 목록은 `allowed_venue_types` 안의 장소만, 배지(VenueBadge)와 숙소 컨텍스트면 도보 시간(가까운 순), 아니면 지역.
+  - Your store 탭(JT-312): 내 점포 장소(`source='store'`, 본인 것만 조회)의 유형이 카테고리의 `allowed_venue_types`에 있으면 맨 앞에 보인다. 남의 점포는 목록에 없다. 자기 점포는 비제휴 흐름이 아니라 시간 규칙은 제휴 값, 체크인은 호스트 코드.
   - Request a place 탭은 안내와 `/slots/request` 링크만 둔다. 요청 폼은 JT-701 전까지 임시 화면이다.
   - 단계가 바뀌면 제목으로 포커스를 옮긴다.
 - 구현 메모(JT-303, 3단계 시간)
@@ -519,6 +521,9 @@
   - SNS 계정: 플랫폼, @계정 ID, "Verified"/"Not verified", 수정·삭제 아이콘 버튼. 미인증 계정이 있으면 "Verify an account to show a verified badge to guests." 플랫폼 순서는 `SOCIAL_PLATFORMS`.
   - 추가(바텀시트): 아직 연결하지 않은 플랫폼만 고른다(같은 플랫폼은 수정으로). 수정: 플랫폼 고정, "If you change the account ID, it goes back to Not verified." 저장할 때마다 동의 체크(02 2.5 `p_consent`). 저장·삭제 후 화면을 다시 조회한다.
   - 삭제 확인: 마지막 계정이면 "This is your only account, so sharing turns off at every table.", 아니면 "It won't be shown at any table anymore."
+  - 점포 호스트(JT-312a, D-21a, 02 2.16): SNS 계정 아래 "Store hosting" 카드. 없으면 소개와 "Host as a store", 있으면 점포 이름, 유형, 지역과 주소, 주소 링크(종류 이름, 새 탭), "People who are signed in can see your store link before they join your tables.", "Edit store"·"Stop hosting as a store".
+    - 시트: Store name, Store type(음식점·주점·호텔·게스트하우스), Area, Address, Map link or website(도움말 "Google Maps, Naver Map, KakaoMap or your https website. Short links aren't accepted."). 앱이 Zod로 먼저 검사하고 서버(`store_url_kind`)가 다시 검사한다. 주소 오류는 입력 옆(`INVALID_STORE_URL`).
+    - 해제 확인: "You can't open tables at your store anymore. Past tables stay." 열린 모임이 있으면 `STORE_HAS_TABLES` 문구.
   - 본인 인증(JT-504, D-5 Veriff, 02 3.20): ID 상태 한 줄(휴대폰 줄은 없다. MVP에서 뺐다)과 "We don't store your ID details, only that you passed."
     - 미인증이고 서버에 Veriff 설정이 있으면 "Verify your ID" 버튼 → 서버가 세션을 만들고 Veriff 화면으로 이동(누르는 동안 "Opening…"). 설정이 없으면 "ID verification isn't available yet."
     - Veriff에서 돌아오면(`?identity=submitted`) 결과가 오기 전까지 "We're checking your ID. This usually takes a few minutes." 사람 검토 중(`review`)이어도 같은 문구이고 버튼은 숨긴다.

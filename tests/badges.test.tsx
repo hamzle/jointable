@@ -94,6 +94,14 @@ describe("TrustBadge", () => {
 });
 
 describe("VenueBadge", () => {
+  it("store: Host's store, sunken with the Store icon (JT-312)", () => {
+    renderIntl(<VenueBadge source="store" />);
+    const badge = document.querySelector('[data-slot="venue-badge"]')!;
+    expect(badge.textContent).toBe("Host's store");
+    expect(badge.className).toContain("bg-surface-sunken");
+    expect(badge.querySelector("svg")!.getAttribute("class")).toContain("lucide-store");
+  });
+
   it("curated: Checked with the venue, indigo with BadgeCheck, no safety wording", () => {
     renderIntl(<VenueBadge source="curated" />);
     const badge = document.querySelector('[data-slot="venue-badge"]')!;

@@ -275,6 +275,7 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
           tab={tab}
           onTab={setTab}
           venues={venuesForTab(category, tab, venues, approvals)}
+          allVenues={venues}
           approvedIds={new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId))}
           value={venueId}
           onChange={chooseVenue}
@@ -650,6 +651,7 @@ function StepVenue({
   tab,
   onTab,
   venues,
+  allVenues,
   approvedIds,
   value,
   onChange,
@@ -659,6 +661,8 @@ function StepVenue({
   tab: VenueTab;
   onTab: (tab: VenueTab) => void;
   venues: CreateVenue[];
+  /** 탭을 정할 때 쓰는 전체 장소(내 점포가 있으면 "Your store" 탭) */
+  allVenues: CreateVenue[];
   approvedIds: Set<string>;
   value: string | null;
   onChange: (id: string) => void;
@@ -666,7 +670,7 @@ function StepVenue({
 }) {
   const t = useTranslations("createSlot");
   const tDetail = useTranslations("slotDetail");
-  const tabs = venueTabs(category);
+  const tabs = venueTabs(category, allVenues);
   const id = React.useId();
 
   return (

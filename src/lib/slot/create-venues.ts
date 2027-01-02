@@ -5,11 +5,12 @@
  * - Confirmed places: 비제휴 장소를 쓸 수 있는 카테고리에서만. 제휴가 필요한 카테고리면 점포의 상시 허용 장소와
  *   내 미사용 승인 요청의 장소만, 제휴가 필요 없는 카테고리면 운영자가 등록한 장소 전부
  * - Request a place: allow_non_partner_venue인 카테고리에서만
+ * - Your store: 내 점포 장소(source='store', 본인 것만 조회됨)가 이 카테고리에 허용되는 유형일 때 맨 앞에(D-21b, JT-312)
  * 모든 목록은 allowed_venue_types 안의 장소만 남긴다.
  */
 import type { TimeRules } from "./create-time";
 
-export type VenueTab = "partner" | "confirmed" | "request";
+export type VenueTab = "store" | "partner" | "confirmed" | "request";
 
 export type CreateCategory = {
   code: string;
@@ -48,8 +49,10 @@ export type CreateApproval = {
   partyMax: number;
 };
 
-export function venueTabs(category: CreateCategory): VenueTab[] {
-  const tabs: VenueTab[] = ["partner"];
+export function venueTabs(category: CreateCategory, venues: readonly CreateVenue[] = []): VenueTab[] {
+  const tabs: VenueTab[] = [];
+  if (venues.some((v) => v.source === "store" && category.allowedVenueTypes.includes(v.venueType))) tabs.push("store");
+  tabs.push("partner");
   if (!category.requiresPartnerVenue || category.allowNonPartnerVenue) tabs.push("confirmed");
   if (category.allowNonPartnerVenue) tabs.push("request");
   return tabs;
@@ -61,8 +64,9 @@ export function venuesForTab(
   venues: CreateVenue[],
   approvals: CreateApproval[],
 ): CreateVenue[] {
-  if (tab === "request" || !venueTabs(category).includes(tab)) return [];
+  if (tab === "request" || !venueTabs(category, venues).includes(tab)) return [];
   const allowed = venues.filter((v) => category.allowedVenueTypes.includes(v.venueType));
+  if (tab === "store") return allowed.filter((v) => v.source === "store");
   if (tab === "partner") return allowed.filter((v) => v.source === "partner");
   const approved = new Set(approvals.filter((a) => a.categoryCode === category.code).map((a) => a.venueId));
   return allowed.filter(

@@ -41,7 +41,11 @@ export async function loadCreateOptions(
       .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
       .eq("enabled", true)
       .order("code"),
-    db.from("venues").select("id, name_ko, name_en, venue_type, source, standing_approval, max_party_size, areas(label_ko, label_en)"),
+    // 점포 장소(source='store')는 본인 것만(D-21b). 다른 점포는 남의 개설 목록에 나오지 않는다
+    db
+      .from("venues")
+      .select("id, name_ko, name_en, venue_type, source, standing_approval, max_party_size, areas(label_ko, label_en)")
+      .or(`source.neq.store,owner_user_id.eq.${userId}`),
     db
       .from("venue_requests")
       .select("id, category_code, approved_venue_id, approved_start, approved_end, approved_party_max")

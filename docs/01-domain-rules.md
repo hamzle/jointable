@@ -16,7 +16,8 @@
 | 신고 | `reports.status` | `new` `reviewing` `resolved` `dismissed` |
 | 장소 요청 | `venue_requests.status` | `new` `contacting` `approved`(미사용 또는 `used_slot_id` 기록됨) `rejected` `expired` `cancelled` |
 | 체크인 방식 | `slots.checkin_method` | `venue_qr`(제휴 장소) `host_code`(그 외). **개설 시 슬롯에 확정** |
-| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `user_added`(개인 호스트가 입력, D-21로 JT-313에서 사용 예정) |
+| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `store`(점포 호스트의 자기 점포, `owner_user_id`, D-21b·JT-312) `user_added`(개인 호스트가 입력, D-21로 JT-313에서 사용 예정) |
+| 장소 유형 | `venues.venue_type` | `restaurant` `bar` `hotel` `guesthouse`(JT-312) `palace` `museum` `trail_start` `concert_hall` `other`. 카테고리가 허용하는 유형은 `allowed_venue_types`(식사·주점은 음식점·주점·호텔·게스트하우스, D-21g) |
 
 **활성 참가**란 `joined` 또는 `checked_in` 상태를 말한다. 정원, 시간 겹침, 차단 검사는 모두 활성 참가 기준이다.
 
@@ -222,8 +223,8 @@ stateDiagram-v2
 | BR-12 | **장소 수용량:** 같은 장소에서 시간이 겹치는 활성 슬롯 수는 `venues.max_concurrent_slots` 미만이어야 개설 가능. **비제휴 장소는 동시에 1개만** | `create_slot` |
 | BR-13 | **시간대:** 저장 UTC(`TIMESTAMPTZ`), 표시·종료 상한 판정은 `Asia/Seoul` | 앱 + DB |
 | BR-14 | **탈퇴:** 삭제가 아니라 익명화. 본인이 Me에서 바로 한다(정지 중이면 불가). 시작 전 모임에서 빠지고(늦은 취소 아님) 호스트 모임은 승계·취소. 개인정보 칸과 SNS·인증·알림·차단 행을 지우고 지난 기록은 이름 없이 남긴다. 로그인 수단은 Auth soft delete로 없애고 같은 이메일은 새 계정이 된다(D-19, 02 3.18) | `delete_account` + 앱 서버 |
-| BR-15 | **호스트 자격(D-21, JT-310):** `host_trust_required` 카테고리는 SNS 연결(미인증 포함) 또는 본인 인증이 1건 이상이어야 개설·장소 요청 가능(`can_host`). 인증 여부는 배지로만 구분한다("계정 인증"/"본인 인증"/"계정 미확인"). 여성 전용도 같은 기준이다(D-21e). 게스트에게는 요구하지 않는다 | `create_slot`, `is_trust_verified` |
-| BR-16 | **SNS 공개(D-21, JT-311):** 호스트의 SNS는 호스트가 되는 조건이라 토글 없이 로그인 사용자에게 합류 전에도 공개한다(호스트 참가 행 `share_social`은 트리거가 항상 true). 게스트는 기본 비공개, 모임별 동의, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우. 호스트는 항상 공개이므로 공개를 켠 게스트를 본다). 열람은 `get_slot_social_links`만 사용. Women Only 슬롯은 비참가 비여성에게 비공개, 차단 관계는 제외 | `get_slot_social_links` |
+| BR-15 | **호스트 자격(D-21, JT-310·312):** `host_trust_required` 카테고리는 SNS 연결(미인증 포함), 본인 인증, 점포 호스트(`store_hosts`) 중 하나가 있어야 개설·장소 요청 가능(`can_host`). 점포 계정도 자격이 있으므로 다른 장소에서 개인 호스트처럼 열 수 있다(D-21h). 인증 여부는 배지로만 구분한다("계정 인증"/"본인 인증"/"계정 미확인"). 여성 전용도 같은 기준이다(D-21e). 게스트에게는 요구하지 않는다 | `create_slot`, `is_trust_verified` |
+| BR-16 | **SNS 공개(D-21, JT-311):** 호스트의 SNS는 호스트가 되는 조건이라 토글 없이 로그인 사용자에게 합류 전에도 공개한다(호스트 참가 행 `share_social`은 트리거가 항상 true). 게스트는 기본 비공개, 모임별 동의, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우. 호스트는 항상 공개이므로 공개를 켠 게스트를 본다). 열람은 `get_slot_social_links`만 사용. 점포 호스트의 점포 이름·주소도 같은 규칙으로 로그인 사용자에게 공개(`get_slot_host_store`, JT-312). Women Only 슬롯은 비참가 비여성에게 비공개, 차단 관계는 제외 | `get_slot_social_links`, `get_slot_host_store` |
 | BR-17 | **SNS 변경·삭제:** 계정 ID가 바뀌면 인증 초기화, 연결이 모두 사라지면 모든 모임 공개 해제 | `upsert_social_link`, `remove_social_link` |
 | BR-18 | **카테고리 개설 규칙:** `requires_partner_venue`, `allow_non_partner_venue`, `allowed_venue_types`, `rules`(`min_lead_hours`, `max_lead_hours`, `confirm_hours_before`, `latest_end_local`), `non_partner_rules`를 카테고리 테이블에서 읽어 검증. 카테고리 이름으로 분기하지 않는다 | `create_slot` |
 | BR-19 | **비제휴 장소(운영자 승인):** 제휴가 필요한 카테고리에서 비제휴 장소는 `allow_non_partner_venue`가 켜진 카테고리(현재 `dining_meal`)의 승인된(`approved`) `curated` 장소에서만, ① 호스트의 승인된 요청(1회용, 승인된 시간대·최대 인원 이내) 또는 ② 점포의 상시 허용(`standing_approval`, `max_party_size` 이내)이 있을 때 개설할 수 있다. 없으면 `VENUE_APPROVAL_REQUIRED`, 범위를 벗어나면 `APPROVAL_OUT_OF_RANGE`. 비제휴 주점(`dining_drink`)과 사용자가 직접 추가한 장소(`user_added`)는 허용하지 않는다 **D-21로 추가 예정(JT-313):** 개인 호스트는 이 승인 흐름과 별개로 장소 이름·주소를 직접 입력해 열 수 있다(`host_code`, 혜택 없음, 식사·주점 모두, 시간 규칙은 제휴 값과 같게. D-21c·d) | `create_slot`, `request_venue_slot`, `resolve_venue_request` |
@@ -232,6 +233,7 @@ stateDiagram-v2
 | BR-22 | **방문 인증:** `venue_qr` 슬롯은 체크인 즉시 +1. `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1, 이후에는 본인만 +1(지인 계정끼리의 부풀리기 방지) | `perform_check_in` |
 | BR-23 | **장소 요청 제한:** 처리 중이거나 미사용 승인 상태인 요청은 사용자당 최대 2건. 호스트 인증·성인 확인 조건은 개설과 동일. 요청 취소는 미사용 상태에서만 가능하며, 이미 승인된 요청의 취소는 운영자가 점포에 알려야 한다 | `request_venue_slot`, `cancel_venue_request` |
 | BR-24 | **리뷰(상호 평가):** 모임에 체크인한 참가자가 체크인한 다른 참가자(호스트 포함)를 종료 후 7일 안에, 대상마다 1회 평가한다(별점 1~5 필수, 태그 선택: 긍정 5 + 부정 3). 노쇼·취소한 사람은 쓰지도 받지도 않고, 취소된 모임은 평가하지 않는다. 별점은 즉시 받은 사람의 매너 점수에 반영한다(5 +0.2, 4 +0.1, 3 0, 2 −0.2, 1 −0.5, 0.0~99.9. G11, D-20 확정). 개별 리뷰는 작성자만 읽는다 | `submit_review`, `list_my_review_targets` |
+| BR-25 | **점포 호스트(D-21a·b·f·h, JT-312):** 일반 계정이 Me에서 점포 이름·유형(음식점·주점·호텔·게스트하우스)·지역·주소·점포 주소(허용 도메인: 구글 지도, 네이버 지도, 카카오맵, https 홈페이지. 단축 URL 거절)를 입력하면 점포 호스트가 되고 그 계정 전용 장소(`source='store'`)가 생긴다. 그 장소에서는 점포 계정만 열고, 승인 흐름 없이 제휴 시간 규칙(`rules`)을 쓰며, `host_code` 체크인, 혜택 없음, 동시 1개다. 해제는 점포에 열린 예정 모임이 없을 때만(`STORE_HAS_TABLES`). 운영자가 제휴 장소에 연결하면 "제휴 점포" 배지(JT-312b 예정). 호스트가 빠져 게스트가 승계하면 그 모임은 그대로 점포에서 진행된다 | `save_store_host`, `remove_store_host`, `create_slot`, `get_slot_host_store` |
 
 ## 5. 카테고리 파라미터가 쓰이는 곳
 

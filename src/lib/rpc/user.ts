@@ -4,8 +4,8 @@ import { callRowsRpc, callRpc, type Db, type RpcArgs } from "./call";
 import type { RpcOutcome } from "./result";
 import {
   checkedInOk, createSlotOk, emptyOk, issueCheckinCodeOk, joinSlotOk, leaveSlotOk, legalAcceptOk,
-  myBlocks, myReviewTargets, requestVenueSlotOk, slotSocialLinks, socialVerificationOk, submitReviewOk,
-  type MyBlock, type MyReviewTarget, type SlotSocialLink,
+  myBlocks, myReviewTargets, requestVenueSlotOk, saveStoreHostOk, slotHostStore, slotSocialLinks, socialVerificationOk,
+  submitReviewOk, type MyBlock, type MyReviewTarget, type SlotHostStore, type SlotSocialLink,
 } from "./schemas";
 
 export const completeOnboarding = (db: Db, args: RpcArgs<"complete_onboarding">) =>
@@ -41,6 +41,11 @@ export const requestSocialVerification = (db: Db, args: RpcArgs<"request_social_
 export const submitSocialVerification = (db: Db, args: RpcArgs<"submit_social_verification">) =>
   callRpc(db, "submit_social_verification", args, emptyOk);
 
+/** 점포 호스트 전환·수정(D-21a, JT-312). 주소 검사는 DB(store_url_kind)가 최종 판단한다 */
+export const saveStoreHost = (db: Db, args: RpcArgs<"save_store_host">) => callRpc(db, "save_store_host", args, saveStoreHostOk);
+
+export const removeStoreHost = (db: Db) => callRpc(db, "remove_store_host", {}, emptyOk);
+
 export const setSocialSharing = (db: Db, args: RpcArgs<"set_social_sharing">) =>
   callRpc(db, "set_social_sharing", args, emptyOk);
 
@@ -60,6 +65,10 @@ export const cancelVenueRequest = (db: Db, args: RpcArgs<"cancel_venue_request">
 // 아래 둘은 {ok} 형태가 아니라 행 배열을 반환한다.
 export const getSlotSocialLinks = (db: Db, args: RpcArgs<"get_slot_social_links">): Promise<RpcOutcome<SlotSocialLink[]>> =>
   callRowsRpc(db, "get_slot_social_links", args, slotSocialLinks);
+
+/** get_slot_host_store(JT-312): 호스트가 점포 호스트면 점포 이름·주소 한 행 */
+export const getSlotHostStore = (db: Db, args: RpcArgs<"get_slot_host_store">): Promise<RpcOutcome<SlotHostStore[]>> =>
+  callRowsRpc(db, "get_slot_host_store", args, slotHostStore);
 
 /** list_my_blocks(JT-603): 내가 차단한 사람만, 최근 순 */
 export const listMyBlocks = (db: Db): Promise<RpcOutcome<MyBlock[]>> => callRowsRpc(db, "list_my_blocks", {}, myBlocks);
