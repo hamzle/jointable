@@ -219,7 +219,7 @@
 | Toast | 하단 탭바 위 16px, 4초, 성공/오류 아이콘 포함, `aria-live="polite"` |
 | EmptyState | 가운데 정렬, 선 아이콘 + 한 문장 + 다음 행동 버튼. 일러스트는 MVP에서 만들지 않는다 |
 | Skeleton | `surface-sunken` 블록, 반짝임 애니메이션 없음(정적) |
-| VenueBadge | 장소 출처 배지. 제휴는 `soju-100`/`soju-700` + `Handshake` 아이콘 "JoinTable partner", 운영자가 확인한 비제휴는 `indigo-100`/`indigo-600` + `BadgeCheck` "Checked with the venue". 공공 장소는 배지 없음. 사실만 표기하고 "안전 보장" 같은 표현은 쓰지 않는다 |
+| VenueBadge | 장소 출처 배지. 제휴는 `soju-100`/`soju-700` + `Handshake` 아이콘 "JoinTable partner", 운영자가 확인한 비제휴는 `indigo-100`/`indigo-600` + `BadgeCheck` "Checked with the venue", 점포 호스트의 자기 점포는 `surface-sunken`/`ink` + `Store` "Host's store"(JT-312). 공공 장소는 배지 없음. 사실만 표기하고 "안전 보장" 같은 표현은 쓰지 않는다 |
 | RequestStatusPill | 장소 요청 상태. 대기·확인 중은 `ember-100`(확인 중은 `Clock` 아이콘), 승인은 `soju-100`, 불가·만료·취소는 `surface-sunken`(`Ban` 아이콘) |
 | InAppBrowserBanner | `ember-100` 배경 상단 고정, "Open in your browser to sign in" + 열기 버튼 |
 | TabBar | 4개(Tables, My, Alerts, Me), 높이 56 + safe-area, 선택 탭은 `soju-700` 글자와 채워진 아이콘 |

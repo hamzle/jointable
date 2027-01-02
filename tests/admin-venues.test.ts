@@ -25,7 +25,7 @@ vi.mock("@/lib/supabase/admin", () => ({
 }));
 
 import { hashStaffPin, verifyStaffPin } from "@/lib/admin/staff-pin";
-import { isWeakPin, staffPin, VENUE_TYPES } from "@/lib/admin/venue-fields";
+import { isWeakPin, PARTNER_VENUE_TYPES, staffPin, VENUE_TYPES, venueInput } from "@/lib/admin/venue-fields";
 import { rotateVenueQr, saveBenefit, saveVenue, setStaffPin } from "@/lib/admin/venues";
 import { signVenuePayload } from "@/lib/qr/payload";
 import { QR_QUIET_ZONE, qrMatrix, qrSvgDocument, type QrMatrix } from "@/lib/qr/print";
@@ -59,7 +59,11 @@ const venue = {
 
 describe("VENUE_TYPES", () => {
   it("matches the venues.venue_type check", () => {
-    expect(VENUE_TYPES).toEqual(["restaurant", "bar", "palace", "museum", "trail_start", "concert_hall", "other"]);
+    expect(VENUE_TYPES).toEqual(["restaurant", "bar", "hotel", "guesthouse", "palace", "museum", "trail_start", "concert_hall", "other"]);
+  });
+  it("partner places use the types admin_save_venue accepts", () => {
+    expect(PARTNER_VENUE_TYPES).toEqual(["restaurant", "bar", "palace", "museum", "trail_start", "concert_hall", "other"]);
+    expect(venueInput.safeParse({ ...venue, venueType: "hotel" }).success).toBe(false);
   });
 });
 

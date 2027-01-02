@@ -1,8 +1,10 @@
 import { BadgeCheck, CircleDashed, ShieldAlert, ShieldCheck } from "lucide-react";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
 
 import { ICON_PROPS } from "@/components/ui/icon";
+import { areaLabel } from "@/lib/entry/context";
 import { veriffConfig } from "@/lib/identity/veriff";
+import { cachedAreas } from "@/lib/master/cache";
 import { OAUTH_PLATFORMS, type OAuthResult } from "@/lib/social/oauth/platforms";
 import { oauthClient } from "@/lib/social/oauth/providers";
 import { createClient } from "@/lib/supabase/server";
@@ -11,6 +13,7 @@ import { canHost, isVerifiedHost, type TrustSummary } from "@/lib/trust/status";
 import { cn } from "@/lib/utils";
 import { IdentityVerify } from "./identity-verify";
 import { SocialAccounts } from "./social-accounts";
+import { StoreHost } from "./store-host";
 import { TrustError, TrustSignedOut } from "./trust-states";
 import { log } from "@/lib/log";
 
@@ -32,8 +35,12 @@ export async function TrustScreen({
   if (!userId) return <TrustSignedOut />;
 
   let summary: TrustSummary;
+  let areas: { code: string; label: string }[];
   try {
-    summary = await loadTrust(db, userId);
+    const locale = await getLocale();
+    const [loaded, areaRows] = await Promise.all([loadTrust(db, userId), cachedAreas()]);
+    summary = loaded;
+    areas = areaRows.map((area) => ({ code: area.code, label: areaLabel(area, locale) }));
   } catch (error) {
     log.error("trust", "load failed", { code: error instanceof TrustLoadError ? error.code : "thrown" });
     return <TrustError />;
@@ -84,6 +91,8 @@ export async function TrustScreen({
       </p>
 
       <SocialAccounts accounts={summary.accounts} oauthPlatforms={oauthPlatforms} />
+
+      <StoreHost store={summary.store} areas={areas} />
 
       <section aria-labelledby="trust-identity" className="flex flex-col gap-3 rounded-card border border-border bg-surface p-4">
         <h2 id="trust-identity" className="text-title text-ink">

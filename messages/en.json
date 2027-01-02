@@ -96,7 +96,10 @@
       "TERMS_UPDATED": "We updated our Terms and Privacy Policy. Please review and accept them to continue.",
       "ACCOUNT_SUSPENDED": "Your account is suspended, so it can't be deleted here. Contact support to delete it.",
       "ACCOUNT_DELETED": "This person deleted their account, so they can't be suspended. Refresh to see the latest.",
-      "ACCOUNT_MISMATCH": "This isn't the account saved here."
+      "ACCOUNT_MISMATCH": "This isn't the account saved here.",
+      "INVALID_STORE_URL": "Use a Google Maps, Naver Map or KakaoMap link, or your https website. Short links aren't accepted.",
+      "NOT_STORE_HOST": "You're not hosting as a store.",
+      "STORE_HAS_TABLES": "Cancel your store's upcoming tables first."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -277,7 +280,8 @@
     "womenOnly": "Women only",
     "venue": {
       "partner": "JoinTable partner",
-      "curated": "Checked with the venue"
+      "curated": "Checked with the venue",
+      "store": "Host's store"
     },
     "trust": {
       "account": {
@@ -424,7 +428,8 @@
       "social": "Add a social account",
       "identity": "Verify your ID",
       "guests": "Guests don't need to verify.",
-      "go": "Add an account"
+      "go": "Add an account",
+      "store": "Add your store (hotel, guesthouse, restaurant or bar)"
     },
     "step2Title": "Where?",
     "step3Title": "When?",
@@ -436,6 +441,7 @@
     "noVenues": "No places here yet.",
     "approvedRequest": "Approved for your request",
     "tabs": {
+      "store": "Your store",
       "partner": "Partner places",
       "confirmed": "Confirmed places",
       "request": "Request a place"
@@ -517,7 +523,7 @@
     "host": {
       "eligible": "You can host tables. Guests see a verified badge.",
       "unverified": "You can host tables. Guests see \"Account not verified\" until you verify.",
-      "notEligible": "You can't host yet. Add a social account or verify your ID to host."
+      "notEligible": "You can't host yet. Add a social account or your store, or verify your ID."
     },
     "social": {
       "title": "Social accounts",
@@ -604,6 +610,45 @@
       "mismatch": "You signed in to a different account than the one saved here. Sign in with that account, or edit the account ID and try again.",
       "cancelled": "Verification was cancelled. Your account isn't verified yet.",
       "failed": "We couldn't verify your account. Try again, or use a code instead."
+    },
+    "store": {
+      "title": "Store hosting",
+      "intro": "Host for your hotel, guesthouse, restaurant or bar. Add your store's map link or website and you can open tables at your store.",
+      "add": "Host as a store",
+      "edit": "Edit store",
+      "addTitle": "Host as a store",
+      "editTitle": "Edit your store",
+      "name": "Store name",
+      "type": "Store type",
+      "area": "Area",
+      "address": "Address",
+      "url": "Map link or website",
+      "urlHint": "Google Maps, Naver Map, KakaoMap or your https website. Short links aren't accepted.",
+      "save": "Save store",
+      "visible": "People who are signed in can see your store link before they join your tables.",
+      "remove": "Stop hosting as a store",
+      "removeTitle": "Stop hosting as a store?",
+      "removeBody": "You can't open tables at your store anymore. Past tables stay.",
+      "removeConfirm": "Stop hosting as a store",
+      "keep": "Keep it",
+      "types": {
+        "restaurant": "Restaurant",
+        "bar": "Bar",
+        "hotel": "Hotel",
+        "guesthouse": "Guesthouse"
+      },
+      "urlKinds": {
+        "google_maps": "Google Maps",
+        "naver_map": "Naver Map",
+        "kakao_map": "KakaoMap",
+        "website": "Website"
+      },
+      "errors": {
+        "name": "Enter the store name (up to 80 characters).",
+        "storeType": "Choose a store type.",
+        "area": "Choose an area.",
+        "address": "Enter the address (up to 200 characters)."
+      }
     }
   },
   "requestPlace": {
@@ -1307,6 +1352,8 @@
       "types": {
         "restaurant": "Restaurant",
         "bar": "Bar",
+        "hotel": "Hotel",
+        "guesthouse": "Guesthouse",
         "palace": "Palace",
         "museum": "Museum",
         "trail_start": "Trail start",

@@ -46,6 +46,7 @@ SELECT set_eq(
   ('slots', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('social_links', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('social_verification_requests', 'r', TRUE, '', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
+  ('store_hosts', 'r', TRUE, '', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('user_suspensions', 'r', TRUE, '', '', 'SELECT'),
   ('users', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('venue_benefits', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
@@ -101,6 +102,7 @@ SELECT set_eq(
   ('slots', 'slots_read', 'SELECT'),
   ('social_links', 'social_select_own', 'SELECT'),
   ('social_verification_requests', 'social_verification_select_own', 'SELECT'),
+  ('store_hosts', 'store_hosts_select_own', 'SELECT'),
   ('users', 'users_select_own', 'SELECT'),
   ('users', 'users_update_own', 'UPDATE'),
   ('venue_benefits', 'read_all', 'SELECT'),
@@ -127,6 +129,11 @@ SELECT set_eq(
       LEFT JOIN pg_depend d ON d.objid = p.oid AND d.deptype = 'e'
      WHERE p.pronamespace = 'public'::regnamespace AND d.objid IS NULL$$,
   $$VALUES
+  ('get_slot_host_store(uuid)', '011'),
+  ('remove_store_host()', '011'),
+  ('save_store_host(text,text,text,text,text)', '011'),
+  ('store_url_kind(text)', '001'),
+  ('users_close_store_on_delete()', '001'),
   ('accept_legal(boolean,boolean)', '011'),
   ('admin_cancel_slot(uuid,uuid,text,text,uuid)', '001'),
   ('admin_replace_walk_times(uuid,uuid,jsonb)', '001'),

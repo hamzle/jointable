@@ -3,8 +3,12 @@
 // 20261226000000_venue_admin.sql과 맞춘다.
 import { z } from "zod";
 
-export const VENUE_TYPES = ["restaurant", "bar", "palace", "museum", "trail_start", "concert_hall", "other"] as const;
+// venues.venue_type의 모든 값(20270113000000_store_hosts.sql). 호텔·게스트하우스는 점포 호스트와 운영자 확인 장소(JT-312)가 쓴다
+export const VENUE_TYPES = ["restaurant", "bar", "hotel", "guesthouse", "palace", "museum", "trail_start", "concert_hall", "other"] as const;
 export type VenueType = (typeof VENUE_TYPES)[number];
+// 제휴 장소 폼이 고를 수 있는 값(admin_save_venue와 같다)
+export const PARTNER_VENUE_TYPES = ["restaurant", "bar", "palace", "museum", "trail_start", "concert_hall", "other"] as const satisfies readonly VenueType[];
+export type PartnerVenueType = (typeof PARTNER_VENUE_TYPES)[number];
 
 export const VENUE_NAME_MAX = 100;
 export const VENUE_ADDRESS_MAX = 200;
@@ -34,7 +38,7 @@ export const venueInput = z.object({
   venueId: z.uuid().optional(),
   nameKo: z.string().trim().min(1).max(VENUE_NAME_MAX),
   nameEn: optionalText(VENUE_NAME_MAX),
-  venueType: z.enum(VENUE_TYPES),
+  venueType: z.enum(PARTNER_VENUE_TYPES),
   areaCode: z.string().trim().min(1).max(50),
   address: z.string().trim().min(1).max(VENUE_ADDRESS_MAX),
   latitude: z.number().min(-90).max(90),

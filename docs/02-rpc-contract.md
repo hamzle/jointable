@@ -137,8 +137,8 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
-5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 연결(미인증 포함)과 본인 인증이 모두 없음(`can_host`, D-21·JT-310). 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
-6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음
+5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 연결(미인증 포함), 본인 인증, 점포 호스트(`store_hosts`)가 모두 없음(`can_host`, D-21·JT-310·312). 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
+6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음, 또는 점포 장소(`source='store'`)인데 호스트가 그 점포 계정이 아님(D-21b, JT-312)
 7. `VENUE_NOT_PARTNER` — 카테고리가 제휴 장소를 요구(`requires_partner_venue`)하는데 비제휴 장소이고, 카테고리의 `allow_non_partner_venue`가 꺼져 있음
 8. `WOMEN_ONLY_HOST_REQUIRED` — Women Only인데 호스트가 `female`이 아님
 9. `START_TOO_SOON` (+`min_lead_hours`) — `p_start < now + min_lead_hours`. 기본 3시간이며, 비제휴 흐름은 `non_partner_rules.min_lead_hours`(예: 6시간) 이상
@@ -149,7 +149,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 14. `VENUE_BUSY` — 겹치는 활성 슬롯 수가 상한 이상. **비제휴 장소의 상한은 1**
 15. `TIME_CONFLICT` — 호스트 본인의 활성 일정과 겹침(참가 행 INSERT 시 제약 위반, 슬롯 INSERT·승인 사용 기록도 롤백)
 
-**비제휴 흐름**이란 `requires_partner_venue`인 카테고리에서 제휴가 아닌 장소를 쓰는 경우이며, 현재는 `dining_meal`만 허용된다.
+**비제휴 흐름**이란 `requires_partner_venue`인 카테고리에서 제휴가 아닌 장소를 쓰는 경우이며, 현재는 `dining_meal`만 허용된다. **자기 점포(`source='store'`)는 비제휴 흐름이 아니다**(D-21b, JT-312): 승인 없이 열고, 시간 규칙은 `rules`(제휴 값), 체크인은 `host_code`, 혜택 없음(장소 혜택이 없다), 동시 모임 1개.
 
 **성공:** `{ ok: true, slot_id: uuid }`
 **부작용**
@@ -354,6 +354,29 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 **성공:** `{ ok: true, request_id, code, status: 'pending', expires_at }`. `issued` → `pending`, `submitted_at` 기록. 이미 `pending`이면 그대로 성공(멱등).
 
 **표:** `social_verification_requests`(id, user_id, social_link_id → `social_links` ON DELETE CASCADE, platform, handle(요청 당시 계정 ID), code, status `issued`/`pending`/`approved`/`rejected`/`cancelled`, expires_at, submitted_at, handled_by, resolved_at, reject_reason, created_at, updated_at). RLS 기본 거부 + 본인 행 SELECT만. 쓰기는 RPC만. 계정을 지우면 요청도 지워진다.
+
+### 2.16 `save_store_host` / `remove_store_host` / `get_slot_host_store` (JT-312a, D-21a·b)
+
+점포 호스트 전환·해제와 호스트 점포 열람. 모두 `authenticated`만 실행한다(03 4.2).
+
+`save_store_host(p_name, p_store_type, p_area_code, p_address, p_url)` — 일반 계정을 점포 호스트로 전환하거나 점포 정보를 고친다.
+
+| 인자 | 타입 | 설명 |
+|---|---|---|
+| `p_name` | text | 점포 이름, 앞뒤 공백 제거 후 1~80자 |
+| `p_store_type` | text | `restaurant` `bar` `hotel` `guesthouse`(장소 유형 값과 같다. 열 수 있는 모임은 카테고리의 `allowed_venue_types`가 정한다, D-21g) |
+| `p_area_code` | text | `areas.code` |
+| `p_address` | text | 1~200자 |
+| `p_url` | text | 점포 주소. `store_url_kind`가 허용해야 한다: https만, 사용자 정보·포트·IP·공백 거절, 단축 URL 거절, 구글 지도(`google.com/maps`, `maps.google.com`)·네이버 지도·카카오맵은 종류를 구분하고 나머지 https는 홈페이지(`website`). 호스트 부분만 소문자로 저장 |
+
+**검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE`(온보딩 전, 정지, 탈퇴) → `INVALID_INPUT`(이름·주소 길이, 점포 유형, 지역) → `INVALID_STORE_URL`.
+**성공:** `{ ok: true, venue_id }`. 그 계정 전용 장소(`venues.source='store'`, `owner_user_id`, `verification_status='approved'`, 좌표 없음, `max_concurrent_slots=1`)를 만들거나 고치고(다시 전환하면 같은 장소를 다시 연다), `store_hosts`에 점포 주소와 종류를 저장한다.
+
+`remove_store_host()` — **검사 순서:** `AUTH_REQUIRED` → `NOT_STORE_HOST` → `STORE_HAS_TABLES`(그 점포에 `open`·`confirmed`·`full` 모임이 있음). **성공:** `{ ok: true }`. `store_hosts` 행을 지우고 점포 장소를 비활성으로 둔다(지난 모임은 그대로).
+
+`get_slot_host_store(p_slot_id)` — 행 배열을 반환한다: `out_user_id`, `out_name`(점포 이름), `out_url`, `out_kind`(`google_maps` `naver_map` `kakao_map` `website`). 비로그인, 호스트 본인, Women Only 슬롯의 비참가 비여성, 차단 관계(방향 무관)면 빈 배열(BR-16). 호스트가 점포 호스트가 아니어도 빈 배열. 점포 주소는 호스트가 되는 조건이라 공개 토글이 없다(D-21 ③).
+
+탈퇴(`users.deleted_at` 기록)하면 트리거 `users_close_store_on_delete`가 점포 행을 지우고 점포 장소를 닫는다.
 
 ## 3. 서버 전용 RPC (service role)
 
@@ -739,6 +762,9 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `LINK_NOT_FOUND` | `mark_social_verified` `request_social_verification` `verify_social_oauth` | 연결 없음 | | 서버 로그 / 계정 추가 안내 |
 | `ALREADY_VERIFIED` | `request_social_verification` `verify_social_oauth` | 이미 인증된 계정 | | 오류 문구(새로고침) / OAuth는 인증됨으로 안내 |
 | `ACCOUNT_MISMATCH` | `verify_social_oauth` | 제공자에 로그인한 계정이 저장된 계정 ID와 다름 | | 신뢰 인증 화면 안내(`trust.oauthResult.mismatch`) |
+| `INVALID_STORE_URL` | `save_store_host` | 점포 주소가 허용 형식이 아님(http, 단축 URL, IP 등) | | 주소 입력 옆 문구 |
+| `NOT_STORE_HOST` | `remove_store_host` | 점포 호스트가 아님 | | 오류 문구(새로고침) |
+| `STORE_HAS_TABLES` | `remove_store_host` | 점포에 열린 예정 모임이 있음 | | 해제 시트 안내 |
 | `CODE_EXPIRED` | `submit_social_verification` `admin_resolve_social_verification` | 코드 유효 기간(7일) 지남 | | 새 코드 받기 안내 |
 | `LINK_CHANGED` | `submit_social_verification` `admin_resolve_social_verification` | 요청 후 계정 ID가 바뀜 | | 새 ID로 다시 요청 안내 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
@@ -779,7 +805,8 @@ export type RpcErrorCode =
   | 'REPORT_NOT_FOUND' | 'REPORT_STALE' | 'INVALID_TRANSITION'
   | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DELETED'
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
-  | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED' | 'ACCOUNT_MISMATCH';
+  | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED' | 'ACCOUNT_MISMATCH'
+  | 'INVALID_STORE_URL' | 'NOT_STORE_HOST' | 'STORE_HAS_TABLES';
 ```
 
 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
