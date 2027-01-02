@@ -4,6 +4,7 @@ import { areaLabel, type FeedContext } from "@/lib/entry/context";
 import type { Db } from "@/lib/rpc/call";
 import { parseTimeRules } from "./create-time";
 import { sortVenues, type CreateApproval, type CreateCategory, type CreateVenue } from "./create-venues";
+import type { AreaOption } from "./free-place";
 
 /**
  * 개설 1~2단계에 필요한 값(04 S4). 사용자 세션으로 읽어 RLS가 그대로 적용된다.
@@ -23,6 +24,8 @@ export type CreateOptions = {
   venues: CreateVenue[];
   approvals: CreateApproval[];
   host: CreateHost;
+  /** 장소 직접 입력의 지역 선택지(JT-313) */
+  areas: AreaOption[];
 };
 
 export class CreateOptionsError extends Error {
@@ -35,10 +38,10 @@ export async function loadCreateOptions(
   db: Db,
   { locale, context, now, userId }: { locale: string; context: FeedContext | null; now: Date; userId: string },
 ): Promise<CreateOptions> {
-  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes, storeRes] = await Promise.all([
+  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes, storeRes, areasRes] = await Promise.all([
     db
       .from("activity_categories")
-      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
+      .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, allow_free_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
       .eq("enabled", true)
       .order("code"),
     // 점포 장소(source='store')는 본인 것만(D-21b). 다른 점포는 남의 개설 목록에 나오지 않는다.
@@ -47,6 +50,8 @@ export async function loadCreateOptions(
       .from("venues")
       .select("id, name_ko, name_en, venue_type, source, standing_approval, max_party_size, areas(label_ko, label_en)")
       .eq("active", true)
+      // 직접 입력 장소(user_added)는 그 모임 하나를 위한 행이라 목록에 넣지 않는다(JT-313)
+      .neq("source", "user_added")
       .or(`source.neq.store,owner_user_id.eq.${userId}`),
     db
       .from("venue_requests")
@@ -60,6 +65,7 @@ export async function loadCreateOptions(
     db.from("users").select("gender, languages").eq("id", userId).maybeSingle(),
     // 운영자가 내 점포에 연결한 제휴 장소(JT-312b): Your store 탭에 둔다
     db.from("store_hosts").select("partner_venue_id").eq("user_id", userId).maybeSingle(),
+    db.from("areas").select("code, label_ko, label_en").eq("enabled", true).order("code"),
   ]);
   if (categoriesRes.error) throw new CreateOptionsError("categories", categoriesRes.error.code);
   if (venuesRes.error) throw new CreateOptionsError("venues", venuesRes.error.code);
@@ -67,6 +73,7 @@ export async function loadCreateOptions(
   if (walkRes.error) throw new CreateOptionsError("walk", walkRes.error.code);
   if (profileRes.error) throw new CreateOptionsError("profile", profileRes.error.code);
   if (storeRes.error) throw new CreateOptionsError("store", storeRes.error.code);
+  if (areasRes.error) throw new CreateOptionsError("areas", areasRes.error.code);
   const linkedVenue = storeRes.data?.partner_venue_id ?? null;
 
   const walk = new Map(walkRes.data.map((w) => [w.venue_id, w.walk_minutes]));
@@ -89,6 +96,7 @@ export async function loadCreateOptions(
       allowedVenueTypes: c.allowed_venue_types,
       requiresPartnerVenue: c.requires_partner_venue,
       allowNonPartnerVenue: c.allow_non_partner_venue,
+      allowFreeVenue: c.allow_free_venue,
       group: c.group_code,
       defaultMin: c.default_min,
       defaultMax: c.default_max,
@@ -113,5 +121,6 @@ export async function loadCreateOptions(
       gender: profileRes.data?.gender ?? null,
       languages: profileRes.data?.languages ?? [],
     },
+    areas: areasRes.data.map((a) => ({ code: a.code, label: locale === "ko" ? a.label_ko : a.label_en })),
   };
 }

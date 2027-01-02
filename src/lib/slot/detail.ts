@@ -5,6 +5,7 @@ import { z } from "zod";
 import type { ProfileChipProps } from "@/components/slot/profile-chip";
 import { areaLabel, type FeedContext } from "@/lib/entry/context";
 import { localized } from "@/lib/feed/query";
+import { getSlotPlaceAddress } from "@/lib/rpc/user";
 import type { Database } from "@/types/database";
 
 /**
@@ -45,6 +46,8 @@ export type SlotDetail = {
   venue: {
     name: string;
     address: string;
+    /** 직접 입력 장소(user_added, JT-313)의 주소. 로그인 사용자에게만(get_slot_place_address), 아니면 null */
+    placeAddress: string | null;
     areaLabel: string | null;
     officialUrl: string | null;
   } | null;
@@ -81,7 +84,10 @@ export async function loadSlotDetail(
   // RLS로 안 보이거나(비활성 카테고리, 남의 취소 모임) 없는 모임
   if (!row || !row.activity_categories) return null;
 
-  const [rosterRes, walkRes, benefitRes] = await Promise.all([
+  // 직접 입력 장소의 주소는 venues에 없고 로그인 사용자만 RPC로 읽는다(JT-313)
+  const freePlace = row.venue_source === "user_added";
+  const signedIn = freePlace ? Boolean((await db.auth.getClaims()).data?.claims.sub) : false;
+  const [rosterRes, walkRes, benefitRes, placeRes] = await Promise.all([
     db
       .from("slot_roster")
       .select("user_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified, store_partner")
@@ -95,6 +101,7 @@ export async function loadSlotDetail(
           .maybeSingle()
       : Promise.resolve({ data: null, error: null }),
     db.from("venue_benefits").select("benefit_text, min_checked_in, valid_from, valid_to").eq("venue_id", row.venue_id),
+    signedIn ? getSlotPlaceAddress(db, { p_slot_id: row.id }) : Promise.resolve(null),
   ]);
   if (rosterRes.error) throw new SlotDetailError("roster", rosterRes.error.code);
   if (walkRes.error) throw new SlotDetailError("walk", walkRes.error.code);
@@ -152,6 +159,7 @@ export async function loadSlotDetail(
       ? {
           name: locale === "ko" ? venue.name_ko : (venue.name_en ?? venue.name_ko),
           address: venue.address,
+          placeAddress: placeRes?.ok ? placeRes.data : null,
           areaLabel: venue.areas ? areaLabel(venue.areas, locale) : null,
           officialUrl,
         }

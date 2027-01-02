@@ -17,6 +17,7 @@ import type { Locale } from "@/lib/i18n/routing";
 import { loadSlotDetail, SlotDetailError, type DetailMember, type SlotDetail as Detail } from "@/lib/slot/detail";
 import { loadSlotSocial, type SlotSocial } from "@/lib/slot/social";
 import { dayLabel, timeLabel } from "@/lib/slot/when";
+import { mapsSearchUrl } from "@/lib/slot/free-place";
 import { createClient } from "@/lib/supabase/server";
 import { DetailError } from "./detail-error";
 import { DetailLiveProvider, LiveAction, LiveMeter, LiveStatusRow } from "./detail-live";
@@ -198,9 +199,22 @@ async function DetailBody({
                 <span>
                   {detail.walkMinutes !== null
                     ? t("walk", { minutes: detail.walkMinutes })
-                    : [detail.venue.areaLabel, detail.venue.address].filter(Boolean).join(", ")}
+                    : [detail.venue.areaLabel, detail.venue.placeAddress ?? detail.venue.address].filter(Boolean).join(", ")}
                 </span>
               </p>
+              {detail.venue.placeAddress ? (
+                <a
+                  href={mapsSearchUrl(detail.venue.placeAddress)}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={t("openMapLabel", { place: detail.venue.name })}
+                  className="inline-flex min-h-11 items-center gap-1 self-start text-label text-indigo-600 underline-offset-4 hover:underline"
+                  data-testid="place-map-link"
+                >
+                  {t("openMap")}
+                  <ExternalLink {...ICON_PROPS} className="size-4" />
+                </a>
+              ) : null}
             </>
           ) : (
             <p className="text-body-sm text-muted-foreground">{tCard("venueUnavailable")}</p>
@@ -211,7 +225,13 @@ async function DetailBody({
           <div className="flex flex-wrap gap-2">
             <VenueBadge source={detail.venueSource} />
           </div>
-          {detail.venueSource === "curated" ? (
+          {detail.venueSource === "user_added" ? (
+            <div className="flex flex-col gap-1 rounded-card bg-surface-sunken p-3 text-body-sm text-ink" data-testid="free-place-note">
+              <p>{t("freePlace")}</p>
+              {!viewerId ? <p className="text-muted-foreground">{t("signInAddress")}</p> : null}
+              <p className="text-muted-foreground">{t("noBenefit")}</p>
+            </div>
+          ) : detail.venueSource === "curated" ? (
             <div className="flex flex-col gap-1 rounded-card bg-surface-sunken p-3 text-body-sm text-ink" data-testid="not-partner">
               <p>{t("notPartner")}</p>
               <p className="text-muted-foreground">{t("noBenefit")}</p>

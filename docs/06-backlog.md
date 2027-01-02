@@ -370,12 +370,13 @@
 - **결과(JT-312b)** 결정 D-21i·j·k(2027-01-02). 마이그레이션 `20270114000000_store_partner_link.sql`: `store_hosts.partner_venue_id`(유일, 1대 1)·`linked_at`, `admin_link_store`·`admin_unlink_store`(service role만, 02 3.21), 연결하면 자기 장소를 닫고 해제하면 다시 연다(자기 장소에 예정 모임이 있으면 `STORE_HAS_TABLES`), `is_trust_verified`에 제휴 점포 포함, `slot_roster.store_partner`(마지막 컬럼), 정책 `venues.read_own_store`(주인은 닫힌 자기 점포를 읽는다). 앱: 운영자 메뉴 "Stores"(`/admin/stores`, `/admin/stores/[id]`: 연결·해제, 감사 `store.link`·`store.unlink`), "Partner store" 배지(카드, 상세 호스트 행), Me 카드의 연결된 장소 줄과 확인된 호스트 줄, 개설 Your store 탭에 연결된 제휴 장소(개설 목록은 `active`만), 장소 요청의 호스트 자격 확인에 점포 포함. 검증: pgTAP `store_partner_link.test.sql`, Vitest(`admin-stores`, 배지, 탭, Me 카드, 신뢰 요약), E2E `admin-stores.spec.ts`(연결 → QR 체크인 모임 개설 → 배지 → 해제).
 
 ### JT-313 장소 직접 입력 모임 (D-21)
-- **상태** Todo · **선행** JT-310 · **참조** 01 BR-19·20·21, G16, 04 S4 2단계
+- **상태** Done · **선행** JT-310 · **참조** 01 BR-19·20·21, G16, 04 S4 2단계
 - **범위** 개인 호스트가 장소 이름·주소를 입력해 개설(`venues.source='user_added'` 또는 슬롯 칸, 마이그레이션에서 결정). 허용 카테고리는 `dining_meal`·`dining_drink`(D-21d), 시간 규칙은 제휴 값과 같게(D-21c). 둘 다 카테고리 값으로 읽는다. 체크인은 `host_code`, 혜택 없음, 동시 1개. 카드·상세에 "제휴 장소가 아니에요" 안내와 장소 이름·주소. 입력 주소는 지도 검색 링크로만 연다.
 - **인수 조건**
   - Given 허용 카테고리, When 장소 이름·주소로 개설하면, Then 모임이 `host_code`로 만들어지고 안내가 보인다.
   - Given 허용되지 않은 카테고리, When 시도하면, Then 거절 코드가 온다(새 코드는 02·i18n에 추가).
   - Given 이 모임의 참가자, When 체크인하면, Then 호스트 코드로만 되고 혜택이 발급되지 않는다.
+- **결과(JT-313)** 결정(2027-01-02): 모임마다 장소 행, 주소는 로그인 사용자에게만, 지도 링크는 구글 지도 검색. 마이그레이션 `20270115000000_free_venue_tables.sql`: `activity_categories.allow_free_venue`(식사·주점 켬), 장소 출처 `user_added`(좌표 없이, 주인=호스트, `venues.address`는 빈 값), 표 `user_added_places`(주소, 클라이언트 접근 없음), `create_free_venue_slot`(02 2.2a, 새 코드 `FREE_VENUE_NOT_ALLOWED`), `get_slot_place_address`(02 2.2b), `create_slot_core`가 남의·이미 쓴 직접 입력 장소를 `VENUE_INVALID`로 막고 제휴 시간 규칙을 쓴다. 앱: 개설 2단계 Your own place 탭(`src/lib/slot/free-place.ts`), 장소 배지 "Not a partner place", 상세의 안내와 로그인 사용자용 주소·구글 지도 링크. 테스트: pgTAP `free_venue.test.sql`, Vitest `free-place.test.ts`·개설 흐름·마법사·배지, E2E `free-venue.spec.ts`.
 
 ## 6. E4 내 일정 · 체크인 · 혜택
 

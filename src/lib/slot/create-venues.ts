@@ -7,11 +7,13 @@
  * - Request a place: allow_non_partner_venue인 카테고리에서만
  * - Your store: 내 점포 장소(source='store', 본인 것만 조회됨) 또는 운영자가 내 점포에 연결한 제휴 장소(JT-312b)가
  *   이 카테고리에 허용되는 유형일 때 맨 앞에(D-21b·i). 연결된 제휴 장소는 Partner places에도 그대로 나온다
+ * - Your own place: allow_free_venue인 카테고리에서 개인 호스트가 장소 이름·지역·주소를 직접 입력(JT-313, D-21d).
+ *   목록이 아니라 입력 폼이다. 입력한 장소는 그 모임에만 쓰고 다른 사람의 목록에 나오지 않는다
  * 모든 목록은 allowed_venue_types 안의 장소만 남긴다.
  */
 import type { TimeRules } from "./create-time";
 
-export type VenueTab = "store" | "partner" | "confirmed" | "request";
+export type VenueTab = "store" | "partner" | "confirmed" | "request" | "free";
 
 export type CreateCategory = {
   code: string;
@@ -19,6 +21,8 @@ export type CreateCategory = {
   allowedVenueTypes: string[];
   requiresPartnerVenue: boolean;
   allowNonPartnerVenue: boolean;
+  /** 장소 직접 입력 허용(activity_categories.allow_free_venue, D-21d) */
+  allowFreeVenue: boolean;
   /** 문구의 table/group 구분(activity_categories.group_code) */
   group: string;
   /** 4단계 인원 기본값 */
@@ -60,6 +64,7 @@ export function venueTabs(category: CreateCategory, venues: readonly CreateVenue
   tabs.push("partner");
   if (!category.requiresPartnerVenue || category.allowNonPartnerVenue) tabs.push("confirmed");
   if (category.allowNonPartnerVenue) tabs.push("request");
+  if (category.allowFreeVenue) tabs.push("free");
   return tabs;
 }
 
@@ -69,7 +74,7 @@ export function venuesForTab(
   venues: CreateVenue[],
   approvals: CreateApproval[],
 ): CreateVenue[] {
-  if (tab === "request" || !venueTabs(category, venues).includes(tab)) return [];
+  if (tab === "request" || tab === "free" || !venueTabs(category, venues).includes(tab)) return [];
   const allowed = venues.filter((v) => category.allowedVenueTypes.includes(v.venueType));
   if (tab === "store") return allowed.filter(isMine);
   if (tab === "partner") return allowed.filter((v) => v.source === "partner");

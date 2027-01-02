@@ -137,8 +137,8 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
-5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 연결(미인증 포함), 본인 인증, 점포 호스트(`store_hosts`)가 모두 없음(`can_host`, D-21·JT-310·312). 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
-6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음, 또는 점포 장소(`source='store'`)인데 호스트가 그 점포 계정이 아님(D-21b, JT-312)
+5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 연결(미인증 포함), 본인 인증, 점포 호스트(`store_hosts`)가 모두 없음(`can_host`, D-21·JT-310·312). 장소 직접 입력 개설은 2.2a
+6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음, 또는 점포 장소(`source='store'`)인데 호스트가 그 점포 계정이 아님(D-21b, JT-312), 또는 직접 입력 장소(`source='user_added'`)인데 호스트가 그 장소를 만든 사람이 아니거나 그 장소에 이미 모임이 있음(1회용, JT-313)
 7. `VENUE_NOT_PARTNER` — 카테고리가 제휴 장소를 요구(`requires_partner_venue`)하는데 비제휴 장소이고, 카테고리의 `allow_non_partner_venue`가 꺼져 있음
 8. `WOMEN_ONLY_HOST_REQUIRED` — Women Only인데 호스트가 `female`이 아님
 9. `START_TOO_SOON` (+`min_lead_hours`) — `p_start < now + min_lead_hours`. 기본 3시간이며, 비제휴 흐름은 `non_partner_rules.min_lead_hours`(예: 6시간) 이상
@@ -149,13 +149,32 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 14. `VENUE_BUSY` — 겹치는 활성 슬롯 수가 상한 이상. **비제휴 장소의 상한은 1**
 15. `TIME_CONFLICT` — 호스트 본인의 활성 일정과 겹침(참가 행 INSERT 시 제약 위반, 슬롯 INSERT·승인 사용 기록도 롤백)
 
-**비제휴 흐름**이란 `requires_partner_venue`인 카테고리에서 제휴가 아닌 장소를 쓰는 경우이며, 현재는 `dining_meal`만 허용된다. **자기 점포(`source='store'`)는 비제휴 흐름이 아니다**(D-21b, JT-312): 승인 없이 열고, 시간 규칙은 `rules`(제휴 값), 체크인은 `host_code`, 혜택 없음(장소 혜택이 없다), 동시 모임 1개.
+**비제휴 흐름**이란 `requires_partner_venue`인 카테고리에서 제휴가 아닌 장소를 쓰는 경우이며, 현재는 `dining_meal`만 허용된다. **자기 점포(`source='store'`)는 비제휴 흐름이 아니다**(D-21b, JT-312): 승인 없이 열고, 시간 규칙은 `rules`(제휴 값), 체크인은 `host_code`, 혜택 없음(장소 혜택이 없다), 동시 모임 1개. **직접 입력 장소(`source='user_added'`, 2.2a)도 같다**(D-21c, JT-313).
 
 **성공:** `{ ok: true, slot_id: uuid }`
 **부작용**
 - `slots` 생성: `cancel_deadline = start − 2h`, `confirm_deadline = start − confirm_hours_before`(제휴 기본 1시간, 비제휴 3시간), **`checkin_method` 확정**(제휴 장소이고 카테고리가 `venue_qr`면 `venue_qr`, 그 외 `host_code`), `venue_source` 스냅샷, `approval_id`, 카테고리가 `requires_ticket`이면 `ticket_policy='each_buys_own'`
 - 승인 요청을 사용한 경우 `venue_requests.used_slot_id` 기록(1회용)
 - 호스트 참가 행(`role='host'`, `status='joined'`, `share_social=true`), 상태 재계산(`min ≥ 2`이므로 개설 직후는 항상 `open`)
+
+### 2.2a `create_free_venue_slot` (JT-313, D-21c·d)
+
+개인 호스트가 목록에 없는 장소의 이름·지역·주소를 직접 입력해 모임을 연다. `authenticated`만 실행한다(03 4.2).
+
+| 인자 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `p_category` | text | ✓ | `activity_categories.allow_free_venue`가 켜진 카테고리(현재 `dining_meal`, `dining_drink`) |
+| `p_place_name` | text | ✓ | 앞뒤 공백 제거 후 1~80자 |
+| `p_place_address` | text | ✓ | 앞뒤 공백 제거 후 1~200자. `user_added_places`에만 저장한다(`venues.address`는 빈 값) |
+| `p_area_code` | text | ✓ | 켜진 `areas.code` |
+| 나머지 | | | `create_slot`(2.2)의 `p_title`부터 `p_share_social`까지와 같다 |
+
+**검사 순서:** `TERMS_UPDATED`(2.1a) → `AUTH_REQUIRED` → `PROFILE_INCOMPLETE` → `CATEGORY_DISABLED` → `FREE_VENUE_NOT_ALLOWED`(카테고리의 `allow_free_venue`가 꺼짐) → `INVALID_INPUT`(장소 이름·주소 길이, 지역) → 그다음은 `create_slot`의 4번부터(`ADULT_REQUIRED`, `HOST_VERIFICATION_REQUIRED`, 시간 규칙 …).
+**성공:** `{ ok: true, slot_id }`. 한 트랜잭션에서 그 모임 하나를 위한 장소 행(`venues.source='user_added'`, `owner_user_id`=호스트, `verification_status='approved'`, 좌표 없음, `max_concurrent_slots=1`, 유형은 카테고리의 첫 허용 유형)과 주소 행(`user_added_places`)을 만들고 `create_slot_core`로 연다. 실패하면 만든 장소 행을 지운다. 장소는 1회용이라 다시 쓸 수 없다(2.2의 6번). 시간 규칙은 제휴 값(`rules`), 승인 없음, 체크인은 `host_code`, 혜택 없음.
+
+### 2.2b `get_slot_place_address` (JT-313)
+
+`get_slot_place_address(p_slot_id) → text`. 직접 입력 장소의 주소. 비로그인, 직접 입력 장소가 아닌 모임, 그 모임을 볼 수 없는 사용자(`slots_read` 범위), Women Only 모임의 비참가 비여성, 차단 관계(방향 무관)면 `NULL`. 호스트는 항상 본다. 앱은 주소를 구글 지도 검색 링크(`https://www.google.com/maps/search/?api=1&query=<주소>`)로만 연다(JT-313 결정). 장소 이름과 지역은 `venues`로 누구나 읽는다.
 
 ### 2.3 `join_slot`
 
@@ -782,9 +801,10 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `CODE_EXPIRED` | `submit_social_verification` `admin_resolve_social_verification` | 코드 유효 기간(7일) 지남 | | 새 코드 받기 안내 |
 | `LINK_CHANGED` | `submit_social_verification` `admin_resolve_social_verification` | 요청 후 계정 ID가 바뀜 | | 새 ID로 다시 요청 안내 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
+| `FREE_VENUE_NOT_ALLOWED` | `create_free_venue_slot` | 이 카테고리는 장소 직접 입력을 허용하지 않음(2.2a) | | 2단계, 목록에서 장소 선택 안내 |
 | `REQUEST_TOO_SOON` | `request_venue_slot` | 요청 마감(시작 24시간 전) 이후 | `min_lead_hours` | 다른 시간 선택 |
 | `TOO_MANY_REQUESTS` | `request_venue_slot` | 처리 중이거나 미사용 승인인 요청이 이미 2건 | | 기존 요청 정리 안내 |
-| `INVALID_INPUT` | `complete_onboarding`(표시 이름) `request_venue_slot` `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) `start_identity_verification` `record_identity_decision` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
+| `INVALID_INPUT` | `complete_onboarding`(표시 이름) `request_venue_slot` `create_free_venue_slot`(2단계) `hit_rate_limit` 운영자 RPC(3.6, 3.11~3.15, 3.17) `start_identity_verification` `record_identity_decision` | 입력값 범위·길이 오류 | | 입력 옆 문구 |
 | `REQUEST_NOT_FOUND` | `cancel_venue_request` `resolve_venue_request` `submit_social_verification` `admin_resolve_social_verification` `record_identity_decision`(모르는 본인 인증 세션: 웹훅은 200으로 버림) | 요청 없음 | | 목록 새로고침 |
 | `REQUEST_NOT_CANCELLABLE` | `cancel_venue_request` | 이미 사용·종료·취소된 요청 | | 상태 새로고침 |
 | `REQUEST_NOT_OPEN` | `resolve_venue_request` `set_venue_request_contacting` `submit_social_verification` `admin_resolve_social_verification` | 이미 처리된 요청(다른 운영자가 먼저 처리) | | 운영자 화면 새로고침 |
@@ -821,7 +841,8 @@ export type RpcErrorCode =
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
   | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED' | 'ACCOUNT_MISMATCH'
   | 'INVALID_STORE_URL' | 'NOT_STORE_HOST' | 'STORE_HAS_TABLES'
-  | 'STORE_NOT_FOUND' | 'STORE_ALREADY_LINKED' | 'VENUE_ALREADY_LINKED' | 'STORE_NOT_LINKED';
+  | 'STORE_NOT_FOUND' | 'STORE_ALREADY_LINKED' | 'VENUE_ALREADY_LINKED' | 'STORE_NOT_LINKED'
+  | 'FREE_VENUE_NOT_ALLOWED';
 ```
 
 운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND` `STORE_NOT_FOUND` `STORE_ALREADY_LINKED` `VENUE_ALREADY_LINKED` `STORE_NOT_LINKED`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
@@ -900,14 +921,14 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 | 용도 | 조회 | 비고 |
 |---|---|---|
 | 피드 | `slots`에서 `status in ('open','confirmed','full')`, `start_time > now()`, `start_time` 오름차순. `venues`·`activity_categories`를 포함 조회, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | 카테고리 `enabled`로 필터. 비로그인 가능. 필터는 주소 매개변수 `?group=&cat=&date=today|tomorrow|week&women=1&partner=1&area=<code>|all`(`src/lib/feed/`). 지역 기본값은 숙소·지역 컨텍스트. 지역 필터는 장소 행 기준이라 읽을 수 없는 장소(G19)의 모임은 지역을 고르면 빠진다. 최종 정렬(같은 시각이면 full 뒤로 → 채운 비율 높은 순)은 앱 서버에서 한다 |
-| 모임 상세 | `slots` (`id`로 조회) + `venues`·`activity_categories` 포함, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | RLS(`slots_read`)로 취소·완료 모임은 호스트·참가자만 본다. 비로그인 가능(`src/lib/slot/detail.ts`) |
+| 모임 상세 | `slots` (`id`로 조회) + `venues`·`activity_categories` 포함, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | RLS(`slots_read`)로 취소·완료 모임은 호스트·참가자만 본다. 비로그인 가능(`src/lib/slot/detail.ts`). 직접 입력 장소의 주소는 로그인 사용자만 `get_slot_place_address`(2.2b)로 읽는다 |
 | 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`, `store_partner`(제휴 점포, JT-312b). **`users`를 직접 조회하지 않는다**. 행은 그 모임을 볼 수 있을 때만 나온다(`slots_read`와 같은 범위, 03 3.1) |
 | 호텔 QR 진입 | `hotels` (`active`, `qr_code`로 조회), `areas` (`enabled`) | `/?h=<code>`를 proxy가 `/api/entry`로 넘긴다. 사용자 세션 클라이언트로 조회하고, 로그인 사용자는 본인 `users.current_hotel_id`를 갱신한다. 숙소·지역 컨텍스트는 `jt_ctx` 쿠키(표시용, 권한 판단에 쓰지 않음) |
 | 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | 피드는 숙소별 전체를 서버 캐시(시간 단위)로 읽는다(JT-905, 아래 캐시 행) |
 | 장소 혜택 | `venue_benefits` (활성) | 문구는 JSONB 다국어 |
 | 피드 마스터 데이터 캐시 (JT-905) | `areas`(켜진 지역), `hotels`(활성 숙소의 이름·지역), `venue_walk_times`(숙소별) | `src/lib/master/cache.ts`. 쿠키 없는 anon 클라이언트(`src/lib/supabase/public.ts`)로 읽어 `"use cache"`로 서버에 둔다: 지역·숙소 `minutes`, 도보 시간 `hours`, 태그 `master:areas` `master:hotels` `master:walk`. 비로그인과 같은 RLS라 사용자별 차이가 없는 값만 둔다. 실패는 캐시하지 않는다. **캐시하지 않는 것:** 모임 목록·좌석 수(실시간, 차단·권한), 카테고리 `enabled`(운영 스위치라 바로 반영), 장소 혜택(유효 기간) |
 | 내 장소 요청 | `venue_requests` (본인 행) | 상태, 승인된 장소·시간대·최대 인원, 사용 여부. 쓰기는 RPC만. My 카드(JT-702, `src/lib/venue-request/mine.ts`): 진행 중 + 끝난 지 14일 이내, 최대 10개. 승인 장소 이름은 `venues`, 거절 대안은 제휴 `venues`에서 읽는다. 취소는 `cancel_venue_request`(Server Action) |
-| 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
+| 카드 표시 필드 | `slots`의 `venue_source`(`partner`/`curated`/`store`/`user_added`), `checkin_method`, `confirm_deadline`, `approval_id` | 장소 배지와 체크인 안내에 사용. 장소가 `approved`가 아니면 `venues`를 읽을 수 없다(G19) |
 | 내 일정 | `participants` (본인 행) + 슬롯 포함 조회 | 지난 모임도 조회 가능(참가자는 슬롯 열람 허용) |
 | 내 혜택 | `benefit_redemptions` (본인 참가 행 기준) | 체크인 성공 화면(JT-406, `src/lib/check-in/load.ts` `loadMyBenefits`): 장소의 `venue_benefits`(활성) + 내 발급 행 → locked/active/used |
 | 내 인증 | `social_links`, `identity_verifications`, `social_verification_requests` (본인 행) | 수동 인증 요청은 최근 50건(`src/lib/trust/load.ts`). 계정마다 같은 계정 ID로 만든 가장 최근 요청으로 상태(코드 대기, 확인 중, 거절 사유, 만료)를 정한다 |

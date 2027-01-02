@@ -3,6 +3,7 @@ import { z } from "zod";
 import { LANGUAGES } from "@/lib/onboarding/schema";
 import { detailsSchemaFor } from "./create-details";
 import { isNonPartnerFlow } from "./create-time";
+import { placeSchema } from "./free-place";
 import type { CreateApproval, CreateCategory, CreateVenue } from "./create-venues";
 
 /**
@@ -102,7 +103,9 @@ export function defaultWho(category: CreateCategory, cap: number, languages: str
 export const createInputSchema = z
   .object({
     category: z.string().min(1).max(64),
-    venueId: z.guid(),
+    /** 목록에서 고른 장소. 직접 입력(place)이면 null(JT-313) */
+    venueId: z.guid().nullable(),
+    place: placeSchema.nullable(),
     start: z.iso.datetime({ offset: true }),
     min: z.int().min(SEATS_MIN).max(SEATS_MAX),
     max: z.int().min(SEATS_MIN).max(SEATS_MAX),
@@ -114,5 +117,6 @@ export const createInputSchema = z
     details: z.record(z.string(), z.json()),
   })
   .refine((v) => v.max >= v.min)
+  .refine((v) => (v.venueId === null) !== (v.place === null))
   .refine((v) => detailsSchemaFor(v.category)?.safeParse(v.details).success === true);
 export type CreateInput = z.infer<typeof createInputSchema>;

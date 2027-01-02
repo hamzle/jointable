@@ -13,6 +13,7 @@ const meal: CreateCategory = {
   allowedVenueTypes: ["restaurant"],
   requiresPartnerVenue: true,
   allowNonPartnerVenue: true,
+  allowFreeVenue: true,
   group: "dining",
   defaultMin: 4,
   defaultMax: 6,

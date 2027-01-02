@@ -7,14 +7,14 @@ export type Database = {
           Tables: {
             "activity_categories": {
                   Row: {
-                    "allow_non_partner_venue": boolean,"allowed_venue_types": (string)[],"checkin_method": string,"code": string,"default_duration_min": number,"default_max": number,"default_min": number,"enabled": boolean,"group_code": string,"host_trust_required": boolean,"is_alcohol": boolean,"label_en": string,"label_ko": string,"min_age": number,"non_partner_rules": NonNullable<Json>,"requires_partner_venue": boolean,"requires_ticket": boolean,"rules": NonNullable<Json>
+                    "allow_free_venue": boolean,"allow_non_partner_venue": boolean,"allowed_venue_types": (string)[],"checkin_method": string,"code": string,"default_duration_min": number,"default_max": number,"default_min": number,"enabled": boolean,"group_code": string,"host_trust_required": boolean,"is_alcohol": boolean,"label_en": string,"label_ko": string,"min_age": number,"non_partner_rules": NonNullable<Json>,"requires_partner_venue": boolean,"requires_ticket": boolean,"rules": NonNullable<Json>
                   }
                   ComputedFields: never
                   Insert: {
-                    "allow_non_partner_venue"?: boolean,"allowed_venue_types": (string)[],"checkin_method": string,"code": string,"default_duration_min": number,"default_max": number,"default_min": number,"enabled"?: boolean,"group_code": string,"host_trust_required"?: boolean,"is_alcohol"?: boolean,"label_en": string,"label_ko": string,"min_age"?: number,"non_partner_rules"?: NonNullable<Json>,"requires_partner_venue"?: boolean,"requires_ticket"?: boolean,"rules"?: NonNullable<Json>
+                    "allow_free_venue"?: boolean,"allow_non_partner_venue"?: boolean,"allowed_venue_types": (string)[],"checkin_method": string,"code": string,"default_duration_min": number,"default_max": number,"default_min": number,"enabled"?: boolean,"group_code": string,"host_trust_required"?: boolean,"is_alcohol"?: boolean,"label_en": string,"label_ko": string,"min_age"?: number,"non_partner_rules"?: NonNullable<Json>,"requires_partner_venue"?: boolean,"requires_ticket"?: boolean,"rules"?: NonNullable<Json>
                   }
                   Update: {
-                    "allow_non_partner_venue"?: boolean,"allowed_venue_types"?: (string)[],"checkin_method"?: string,"code"?: string,"default_duration_min"?: number,"default_max"?: number,"default_min"?: number,"enabled"?: boolean,"group_code"?: string,"host_trust_required"?: boolean,"is_alcohol"?: boolean,"label_en"?: string,"label_ko"?: string,"min_age"?: number,"non_partner_rules"?: NonNullable<Json>,"requires_partner_venue"?: boolean,"requires_ticket"?: boolean,"rules"?: NonNullable<Json>
+                    "allow_free_venue"?: boolean,"allow_non_partner_venue"?: boolean,"allowed_venue_types"?: (string)[],"checkin_method"?: string,"code"?: string,"default_duration_min"?: number,"default_max"?: number,"default_min"?: number,"enabled"?: boolean,"group_code"?: string,"host_trust_required"?: boolean,"is_alcohol"?: boolean,"label_en"?: string,"label_ko"?: string,"min_age"?: number,"non_partner_rules"?: NonNullable<Json>,"requires_partner_venue"?: boolean,"requires_ticket"?: boolean,"rules"?: NonNullable<Json>
                   }
                   Relationships: [
                     
@@ -605,6 +605,26 @@ isOneToOne: true
       referencedColumns: ["id"]
     }
                   ]
+                },"user_added_places": {
+                  Row: {
+                    "address": string,"created_at": string,"venue_id": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "address": string,"created_at"?: string,"venue_id": string
+                  }
+                  Update: {
+                    "address"?: string,"created_at"?: string,"venue_id"?: string
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "user_added_places_venue_id_fkey"
+      columns: ["venue_id"]
+isOneToOne: true
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_suspensions": {
                   Row: {
                     "action": string,"cancelled_tables": number,"created_at": string,"id": number,"left_tables": number,"note": string,"operator_id": string,"report_id": string | null,"user_id": string
@@ -902,6 +922,9 @@ isOneToOne: false
 "complete_onboarding":
 { Args: { "p_accept_privacy": boolean,"p_accept_terms": boolean,"p_adult_confirmed": boolean,"p_age_group": string,"p_display_name"?: string,"p_gender": string,"p_languages": (string)[],"p_nationality": string }; Returns: Json
                            },
+"create_free_venue_slot":
+{ Args: { "p_area_code": string,"p_category": string,"p_description": string,"p_details"?: Json,"p_duration_min": number,"p_main_language": string,"p_max": number,"p_meeting_point_text"?: string,"p_min": number,"p_place_address": string,"p_place_name": string,"p_share_social"?: boolean,"p_similar_age": boolean,"p_start": string,"p_title": string,"p_women_only": boolean }; Returns: Json
+                           },
 "create_slot":
 { Args: { "p_category": string,"p_description": string,"p_details"?: Json,"p_duration_min": number,"p_main_language": string,"p_max": number,"p_meeting_point_text"?: string,"p_min": number,"p_share_social"?: boolean,"p_similar_age": boolean,"p_start": string,"p_title": string,"p_venue_id": string,"p_women_only": boolean }; Returns: Json
                            },
@@ -929,6 +952,9 @@ isOneToOne: false
 { Args: { "p_slot_id": string }; Returns: {
               "out_kind": string,"out_name": string,"out_url": string,"out_user_id": string
             }[]
+                           },
+"get_slot_place_address":
+{ Args: { "p_slot_id": string }; Returns: string
                            },
 "get_slot_social_links":
 { Args: { "p_slot_id": string }; Returns: {

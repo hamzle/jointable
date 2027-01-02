@@ -41,16 +41,16 @@ async function toPlaces(page: Page, category: string) {
 const tabNames = (page: Page) => page.getByTestId("venue-tabs").getByRole("tab").allTextContents();
 const panel = (page: Page) => page.getByTestId("venue-panel");
 
-test("dining_drink: no Request a place tab, partner bars and restaurants", async ({ page }) => {
+test("dining_drink: no Request a place tab, partner bars and restaurants, and Your own place", async ({ page }) => {
   await toPlaces(page, "Chimaek & BBQ");
-  expect(await tabNames(page)).toEqual(["Partner places"]);
+  expect(await tabNames(page)).toEqual(["Partner places", "Your own place"]);
   await expect(panel(page).getByRole("radio", { name: /Seogyo Chicken Pub/ })).toBeVisible();
   await expect(panel(page).getByRole("radio", { name: /Yeonnam Hansang/ })).toBeVisible();
 });
 
-test("dining_meal: three tabs and only places of the allowed types", async ({ page }) => {
+test("dining_meal: four tabs and only places of the allowed types", async ({ page }) => {
   await toPlaces(page, "Korean Meal");
-  expect(await tabNames(page)).toEqual(["Partner places", "Confirmed places", "Request a place"]);
+  expect(await tabNames(page)).toEqual(["Partner places", "Confirmed places", "Request a place", "Your own place"]);
   // allowed_venue_types = restaurant: 제휴 주점은 나오지 않는다
   await expect(panel(page).getByRole("radio", { name: /Yeonnam Hansang/ })).toBeVisible();
   await expect(panel(page).getByRole("radio", { name: /Seogyo Chicken Pub/ })).toHaveCount(0);

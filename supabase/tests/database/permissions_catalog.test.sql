@@ -47,6 +47,7 @@ SELECT set_eq(
   ('social_links', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('social_verification_requests', 'r', TRUE, '', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('store_hosts', 'r', TRUE, '', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
+  ('user_added_places', 'r', TRUE, '', '', 'DELETE,INSERT,SELECT,UPDATE'),
   ('user_suspensions', 'r', TRUE, '', '', 'SELECT'),
   ('users', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
   ('venue_benefits', 'r', TRUE, 'SELECT', 'SELECT', 'DELETE,INSERT,SELECT,UPDATE'),
@@ -131,6 +132,8 @@ SELECT set_eq(
      WHERE p.pronamespace = 'public'::regnamespace AND d.objid IS NULL$$,
   $$VALUES
   ('get_slot_host_store(uuid)', '011'),
+  ('get_slot_place_address(uuid)', '011'),
+  ('create_free_venue_slot(text,text,text,text,text,text,timestamp with time zone,integer,integer,integer,boolean,boolean,text,text,jsonb,boolean)', '011'),
   ('remove_store_host()', '011'),
   ('save_store_host(text,text,text,text,text)', '011'),
   ('store_url_kind(text)', '001'),

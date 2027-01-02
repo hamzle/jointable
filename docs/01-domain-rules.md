@@ -16,7 +16,7 @@
 | 신고 | `reports.status` | `new` `reviewing` `resolved` `dismissed` |
 | 장소 요청 | `venue_requests.status` | `new` `contacting` `approved`(미사용 또는 `used_slot_id` 기록됨) `rejected` `expired` `cancelled` |
 | 체크인 방식 | `slots.checkin_method` | `venue_qr`(제휴 장소) `host_code`(그 외). **개설 시 슬롯에 확정** |
-| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `store`(점포 호스트의 자기 점포, `owner_user_id`, D-21b·JT-312) `user_added`(개인 호스트가 입력, D-21로 JT-313에서 사용 예정) |
+| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `store`(점포 호스트의 자기 점포, `owner_user_id`, D-21b·JT-312) `user_added`(개인 호스트가 입력한 모임 하나용 장소, 주소는 `user_added_places`, D-21d·JT-313) |
 | 장소 유형 | `venues.venue_type` | `restaurant` `bar` `hotel` `guesthouse`(JT-312) `palace` `museum` `trail_start` `concert_hall` `other`. 카테고리가 허용하는 유형은 `allowed_venue_types`(식사·주점은 음식점·주점·호텔·게스트하우스, D-21g) |
 
 **활성 참가**란 `joined` 또는 `checked_in` 상태를 말한다. 정원, 시간 겹침, 차단 검사는 모두 활성 참가 기준이다.
@@ -234,6 +234,7 @@ stateDiagram-v2
 | BR-23 | **장소 요청 제한:** 처리 중이거나 미사용 승인 상태인 요청은 사용자당 최대 2건. 호스트 인증·성인 확인 조건은 개설과 동일. 요청 취소는 미사용 상태에서만 가능하며, 이미 승인된 요청의 취소는 운영자가 점포에 알려야 한다 | `request_venue_slot`, `cancel_venue_request` |
 | BR-24 | **리뷰(상호 평가):** 모임에 체크인한 참가자가 체크인한 다른 참가자(호스트 포함)를 종료 후 7일 안에, 대상마다 1회 평가한다(별점 1~5 필수, 태그 선택: 긍정 5 + 부정 3). 노쇼·취소한 사람은 쓰지도 받지도 않고, 취소된 모임은 평가하지 않는다. 별점은 즉시 받은 사람의 매너 점수에 반영한다(5 +0.2, 4 +0.1, 3 0, 2 −0.2, 1 −0.5, 0.0~99.9. G11, D-20 확정). 개별 리뷰는 작성자만 읽는다 | `submit_review`, `list_my_review_targets` |
 | BR-25 | **점포 호스트(D-21a·b·f·h, JT-312):** 일반 계정이 Me에서 점포 이름·유형(음식점·주점·호텔·게스트하우스)·지역·주소·점포 주소(허용 도메인: 구글 지도, 네이버 지도, 카카오맵, https 홈페이지. 단축 URL 거절)를 입력하면 점포 호스트가 되고 그 계정 전용 장소(`source='store'`)가 생긴다. 그 장소에서는 점포 계정만 열고, 승인 흐름 없이 제휴 시간 규칙(`rules`)을 쓰며, `host_code` 체크인, 혜택 없음, 동시 1개다. 해제는 점포에 열린 예정 모임이 없을 때만(`STORE_HAS_TABLES`). **제휴 장소 연결(D-21i·j·k, JT-312b):** 운영자가 점포 계정을 제휴 장소 하나에 연결한다(1대 1). 연결하면 자기 장소는 닫히고(예정 모임이 있으면 `STORE_HAS_TABLES`) 점포는 연결된 제휴 장소에서 연다(QR 체크인, 혜택, 제휴 장소는 다른 호스트도 계속 쓴다). 그 계정이 호스트인 모든 모임에 "제휴 점포" 배지가 보이고 "계정 미확인"은 사라진다. 해제하면 자기 장소가 다시 열리고 이미 연 제휴 장소 모임은 그대로다. 호스트가 빠져 게스트가 승계하면 그 모임은 그대로 점포에서 진행된다 | `save_store_host`, `remove_store_host`, `create_slot`, `get_slot_host_store`, `admin_link_store`, `admin_unlink_store` |
+| BR-26 | **장소 직접 입력(D-21c·d, JT-313):** 개인 호스트는 카테고리의 `allow_free_venue`가 켜진 곳(현재 `dining_meal`, `dining_drink`)에서 목록에 없는 장소의 이름(1~80자)·지역·주소(1~200자)를 입력해 연다. 모임마다 장소 행(`source='user_added'`, 주인=호스트)을 새로 만들고 다시 쓰지 않는다. 승인 없음, 시간 규칙은 제휴 값(`rules`), 체크인은 `host_code`, 혜택 없음, 동시 1개. 장소 이름·지역은 누구에게나, 주소는 로그인 사용자에게만 보이며(Women Only·차단은 BR-16) 구글 지도 검색 링크로 연다. 카드·상세에 "제휴 장소 아님"을 표시한다 | `create_free_venue_slot`, `get_slot_place_address`, `create_slot` |
 
 ## 5. 카테고리 파라미터가 쓰이는 곳
 
@@ -289,7 +290,7 @@ stateDiagram-v2
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | **구현됨** | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다(취소된 `approved` 요청: `status='cancelled' AND resolved_at IS NOT NULL`) | JT-805: `/admin/requests?status=notify` 목록과 운영자 첫 화면 건수. 점포 통지는 전화(09 13절) |
 | G15 | **구현됨** | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이었고 DB가 검증하지 않았다 | 앱 가드는 JT-801(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). 운영자 RPC는 모두 DB에서도 `operators`를 확인한다(`log_admin_action`, `admin_set_report_status`, `admin_set_user_suspension`, `admin_cancel_slot`, `admin_save_venue`, `admin_rotate_venue_qr`, `admin_set_staff_pin`, `admin_save_benefit`, `admin_save_hotel`, `admin_rotate_hotel_code`, JT-805의 `resolve_venue_request`·`set_venue_request_contacting`·`admin_save_curated_venue`) |
-| G16 | **결정 변경(D-21)** | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않았다 | 개인 호스트의 장소 직접 입력은 식사·주점 모두 허용한다(JT-313, D-21d). 비제휴 주점의 운영자 승인 흐름은 여전히 만들지 않는다 |
+| G16 | **결정 변경(D-21)** | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않았다 | 개인 호스트의 장소 직접 입력은 식사·주점 모두 허용한다(D-21d). JT-313에서 구현했다(BR-26). 비제휴 주점의 운영자 승인 흐름은 여전히 만들지 않는다 |
 | G17 | 결정됨(D-13) | 새 요청이 들어왔을 때 운영자에게 알리는 채널이 없다(`notifications`는 사용자 대상) | D-13: 운영자 알림 없이 대기열(`/admin/requests`)과 운영자 첫 화면 건수로 처리한다. 처리 목표는 접수 후 12시간(넘기면 강조). 운영자 알림(이메일 등)은 파일럿 뒤 필요하면 후속 |
 | G18 | **구현됨** | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | JT-804: `/admin/tables/[id]`에서 `admin_cancel_slot`(사유 `venue_unavailable` 등). 점포 통지는 운영 절차 |
 | G19 | 앱 필요 | 장소가 `flagged`/`blocked`로 바뀌면 클라이언트는 그 장소를 조회할 수 없다. 이미 개설된 슬롯은 유지되므로 화면은 장소 정보를 못 읽는 경우를 처리해야 한다 | 슬롯 카드의 장소 대체 표시 |
