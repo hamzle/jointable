@@ -287,7 +287,7 @@
 
 - 단계는 순서가 있는 내용이므로 "Step N of 5" 표기를 쓴다(이 화면에서만).
 - 카테고리별 추가 필드(`details`)는 Zod 스키마로 검증하고 4단계에 추가로 보여준다(Phase 2 이후: 집결지 핀, 난이도 등).
-- **호스트 인증 게이트:** `HOST_VERIFICATION_REQUIRED`가 반환되거나 사전에 인증이 없으면 1단계 진입 전에 막는 화면을 보여준다. **D-21로 변경 예정(JT-310):** SNS 주소(미인증 포함)나 본인 인증이 있으면 통과하고, 게이트 문구는 "SNS 주소를 입력하면 열 수 있어요"로 바꾼다. 호스트에는 "확인됨"/"계정 미확인"/"제휴 점포" 배지를 보인다(카드, 상세, 명단).
+- **호스트 자격 게이트(D-21, JT-310):** `HOST_VERIFICATION_REQUIRED`가 반환되거나 SNS 주소(미인증 포함)도 본인 인증도 없으면 1단계 진입 전에 막는 화면을 보여준다. 제목 "Add a social account to host", 선택지 "Add a social account"/"Verify your ID", 버튼 "Add an account"(→ `/me/trust`, 개설 의도 보존). 호스트에는 "Account verified"/"ID verified", 둘 다 없으면 "Account not verified" 배지를 보인다(카드, 상세 명단).
 
 ```
  Verify to host a table
@@ -300,7 +300,7 @@
 
 - 구현 메모(JT-301, 호스트 인증 게이트)
   - `/slots/new` 진입 판단은 `src/lib/slot/host-access.ts`: 비로그인 → "Sign in to host a table"(로그인 시트, 개설 의도 보존), 온보딩 전 → "Finish profile"(온보딩 시트), 호스트 인증 없음 → 게이트, 그 밖 → 1단계. 조회 실패는 오류 문구 + "Try again".
-  - 인증 기준은 `social_links`의 `verified_*` 또는 `identity_verifications` 본인 행이다(미인증 SNS는 세지 않는다). 게이트 여부는 카테고리 값으로 정한다: 활성 카테고리 중 `host_trust_required=false`가 있으면 막지 않는다(현재는 모두 `true`라 미인증이면 항상 게이트).
+  - 자격 기준은 `social_links` 행(미인증 포함, D-21) 또는 `identity_verifications` 본인 행이다. DB의 `can_host`와 같다. 게이트 여부는 카테고리 값으로 정한다: 활성 카테고리 중 `host_trust_required=false`가 있으면 막지 않는다(현재는 모두 `true`라 미인증이면 항상 게이트).
   - `HOST_VERIFICATION_REQUIRED`는 `opensHostGate()`로 같은 게이트(`HostGate`)를 연다. 개설 RPC 연결(JT-305)에서 쓴다.
   - "Go to verification"은 개설 의도(`create`)를 보존하고 `/me/trust`로 간다. `/me/trust`는 JT-501 전까지 임시 화면이며, 개설 의도가 남아 있으면 "Back to hosting"을 보여 준다. 1단계가 열리면 의도를 지운다.
   - 1단계의 카테고리 선택은 아래 JT-302 메모.
@@ -509,14 +509,14 @@
 
 - 계정 추가: `upsert_social_link`(동의 체크 필수). 삭제: `remove_social_link`(삭제하면 모든 모임의 공개가 꺼진다고 안내).
 - 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
-- "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting"). **D-21로 변경 예정(JT-310):** 미인증 계정도 호스트 자격이 되므로 문구를 "Verify to show a verified badge" 취지로 바꾼다.
+- "Not verified" 상태의 계정도 호스트 자격이 된다(D-21). 미인증 계정이 있으면 "Verify an account to show a verified badge to guests."를 보인다.
 - 인증 시작은 OAuth(X만, D-6, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
 - 본인 인증은 외부 인증 사업자(Veriff, D-5) 화면으로 이동하고, 완료 웹훅이 결과만 저장한다. 휴대폰 인증은 MVP에서 뺐다.
 
 - 구현 메모(JT-501, `/me/trust`)
   - 서버가 세션으로 내 `social_links`(platform, handle, verification)와 `identity_verifications`(method)를 읽는다(본인 행만, RLS, `src/lib/trust/`).
-  - 맨 위에 호스트 자격 한 줄: 인증된 SNS(`verified_oauth`/`verified_manual`)나 신분증 인증이 있으면 "You can host tables.", 없으면 "You can't host yet. Verify a social account or your ID to host." 표시용이고 개설 가능 여부는 `create_slot`이 판단한다.
-  - SNS 계정: 플랫폼, @계정 ID, "Verified"/"Not verified", 수정·삭제 아이콘 버튼. 미인증 계정이 있으면 "Unverified accounts don't count for hosting." 플랫폼 순서는 `SOCIAL_PLATFORMS`.
+  - 맨 위에 호스트 자격 한 줄(D-21, JT-310): 인증된 SNS(`verified_oauth`/`verified_manual`)나 신분증 인증이 있으면 "You can host tables. Guests see a verified badge.", 미인증 SNS만 있으면 "You can host tables. Guests see "Account not verified" until you verify.", 아무것도 없으면 "You can't host yet. Add a social account or verify your ID to host." 표시용이고 개설 가능 여부는 `create_slot`이 판단한다.
+  - SNS 계정: 플랫폼, @계정 ID, "Verified"/"Not verified", 수정·삭제 아이콘 버튼. 미인증 계정이 있으면 "Verify an account to show a verified badge to guests." 플랫폼 순서는 `SOCIAL_PLATFORMS`.
   - 추가(바텀시트): 아직 연결하지 않은 플랫폼만 고른다(같은 플랫폼은 수정으로). 수정: 플랫폼 고정, "If you change the account ID, it goes back to Not verified." 저장할 때마다 동의 체크(02 2.5 `p_consent`). 저장·삭제 후 화면을 다시 조회한다.
   - 삭제 확인: 마지막 계정이면 "This is your only account, so sharing turns off at every table.", 아니면 "It won't be shown at any table anymore."
   - 본인 인증(JT-504, D-5 Veriff, 02 3.20): ID 상태 한 줄(휴대폰 줄은 없다. MVP에서 뺐다)과 "We don't store your ID details, only that you passed."

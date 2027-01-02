@@ -7,7 +7,7 @@ import { OAUTH_PLATFORMS, type OAuthResult } from "@/lib/social/oauth/platforms"
 import { oauthClient } from "@/lib/social/oauth/providers";
 import { createClient } from "@/lib/supabase/server";
 import { loadTrust, TrustLoadError } from "@/lib/trust/load";
-import { canHost, type TrustSummary } from "@/lib/trust/status";
+import { canHost, isVerifiedHost, type TrustSummary } from "@/lib/trust/status";
 import { cn } from "@/lib/utils";
 import { IdentityVerify } from "./identity-verify";
 import { SocialAccounts } from "./social-accounts";
@@ -41,9 +41,10 @@ export async function TrustScreen({
 
   const t = await getTranslations("trust");
   const eligible = canHost(summary);
+  const verified = isVerifiedHost(summary);
   // 설정(클라이언트 ID·비밀값)이 있는 플랫폼만 OAuth 버튼을 보인다. 비밀값은 서버에만 있다
   const oauthPlatforms = OAUTH_PLATFORMS.filter((platform) => oauthClient(platform) !== null);
-  const HostIcon = eligible ? ShieldCheck : ShieldAlert;
+  const HostIcon = verified ? ShieldCheck : ShieldAlert;
   // 본인 인증(JT-504, D-5): 설정이 있을 때만 시작 버튼. 휴대폰 인증은 MVP에서 뺐다
   const identityAvailable = !summary.idDocument && veriffConfig() !== null;
   const idCheckText =
@@ -72,13 +73,14 @@ export async function TrustScreen({
       <p
         className={cn(
           "flex gap-2 rounded-card p-4 text-body",
-          eligible ? "bg-soju-100 text-soju-700" : "bg-ember-100 text-ember-text",
+          verified ? "bg-soju-100 text-soju-700" : eligible ? "bg-surface-sunken text-ink" : "bg-ember-100 text-ember-text",
         )}
         data-testid="host-eligibility"
         data-eligible={eligible}
+        data-verified={verified}
       >
         <HostIcon {...ICON_PROPS} className="mt-0.5 size-5 shrink-0" />
-        {eligible ? t("host.eligible") : t("host.notEligible")}
+        {verified ? t("host.eligible") : eligible ? t("host.unverified") : t("host.notEligible")}
       </p>
 
       <SocialAccounts accounts={summary.accounts} oauthPlatforms={oauthPlatforms} />

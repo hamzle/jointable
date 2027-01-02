@@ -172,6 +172,7 @@ function Gallery() {
           <ProfileChip firstName="Anna" nationality="US" ageGroup="30s" gender="female" verifiedVisits={4} />
           <TrustBadge kind="account" />
           <TrustBadge kind="id" />
+          <TrustBadge kind="unverified" />
         </div>
         <div data-testid="profile-minimal">
           <ProfileChip firstName="Min" nationality="KR" ageGroup="50s+" gender="undisclosed" />

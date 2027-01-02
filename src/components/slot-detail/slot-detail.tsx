@@ -308,6 +308,7 @@ function MemberGroup({
               />
               {member.snsVerified ? <TrustBadge kind="account" /> : null}
               {member.idVerified ? <TrustBadge kind="id" /> : null}
+              {member.role === "host" && !member.snsVerified && !member.idVerified ? <TrustBadge kind="unverified" /> : null}
               {accounts[member.userId]?.length ? (
                 <MemberAccounts
                   name={member.firstName?.trim() || someone}

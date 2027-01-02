@@ -137,7 +137,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
-5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음. **D-21로 변경 예정(JT-310):** SNS 연결(미인증 포함)과 본인 인증이 모두 없을 때만. 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
+5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 연결(미인증 포함)과 본인 인증이 모두 없음(`can_host`, D-21·JT-310). 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
 6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음
 7. `VENUE_NOT_PARTNER` — 카테고리가 제휴 장소를 요구(`requires_partner_venue`)하는데 비제휴 장소이고, 카테고리의 `allow_non_partner_venue`가 꺼져 있음
 8. `WOMEN_ONLY_HOST_REQUIRED` — Women Only인데 호스트가 `female`이 아님
@@ -620,7 +620,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 `admin_resolve_social_verification(p_request_id, p_operator, p_decision, p_reject_reason?)` (service role만). 활성 운영자 누구나 처리한다. 처리 목표는 **확인 요청(`submitted_at`) 후 24시간**이다(앱 `VERIFICATION_TARGET_HOURS`, 운영자 알림은 없고 대기열·첫 화면 요약에서 강조).
 
 **검사 순서:** `NOT_OPERATOR` → `INVALID_DECISION`(`approve`/`reject`) → `REQUEST_NOT_FOUND` → `REQUEST_NOT_OPEN`(`pending`이 아님: 코드만 받은 요청, 다른 운영자가 먼저 처리, 사용자가 다시 요청해 취소됨) → `CODE_EXPIRED` → 승인: `LINK_CHANGED`(계정 ID가 바뀜) / 거절: `INVALID_REASON`(`code_not_found` `account_not_found` `private_account` `other`).
-**성공:** `{ ok: true }`. 승인하면 `social_links.verification = 'verified_manual'`, `verified_at`을 기록해 호스트 자격(`is_trust_verified`)이 바로 생기고 알림 `social_verification_approved` `{ request_id, platform }`. 거절하면 알림 `social_verification_rejected` `{ request_id, platform, reason }`. 두 알림 모두 이메일로도 간다(3.8). 거절 후 사용자는 새 코드로 다시 요청할 수 있다.
+**성공:** `{ ok: true }`. 승인하면 `social_links.verification = 'verified_manual'`, `verified_at`을 기록해 확인 배지(`is_trust_verified`, D-21: 호스트 자격은 연결만으로 이미 있다)가 바로 붙고 알림 `social_verification_approved` `{ request_id, platform }`. 거절하면 알림 `social_verification_rejected` `{ request_id, platform, reason }`. 두 알림 모두 이메일로도 간다(3.8). 거절 후 사용자는 새 코드로 다시 요청할 수 있다.
 
 **앱 계층:** `/admin/verifications`(보기 `pending`(기본, 만료 전, 먼저 요청한 순) `approved` `rejected` `all`(코드만 받은 요청 제외), 최대 100건, 24시간 초과 강조) → `/admin/verifications/[id]`(계정, 찾을 코드, 요청자, 요청·답할 시한·코드 유효 기한, 공개 프로필 열기(새 탭, referrer 없음), 승인(“소개란에서 코드를 찾았어요” 확인 칸 필수)·거절(사유)). 첫 화면(`/admin`)에 확인할 건수와 24시간 초과 건수. Server Action `resolveVerificationAction` → `runOperatorAction`. 감사: `social_verification.approve`(detail `{}`), `social_verification.reject`(detail `{ reason }`), 대상 `social_verification`. **계정 ID와 코드는 감사 로그에 넣지 않는다.** 운영자는 캡처를 저장하지 않는다(09 14절). `src/lib/admin/social-verifications.ts`.
 
@@ -669,7 +669,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | 3 | 저장된 계정 ID와 같다(대소문자 무시) | `ACCOUNT_MISMATCH` |
 | 4 | 아직 미인증 | `ALREADY_VERIFIED` |
 
-**성공:** `{ ok: true }`. `verification='verified_oauth'`, `verified_at`을 기록해 호스트 자격이 바로 생긴다. 그 계정의 열린 수동 요청(`issued`·`pending`)은 `cancelled`(운영자 대기열에서 빠진다). 알림은 보내지 않는다(사용자가 화면에서 결과를 본다). **불일치면 저장된 계정 ID를 바꾸지 않는다**(사용자가 직접 고친다).
+**성공:** `{ ok: true }`. `verification='verified_oauth'`, `verified_at`을 기록해 확인 배지가 바로 붙는다. 그 계정의 열린 수동 요청(`issued`·`pending`)은 `cancelled`(운영자 대기열에서 빠진다). 알림은 보내지 않는다(사용자가 화면에서 결과를 본다). **불일치면 저장된 계정 ID를 바꾸지 않는다**(사용자가 직접 고친다).
 
 **앱 계층(`src/lib/social/oauth/`):** OAuth 2.0 Authorization Code + PKCE(S256).
 - `GET /api/social/oauth/[platform]/start`: 로그인한 사용자만(아니면 `/me/trust`). state·PKCE 검증값·사용자 id를 httpOnly 쿠키(`jt_social_oauth`, 경로 `/api/social/oauth/<platform>`, 10분, SameSite=Lax)에 두고 제공자 인증 화면으로 303. X 범위는 `users.read tweet.read`(프로필 읽기만).
@@ -704,7 +704,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `ALREADY_ONBOARDED` | `complete_onboarding` | 이미 완료 | | 무시하고 진행 |
 | `ADULT_REQUIRED` | `create_slot` `join_slot` | 성인 확인 필요 | | 확인 안내 |
 | `CATEGORY_DISABLED` | `create_slot` | 아직 열리지 않은 카테고리 | | 오류 문구 |
-| `HOST_VERIFICATION_REQUIRED` | `create_slot` | 호스트 인증 없음(D-21 뒤: SNS 주소도 본인 인증도 없음) | | 인증 안내 화면 |
+| `HOST_VERIFICATION_REQUIRED` | `create_slot` `request_venue_slot` | SNS 주소도 본인 인증도 없음(D-21) | | 호스트 자격 게이트(계정 입력 안내) |
 | `VENUE_INVALID` | `create_slot` | 장소 불일치 | | 장소 재선택 |
 | `VENUE_NOT_PARTNER` | `create_slot` | 제휴 장소가 필요한 모임인데 비제휴 장소이며, 해당 카테고리가 비제휴를 허용하지 않음 | | 장소 재선택 |
 | `WOMEN_ONLY_HOST_REQUIRED` | `create_slot` | 여성 호스트만 개설 가능 | | 토글 해제 안내 |

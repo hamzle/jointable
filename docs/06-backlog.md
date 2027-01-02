@@ -300,7 +300,7 @@
 - **상태** Done · **선행** JT-102 · **참조** 04 S4 게이트, 01 BR-15
 - **범위** "Host a table" 진입 시 본인 인증 상태(`social_links` 중 `verified_*`, `identity_verifications` 본인 행)를 확인해 없으면 게이트 화면. `HOST_VERIFICATION_REQUIRED`를 받아도 같은 화면. "Go to verification" → `/me/trust`.
 - **인수 조건**
-  - Given `unverified` SNS만 있는 사용자, When "Host a table"을 누르면, Then 게이트가 보이고 1단계로 넘어가지 않는다.
+  - Given `unverified` SNS만 있는 사용자, When "Host a table"을 누르면, Then 게이트가 보이고 1단계로 넘어가지 않는다. (D-21로 바뀜: JT-310부터 미인증 SNS도 1단계가 열리고, SNS도 본인 인증도 없을 때만 게이트)
   - Given `verified_manual` SNS 사용자, When 누르면, Then 1단계가 열린다.
   - Given 게이트에서 인증을 마치고 돌아오면, When 다시 시도하면, Then 의도(`create`)가 보존되어 1단계가 열린다.
 
@@ -340,13 +340,14 @@
 ---
 
 ### JT-310 개인 호스트 자격과 배지 (D-21)
-- **상태** Todo · **선행** JT-301, JT-305 · **참조** 01 BR-15·G22, 02 2.2 `create_slot`, 04 S4 게이트·S3 호스트 영역
+- **상태** Done · **선행** JT-301, JT-305 · **참조** 01 BR-15·G22, 02 2.2 `create_slot`, 04 S4 게이트·S3 호스트 영역
 - **범위** 호스트 자격을 "SNS 연결 1개 이상(미인증 포함) 또는 본인 인증"으로 넓힌다(새 마이그레이션, `is_trust_verified`는 배지용으로 유지하고 자격 판정 함수를 새로 둔다). 게이트 문구를 "SNS 주소를 입력하면 열 수 있어요"로 바꾸고, 카드·상세·명단의 호스트에 "확인됨"/"계정 미확인" 배지(en·ko). 코드 확인·X 연결·신분증은 배지를 올리는 경로로 그대로 둔다. `host_trust_required` 값의 의미를 02·03에 맞춰 고친다.
 - **인수 조건**
   - Given 미인증 SNS만 있는 사용자, When 테이블을 열면, Then 개설되고 호스트에 "계정 미확인" 배지가 보인다.
   - Given SNS도 본인 인증도 없는 사용자, When 열면, Then `HOST_VERIFICATION_REQUIRED`(문구는 "SNS 주소를 먼저 입력하세요")로 막힌다.
   - Given 호스트가 수동 인증을 통과하면, When 카드를 다시 보면, Then 배지가 "확인됨"으로 바뀐다.
   - Given 여성으로 온보딩한 미확인 호스트, When 여성 전용 모임을 열면, Then 개설되고 "계정 미확인" 배지가 보인다(D-21e).
+- **결과** 마이그레이션 `20270111000000_host_qualification.sql`: `can_host(uuid)`(service role만, SNS 연결 또는 본인 인증), `create_slot_core`·`request_venue_slot_core`의 5번 검사만 `can_host`로 교체(나머지 본문 동일). `is_trust_verified`는 확인 배지 뜻으로 남긴다. 앱: `loadHostAccess`·장소 요청 게이트가 미인증 SNS도 센다, 게이트 문구 "Add a social account to host"/"Add an account", 신뢰 화면 세 가지 자격 문구(`isVerifiedHost`), `TrustBadge kind="unverified"`("Account not verified", 중립색)를 카드 호스트·상세 명단 호스트에 표시. 테스트: pgTAP `host_qualification.test.sql`(자격·여성 전용·장소 요청·명단 배지), 권한 카탈로그, Vitest(게이트·배지·카드·자격 판정), E2E `host-gate`·`trust`·`admin-social-verifications` 갱신.
 
 ### JT-311 호스트 링크 공개 (D-21)
 - **상태** Todo · **선행** JT-310, JT-211 · **참조** 01 BR-16, 02 `get_slot_social_links`, 03 3.4
@@ -457,7 +458,7 @@
 - **인수 조건**
   - Given `verified_oauth` 계정의 ID를 바꾸면, When 저장하면, Then 상태가 "Not verified"로 바뀐다.
   - Given 마지막 SNS 연결을 삭제하면, When 내 참가 행을 확인하면, Then 모두 `share_social=false`다.
-  - Given `unverified` 계정만 있으면, When 화면을 보면, Then 호스트 자격이 없다는 문구가 보인다.
+  - Given `unverified` 계정만 있으면, When 화면을 보면, Then 호스트 자격이 없다는 문구가 보인다. (D-21로 바뀜: JT-310부터 "열 수 있어요, 인증 전까지 계정 미확인" 문구)
 - **결정** Verify 버튼은 인증 흐름(JT-502~504)이 생길 때 붙이고, 이 항목에서는 상태만 표시한다.
 
 ### JT-502 SNS 수동 인증 요청

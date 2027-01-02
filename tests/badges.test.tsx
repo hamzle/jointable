@@ -81,6 +81,16 @@ describe("TrustBadge", () => {
     const dialog = await screen.findByRole("dialog", { name: "ID verified" });
     expect(dialog.textContent).toContain("It doesn't guarantee safety.");
   });
+  it("unverified host badge is neutral and asks guests to check the account (D-21)", async () => {
+    const user = userEvent.setup();
+    renderIntl(<TrustBadge kind="unverified" />, "ko");
+    const badge = document.querySelector('[data-slot="trust-badge"]')!;
+    expect(badge.getAttribute("data-kind")).toBe("unverified");
+    expect(badge.querySelector("span")!.className).toContain("bg-surface-sunken");
+    await user.click(screen.getByRole("button", { name: "계정 미확인" }));
+    const dialog = await screen.findByRole("dialog", { name: "계정 미확인" });
+    expect(dialog.textContent).toContain("참여하기 전에 계정을 열어 보세요.");
+  });
 });
 
 describe("VenueBadge", () => {

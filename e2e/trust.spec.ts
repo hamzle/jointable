@@ -54,15 +54,15 @@ test.beforeEach(async ({ page }) => {
   await skipIntro(page);
 });
 
-test("only an unverified account: the screen says you can't host yet", async ({ page, context, baseURL }) => {
+test("only an unverified account: you can host, shown as not verified (D-21)", async ({ page, context, baseURL }) => {
   await signInContext(context, baseURL!, unverifiedUser);
   await page.goto("/me/trust");
   const main = page.getByRole("main");
   await expect(main.getByTestId("host-eligibility")).toHaveText(
-    "You can't host yet. Verify a social account or your ID to host.",
+    'You can host tables. Guests see "Account not verified" until you verify.',
   );
   await expect(main.getByTestId("account-tiktok")).toContainText("Not verified");
-  await expect(main.getByTestId("unverified-note")).toHaveText("Unverified accounts don't count for hosting.");
+  await expect(main.getByTestId("unverified-note")).toHaveText("Verify an account to show a verified badge to guests.");
   await expect(main.getByText("We don't store your ID details, only that you passed.")).toBeVisible();
   await expect(main.getByText("Only people at a table where you turned on sharing.")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
@@ -73,7 +73,7 @@ test("changing a verified account's ID resets it to Not verified", async ({ page
   await page.goto("/me/trust");
   await waitForHydration(page);
   const main = page.getByRole("main");
-  await expect(main.getByTestId("host-eligibility")).toHaveText("You can host tables.");
+  await expect(main.getByTestId("host-eligibility")).toHaveText("You can host tables. Guests see a verified badge.");
   await expect(main.getByTestId("account-instagram")).toContainText("Verified");
 
   await main.getByRole("button", { name: "Edit Instagram account" }).click();
@@ -87,7 +87,7 @@ test("changing a verified account's ID resets it to Not verified", async ({ page
   await expect(sheet).toHaveCount(0);
   await expect(main.getByTestId("account-instagram")).toContainText("@jt.renamed");
   await expect(main.getByTestId("account-instagram")).toContainText("Not verified");
-  await expect(main.getByTestId("host-eligibility")).toHaveText(/You can't host yet/);
+  await expect(main.getByTestId("host-eligibility")).toHaveText(/until you verify/);
   const { data } = await adminClient()
     .from("social_links")
     .select("handle, verification")

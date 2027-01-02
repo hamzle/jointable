@@ -9,9 +9,9 @@ import { useRouter } from "@/lib/i18n/navigation";
 import { saveIntent } from "@/lib/intent";
 
 /**
- * 호스트 인증 게이트(04 S4). 1단계 전에 막는다. 사전 판단(loadHostAccess)이나
+ * 호스트 자격 게이트(04 S4, D-21: SNS 주소 또는 본인 인증). 1단계 전에 막는다. 사전 판단(loadHostAccess)이나
  * create_slot의 HOST_VERIFICATION_REQUIRED(opensHostGate)가 같은 화면을 연다.
- * "Go to verification"은 개설 의도(create)를 보존하고 /me/trust로 간다. 인증을 마친 뒤 다시 시도하면 1단계가 열린다.
+ * "Add an account"는 개설 의도(create)를 보존하고 /me/trust로 간다. SNS 주소를 입력하거나 인증한 뒤 다시 시도하면 1단계가 열린다(D-21).
  */
 export function HostGate() {
   const t = useTranslations("createSlot.gate");

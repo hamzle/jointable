@@ -77,6 +77,18 @@ describe("date labels (Asia/Seoul)", () => {
 });
 
 describe("SlotCard", () => {
+  it("shows the host's trust badges, or Account not verified when there are none (D-21)", () => {
+    renderCard();
+    const kinds = () => [...document.querySelectorAll('[data-slot="trust-badge"]')].map((b) => b.getAttribute("data-kind"));
+    expect(kinds()).toEqual(["account"]);
+    cleanup();
+    renderCard({ host: { ...base.host, snsVerified: false, idVerified: false } });
+    expect(kinds()).toEqual(["unverified"]);
+    cleanup();
+    renderCard({ host: { ...base.host, snsVerified: false, idVerified: true } });
+    expect(kinds()).toEqual(["id"]);
+  });
+
   it("renders the parts in the specified order", () => {
     renderCard({}, "en", <button type="button">Join this table</button>);
     const card = document.querySelector('[data-slot="slot-card"]')!;

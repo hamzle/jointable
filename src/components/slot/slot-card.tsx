@@ -131,6 +131,7 @@ export function SlotCard({
         <ProfileChip {...slot.host} />
         {slot.host.snsVerified ? <TrustBadge kind="account" /> : null}
         {slot.host.idVerified ? <TrustBadge kind="id" /> : null}
+        {!slot.host.snsVerified && !slot.host.idVerified ? <TrustBadge kind="unverified" /> : null}
       </div>
 
       {slot.womenOnly || slot.benefit || languageName || slot.venueSource ? (
