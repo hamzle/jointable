@@ -35,16 +35,18 @@ export async function loadCreateOptions(
   db: Db,
   { locale, context, now, userId }: { locale: string; context: FeedContext | null; now: Date; userId: string },
 ): Promise<CreateOptions> {
-  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes] = await Promise.all([
+  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes, storeRes] = await Promise.all([
     db
       .from("activity_categories")
       .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
       .eq("enabled", true)
       .order("code"),
-    // 점포 장소(source='store')는 본인 것만(D-21b). 다른 점포는 남의 개설 목록에 나오지 않는다
+    // 점포 장소(source='store')는 본인 것만(D-21b). 다른 점포는 남의 개설 목록에 나오지 않는다.
+    // 주인은 닫힌 자기 장소도 읽을 수 있으므로(read_own_store, JT-312b) 열린 곳만 고른다
     db
       .from("venues")
       .select("id, name_ko, name_en, venue_type, source, standing_approval, max_party_size, areas(label_ko, label_en)")
+      .eq("active", true)
       .or(`source.neq.store,owner_user_id.eq.${userId}`),
     db
       .from("venue_requests")
@@ -56,12 +58,16 @@ export async function loadCreateOptions(
       ? db.from("venue_walk_times").select("venue_id, walk_minutes").eq("hotel_id", context.hotelId)
       : Promise.resolve({ data: [] as { venue_id: string; walk_minutes: number }[], error: null }),
     db.from("users").select("gender, languages").eq("id", userId).maybeSingle(),
+    // 운영자가 내 점포에 연결한 제휴 장소(JT-312b): Your store 탭에 둔다
+    db.from("store_hosts").select("partner_venue_id").eq("user_id", userId).maybeSingle(),
   ]);
   if (categoriesRes.error) throw new CreateOptionsError("categories", categoriesRes.error.code);
   if (venuesRes.error) throw new CreateOptionsError("venues", venuesRes.error.code);
   if (approvalsRes.error) throw new CreateOptionsError("approvals", approvalsRes.error.code);
   if (walkRes.error) throw new CreateOptionsError("walk", walkRes.error.code);
   if (profileRes.error) throw new CreateOptionsError("profile", profileRes.error.code);
+  if (storeRes.error) throw new CreateOptionsError("store", storeRes.error.code);
+  const linkedVenue = storeRes.data?.partner_venue_id ?? null;
 
   const walk = new Map(walkRes.data.map((w) => [w.venue_id, w.walk_minutes]));
   const venues: CreateVenue[] = venuesRes.data.map((v) => ({
@@ -73,6 +79,7 @@ export async function loadCreateOptions(
     maxPartySize: v.max_party_size,
     walkMinutes: walk.get(v.id) ?? null,
     areaLabel: v.areas ? areaLabel(v.areas, locale) : null,
+    mine: v.source === "store" || v.id === linkedVenue,
   }));
 
   return {

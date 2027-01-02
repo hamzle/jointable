@@ -360,13 +360,14 @@
 
 ### JT-312 점포 호스트 (D-21)
 두 번에 나눈다(2027-01-02): JT-312a(전환, 주소 검사, 자기 점포 개설, 주소 링크, "계정 미확인" 배지), JT-312b(운영자 점포 목록, 제휴 장소 연결·해제와 감사 기록, "제휴 점포" 배지). 결정 D-21f·g·h.
-- **상태** JT-312a Done · JT-312b Todo · **선행** JT-310, JT-807 · **참조** 01 BR-25·G22, 02 2.16, 03 3.4
+- **상태** JT-312a Done · JT-312b Done · **선행** JT-310, JT-807 · **참조** 01 BR-25·G22, 02 2.16·3.21, 03 3.4
 - **범위** 일반 계정을 Me에서 점포 호스트로 전환(D-21a)하고 자기 점포에서만 연다(D-21b). 점포 주소 입력(허용 도메인 검증: 구글 지도, 네이버 지도, 카카오맵, https 홈페이지. 주소는 RPC로만 저장, 서버에서 URL을 다시 파싱). 운영자가 제휴 장소에 점포 계정을 연결하면 "제휴 점포" 배지, 아니면 "계정 미확인". 운영자 화면에서 점포 호스트 목록과 연결·해제(감사 기록).
 - **인수 조건**
   - Given 허용 도메인이 아닌 주소(예: `http://`, 단축 URL), When 저장하면, Then 거절된다.
   - Given 허용 도메인 주소를 저장한 점포 계정, When 테이블을 열면, Then 개설되고 "계정 미확인" 배지와 주소 링크가 보인다.
   - Given 운영자가 제휴 장소에 연결한 점포 계정, When 카드를 보면, Then "제휴 점포" 배지가 보인다. (JT-312b)
 - **결과(JT-312a)** 마이그레이션 `20270113000000_store_hosts.sql`: 장소 유형 `hotel`·`guesthouse`, 장소 출처 `store`(좌표 없이, `owner_user_id`, 동시 1개), 식사·주점 카테고리의 `allowed_venue_types`에 두 유형 추가. 표 `store_hosts`(본인 행 SELECT만). `store_url_kind`(허용 도메인, 단축 URL 거절), `save_store_host`·`remove_store_host`·`get_slot_host_store`, `can_host`에 점포 추가, `create_slot`은 남의 점포를 `VENUE_INVALID`로 막고 자기 점포를 비제휴 흐름에서 뺀다, 탈퇴 시 점포를 닫는 트리거. 앱: Me "Store hosting" 카드와 시트, 게이트 선택지, 개설 "Your store" 탭, "Host's store" 장소 배지, 상세 시트의 점포 주소 줄. 운영자 화면: 장소 유형 이름에 호텔·게스트하우스 추가(확인된 장소 폼은 카테고리 허용 유형을 그대로 쓴다), 제휴 장소 폼은 `admin_save_venue`가 받는 7종만(`PARTNER_VENUE_TYPES`). 검증: pgTAP `store_hosts.test.sql`, Vitest(주소 규칙, 스키마, 시트, 탭, 배지, 상세), E2E `store-host.spec.ts`.
+- **결과(JT-312b)** 결정 D-21i·j·k(2027-01-02). 마이그레이션 `20270114000000_store_partner_link.sql`: `store_hosts.partner_venue_id`(유일, 1대 1)·`linked_at`, `admin_link_store`·`admin_unlink_store`(service role만, 02 3.21), 연결하면 자기 장소를 닫고 해제하면 다시 연다(자기 장소에 예정 모임이 있으면 `STORE_HAS_TABLES`), `is_trust_verified`에 제휴 점포 포함, `slot_roster.store_partner`(마지막 컬럼), 정책 `venues.read_own_store`(주인은 닫힌 자기 점포를 읽는다). 앱: 운영자 메뉴 "Stores"(`/admin/stores`, `/admin/stores/[id]`: 연결·해제, 감사 `store.link`·`store.unlink`), "Partner store" 배지(카드, 상세 호스트 행), Me 카드의 연결된 장소 줄과 확인된 호스트 줄, 개설 Your store 탭에 연결된 제휴 장소(개설 목록은 `active`만), 장소 요청의 호스트 자격 확인에 점포 포함. 검증: pgTAP `store_partner_link.test.sql`, Vitest(`admin-stores`, 배지, 탭, Me 카드, 신뢰 요약), E2E `admin-stores.spec.ts`(연결 → QR 체크인 모임 개설 → 배지 → 해제).
 
 ### JT-313 장소 직접 입력 모임 (D-21)
 - **상태** Todo · **선행** JT-310 · **참조** 01 BR-19·20·21, G16, 04 S4 2단계
@@ -795,6 +796,9 @@
 | D-21f | 점포 호스트의 장소 — **결정(2027-01-02): 점포 전환 때 장소 행을 만든다.** `venues.source='store'`, 그 계정만 그 장소에서 열고 개설 목록에도 본인에게만 보인다. `host_code`, 혜택 없음. 운영자의 제휴 장소 연결은 JT-312b | JT-312 | |
 | D-21g | 점포 유형 — **결정: 장소 유형에 `hotel`·`guesthouse`를 추가하고 카테고리 값(`allowed_venue_types`)으로 정한다.** 시작값은 식사·주점 모두 호텔·게스트하우스 허용 | JT-312 | |
 | D-21h | 점포 계정의 개인 호스트 — **결정: 둘 다 허용.** 점포 계정도 다른 장소에서 개인 호스트처럼 연다(자격은 같은 `can_host`) | JT-312 | |
+| D-21i | 제휴 장소에 연결된 점포의 장소 — **결정(2027-01-02): 제휴 장소로 바꾼다.** 연결하면 자기 점포 장소는 닫히고, Your store 탭에 연결된 제휴 장소가 보이며, 그곳 모임은 제휴 값(QR 체크인, 혜택)을 쓴다. 제휴 장소는 다른 호스트도 계속 쓴다. 해제하면 자기 장소가 다시 열린다 | JT-312b | |
+| D-21j | "제휴 점포" 배지 범위 — **결정: 그 계정이 여는 모든 모임.** "계정 미확인" 대신 보이고 확인된 호스트(`is_trust_verified`)로 센다 | JT-312b | |
+| D-21k | 점포와 제휴 장소 — **결정: 1대 1.** 제휴 장소 하나에 점포 계정 하나만 연결한다 | JT-312b | |
 | D-18 | 성능 목표 수치 — **결정: 모바일 4G 프로파일에서 첫 카드 2.5초, LCP 2.5초, CLS 0.1 이하(JT-905)** | JT-905 | docx 8.1 |
 
 ---

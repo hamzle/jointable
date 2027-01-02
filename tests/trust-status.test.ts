@@ -40,6 +40,11 @@ describe("store host (JT-312)", () => {
       address: "Seoul Mapo-gu 1",
       url: "https://map.naver.com/p/1",
       urlKind: "naver_map",
+      partner: null,
+    });
+    expect(toTrustStore({ ...row, partner: { name_ko: "연남 한상", name_en: "Yeonnam Hansang" } })?.partner).toEqual({
+      nameKo: "연남 한상",
+      nameEn: "Yeonnam Hansang",
     });
   });
 
@@ -56,6 +61,11 @@ describe("store host (JT-312)", () => {
     expect(canHost(summary)).toBe(true);
     expect(isVerifiedHost(summary)).toBe(false);
     expect(canHost({ ...summary, store: null })).toBe(false);
+  });
+
+  it("a store linked to a partner place is a verified host (D-21j)", () => {
+    const store = toTrustStore({ ...row, partner: { name_ko: "연남 한상", name_en: null } });
+    expect(isVerifiedHost({ accounts: [], phone: false, idDocument: false, store })).toBe(true);
   });
 });
 

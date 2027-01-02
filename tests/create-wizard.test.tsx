@@ -153,6 +153,15 @@ describe("Your store tab (JT-312)", () => {
     expect(venuesForTab(drink, "store", withStore, approvals)).toEqual([]);
   });
 
+  it("shows the partner place linked to my store in Your store, and keeps it under partner places (JT-312b)", () => {
+    const linked = venue("partner-restaurant", "restaurant", "partner", { mine: true });
+    const list = [linked, venue("partner-bar", "bar", "partner")];
+    expect(venueTabs(meal, list)).toEqual(["store", "partner", "confirmed", "request"]);
+    expect(ids(venuesForTab(meal, "store", list, approvals))).toEqual(["partner-restaurant"]);
+    expect(ids(venuesForTab(meal, "partner", list, approvals))).toEqual(["partner-restaurant"]);
+    expect(isNonPartnerFlow(meal, linked)).toBe(false);
+  });
+
   it("never lists my store under partner or confirmed places, and uses partner time rules", () => {
     for (const tab of ["partner", "confirmed"] as const) expect(ids(venuesForTab(hotelMeal, tab, withStore, approvals))).not.toContain("my-store");
     expect(isNonPartnerFlow(hotelMeal, store)).toBe(false);

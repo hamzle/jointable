@@ -31,7 +31,9 @@ export async function loadTrust(db: Db, userId: string): Promise<TrustSummary> {
       .limit(1),
     db
       .from("store_hosts")
-      .select("store_url, url_kind, venues(name_ko, venue_type, area_code, address)")
+      .select(
+        "store_url, url_kind, venues!store_hosts_venue_id_fkey(name_ko, venue_type, area_code, address), partner:venues!store_hosts_partner_venue_id_fkey(name_ko, name_en)",
+      )
       .eq("user_id", userId)
       .maybeSingle(),
   ]);

@@ -569,17 +569,23 @@ isOneToOne: false
                   ]
                 },"store_hosts": {
                   Row: {
-                    "created_at": string,"store_url": string,"updated_at": string,"url_kind": string,"user_id": string,"venue_id": string
+                    "created_at": string,"linked_at": string | null,"partner_venue_id": string | null,"store_url": string,"updated_at": string,"url_kind": string,"user_id": string,"venue_id": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"store_url": string,"updated_at"?: string,"url_kind": string,"user_id": string,"venue_id": string
+                    "created_at"?: string,"linked_at"?: string | null,"partner_venue_id"?: string | null,"store_url": string,"updated_at"?: string,"url_kind": string,"user_id": string,"venue_id": string
                   }
                   Update: {
-                    "created_at"?: string,"store_url"?: string,"updated_at"?: string,"url_kind"?: string,"user_id"?: string,"venue_id"?: string
+                    "created_at"?: string,"linked_at"?: string | null,"partner_venue_id"?: string | null,"store_url"?: string,"updated_at"?: string,"url_kind"?: string,"user_id"?: string,"venue_id"?: string
                   }
                   Relationships: [
                     {
+      foreignKeyName: "store_hosts_partner_venue_id_fkey"
+      columns: ["partner_venue_id"]
+isOneToOne: true
+      referencedRelation: "venues"
+      referencedColumns: ["id"]
+    },{
       foreignKeyName: "store_hosts_user_id_fkey"
       columns: ["user_id"]
 isOneToOne: true
@@ -810,7 +816,7 @@ isOneToOne: false
           Views: {
             "slot_roster": {
                   Row: {
-                    "age_group": string | null,"first_name": string | null,"gender": string | null,"id_verified": boolean | null,"nationality": string | null,"role": string,"shares_social": boolean,"slot_id": string,"sns_verified": boolean | null,"status": string,"user_id": string,"verified_visits": number
+                    "age_group": string | null,"first_name": string | null,"gender": string | null,"id_verified": boolean | null,"nationality": string | null,"role": string,"shares_social": boolean,"slot_id": string,"sns_verified": boolean | null,"status": string,"store_partner": boolean | null,"user_id": string,"verified_visits": number
                   }
                   ComputedFields: never
                   Relationships: [
@@ -830,6 +836,9 @@ isOneToOne: false
                            },
 "admin_cancel_slot":
 { Args: { "p_note": string,"p_operator": string,"p_reason": string,"p_report_id"?: string,"p_slot_id": string }; Returns: Json
+                           },
+"admin_link_store":
+{ Args: { "p_operator": string,"p_user_id": string,"p_venue_id": string }; Returns: Json
                            },
 "admin_replace_walk_times":
 { Args: { "p_hotel_id": string,"p_operator": string,"p_rows": Json }; Returns: Json
@@ -866,6 +875,9 @@ isOneToOne: false
                            },
 "admin_set_user_suspension_core":
 { Args: { "p_note": string,"p_operator": string,"p_report_id"?: string,"p_suspend": boolean,"p_user_id": string }; Returns: Json
+                           },
+"admin_unlink_store":
+{ Args: { "p_operator": string,"p_user_id": string }; Returns: Json
                            },
 "am_i_operator":
 { Args: Record<PropertyKey, never>; Returns: boolean

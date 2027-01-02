@@ -1,6 +1,6 @@
 "use client";
 
-import { ExternalLink, Pencil, Store } from "lucide-react";
+import { ExternalLink, Handshake, Pencil, Store } from "lucide-react";
 import { useLocale, useTranslations } from "next-intl";
 import * as React from "react";
 
@@ -28,6 +28,7 @@ export type StoreArea = { code: string; label: string };
  */
 export function StoreHost({ store, areas }: { store: TrustStore | null; areas: StoreArea[] }) {
   const t = useTranslations("trust.store");
+  const locale = useLocale();
   const [editing, setEditing] = React.useState(false);
   const [removing, setRemoving] = React.useState(false);
   const area = store ? areas.find((a) => a.code === store.areaCode)?.label : undefined;
@@ -59,6 +60,12 @@ export function StoreHost({ store, areas }: { store: TrustStore | null; areas: S
             {t(`urlKinds.${store.urlKind}`)}
             <ExternalLink {...ICON_PROPS} className="size-4" />
           </a>
+          {store.partner ? (
+            <p className="flex items-start gap-2 text-body-sm text-ink" data-testid="store-partner">
+              <Handshake {...ICON_PROPS} className="mt-0.5 size-4 shrink-0 text-soju-700" />
+              {t("partner", { place: locale === "ko" ? store.partner.nameKo : (store.partner.nameEn ?? store.partner.nameKo) })}
+            </p>
+          ) : null}
           <p className="text-caption text-muted-foreground">{t("visible")}</p>
           <Button variant="quiet" className="w-full" onClick={() => setRemoving(true)}>
             {t("remove")}

@@ -10,6 +10,7 @@ import { dayLabel, timeLabel } from "@/lib/slot/when";
 import { cn } from "@/lib/utils";
 import { ProfileChip, type ProfileChipProps } from "./profile-chip";
 import { TableMeter, type MeterParticipant } from "./table-meter";
+import { hostTrustKinds } from "@/lib/trust/kinds";
 import { TrustBadge } from "./trust-badge";
 import { VenueBadge } from "./venue-badge";
 import { WomenOnlyTag } from "./women-only-tag";
@@ -38,7 +39,7 @@ export type SlotCardData = {
   min: number;
   max: number;
   participants?: MeterParticipant[];
-  host: ProfileChipProps & { snsVerified?: boolean; idVerified?: boolean };
+  host: ProfileChipProps & { snsVerified?: boolean; idVerified?: boolean; storePartner?: boolean };
   womenOnly: boolean;
   benefit?: string | null;
   /** ISO 639-1 대문자(EN, KO ...) */
@@ -129,9 +130,9 @@ export function SlotCard({
 
       <div className="relative z-10 flex flex-wrap items-center gap-x-2 self-start">
         <ProfileChip {...slot.host} />
-        {slot.host.snsVerified ? <TrustBadge kind="account" /> : null}
-        {slot.host.idVerified ? <TrustBadge kind="id" /> : null}
-        {!slot.host.snsVerified && !slot.host.idVerified ? <TrustBadge kind="unverified" /> : null}
+        {hostTrustKinds(slot.host).map((kind) => (
+          <TrustBadge key={kind} kind={kind} />
+        ))}
       </div>
 
       {slot.womenOnly || slot.benefit || languageName || slot.venueSource ? (

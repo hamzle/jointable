@@ -99,7 +99,11 @@
       "ACCOUNT_MISMATCH": "This isn't the account saved here.",
       "INVALID_STORE_URL": "Use a Google Maps, Naver Map or KakaoMap link, or your https website. Short links aren't accepted.",
       "NOT_STORE_HOST": "You're not hosting as a store.",
-      "STORE_HAS_TABLES": "Cancel your store's upcoming tables first."
+      "STORE_HAS_TABLES": "Cancel your store's upcoming tables first.",
+      "STORE_NOT_FOUND": "This account isn't hosting as a store anymore.",
+      "STORE_ALREADY_LINKED": "This store is already linked to a partner place. Unlink it first.",
+      "VENUE_ALREADY_LINKED": "Another store is already linked to this place.",
+      "STORE_NOT_LINKED": "This store isn't linked to a partner place."
     },
     "accountRestricted": {
       "title": "You can't host tables right now",
@@ -291,6 +295,10 @@
       "id": {
         "label": "ID verified",
         "explain": "A verification provider confirmed this person's identity. It doesn't guarantee safety."
+      },
+      "store": {
+        "label": "Partner store",
+        "explain": "JoinTable checked this business and linked it to a partner place. It doesn't guarantee safety."
       },
       "unverified": {
         "label": "Account not verified",
@@ -648,7 +656,8 @@
         "storeType": "Choose a store type.",
         "area": "Choose an area.",
         "address": "Enter the address (up to 200 characters)."
-      }
+      },
+      "partner": "Linked to {place}, a JoinTable partner. Tables you host there use its QR check-in and benefits, and guests see a Partner store badge."
     }
   },
   "requestPlace": {
@@ -1069,7 +1078,8 @@
       "users": "Users",
       "tables": "Tables",
       "venues": "Places",
-      "hotels": "Hotels"
+      "hotels": "Hotels",
+      "stores": "Stores"
     },
     "reports": {
       "title": "Reports",
@@ -1543,6 +1553,43 @@
         "save": "{count, plural, =0 {Remove all walk times} one {Save # walk time} other {Save # walk times}}",
         "saved": "{count, plural, =0 {Walk times removed.} one {Saved # walk time.} other {Saved # walk times.}}"
       }
+    },
+    "stores": {
+      "title": "Stores",
+      "description": "Accounts hosting as a store. Link a store to its partner place to give it the Partner store badge, QR check-in and benefits.",
+      "listTitle": "Store accounts",
+      "caption": "{count, plural, one {# store} other {# stores}}",
+      "captionLimited": "Showing the first {count} stores",
+      "columns": {
+        "name": "Store",
+        "type": "Type",
+        "area": "Area",
+        "partner": "Partner place",
+        "since": "Hosting since"
+      },
+      "notLinked": "Not linked",
+      "empty": "No stores yet.",
+      "listError": "We couldn't load the stores. Try again.",
+      "error": "We couldn't load this store. Try again.",
+      "back": "All stores",
+      "notFound": "Store not found",
+      "owner": "Account",
+      "address": "Address",
+      "link": "Store link",
+      "linkedAt": "Linked {date}",
+      "linkTitle": "Link to a partner place",
+      "linkBody": "The store's own place closes and the store hosts at the partner place, with its QR check-in and benefits. Other hosts can still use the partner place. The store needs to finish or cancel its upcoming tables at its own place first.",
+      "venue": "Partner place",
+      "venuePlaceholder": "Choose a place",
+      "noOptions": "Every active partner place is already linked to a store.",
+      "linkSubmit": "Link store",
+      "linked": "Store linked",
+      "unlinkTitle": "Unlink from the partner place",
+      "unlinkBody": "The Partner store badge goes away and the store's own place opens again. Tables already hosted at the partner place stay.",
+      "unlinkConfirm": "I understand",
+      "unlinkSubmit": "Unlink store",
+      "unlinked": "Store unlinked",
+      "invalid": "Choose a partner place."
     },
     "requests": {
       "title": "Place requests",

@@ -20,6 +20,8 @@ export type DetailMember = ProfileChipProps & {
   role: "host" | "guest";
   snsVerified: boolean;
   idVerified: boolean;
+  /** 제휴 점포(D-21j, JT-312b) */
+  storePartner: boolean;
 };
 
 export type SlotDetail = {
@@ -82,7 +84,7 @@ export async function loadSlotDetail(
   const [rosterRes, walkRes, benefitRes] = await Promise.all([
     db
       .from("slot_roster")
-      .select("user_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified")
+      .select("user_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified, store_partner")
       .eq("slot_id", id),
     context?.kind === "hotel"
       ? db
@@ -118,6 +120,7 @@ export async function loadSlotDetail(
               verifiedVisits: m.verified_visits ?? 0,
               snsVerified: m.sns_verified ?? false,
               idVerified: m.id_verified ?? false,
+              storePartner: m.store_partner ?? false,
             } satisfies DetailMember,
           ]
         : [],

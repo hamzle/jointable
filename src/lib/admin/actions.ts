@@ -6,6 +6,7 @@ import type { HotelInput } from "./hotel-fields";
 import { rotateHotelCode, saveHotel, type SaveHotelResult } from "./hotels";
 import { verifyMfa, type MfaVerifyResult } from "./mfa";
 import { setReportStatus, type ReportStatus } from "./reports";
+import { linkStore, unlinkStore } from "./stores";
 import { cancelSlot, type CancelReason, type CancelSlotResult } from "./tables";
 import { setUserSuspension, type SuspensionResult } from "./users";
 import { resolveVerification, type ResolveVerificationInput } from "./social-verifications";
@@ -97,6 +98,16 @@ export async function saveHotelAction(input: HotelInput): Promise<OperatorAction
 /** 로비 코드 재발급(JT-809). 이전에 인쇄한 로비 QR은 더 이상 숙소로 연결되지 않는다 */
 export async function rotateHotelCodeAction(input: { hotelId: string }): Promise<OperatorActionResult<Record<string, never>>> {
   return rotateHotelCode(input);
+}
+
+/** 점포 계정을 제휴 장소에 연결(JT-312b, D-21i~k). 점포의 자기 장소는 닫힌다 */
+export async function linkStoreAction(input: { userId: string; venueId: string }): Promise<OperatorActionResult<{ venueId: string }>> {
+  return linkStore(input);
+}
+
+/** 점포와 제휴 장소의 연결 해제(JT-312b). 점포의 자기 장소가 다시 열린다 */
+export async function unlinkStoreAction(input: { userId: string }): Promise<OperatorActionResult<Record<string, never>>> {
+  return unlinkStore(input);
 }
 
 /** 장소 요청 처리 시작(JT-805): new → contacting. 처리한 운영자가 기록된다 */

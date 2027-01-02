@@ -99,7 +99,11 @@
       "ACCOUNT_MISMATCH": "여기 저장한 계정이 아니에요.",
       "INVALID_STORE_URL": "구글 지도, 네이버 지도, 카카오맵 주소나 https 홈페이지 주소를 입력하세요. 단축 주소는 받지 않아요.",
       "NOT_STORE_HOST": "점포 호스트로 등록되어 있지 않아요.",
-      "STORE_HAS_TABLES": "점포에서 열린 예정 테이블을 먼저 취소하세요."
+      "STORE_HAS_TABLES": "점포에서 열린 예정 테이블을 먼저 취소하세요.",
+      "STORE_NOT_FOUND": "이 계정은 더 이상 점포 호스트가 아니에요.",
+      "STORE_ALREADY_LINKED": "이미 제휴 장소에 연결된 점포예요. 먼저 연결을 해제하세요.",
+      "VENUE_ALREADY_LINKED": "이 장소에는 이미 다른 점포가 연결돼 있어요.",
+      "STORE_NOT_LINKED": "제휴 장소에 연결되지 않은 점포예요."
     },
     "accountRestricted": {
       "title": "지금은 모임을 열 수 없어요",
@@ -291,6 +295,10 @@
       "id": {
         "label": "본인 인증",
         "explain": "본인 인증 업체를 통해 본인임을 확인했어요. 안전을 보장하는 것은 아니에요."
+      },
+      "store": {
+        "label": "제휴 점포",
+        "explain": "JoinTable이 점포를 확인하고 제휴 장소에 연결했어요. 안전을 보장하지는 않아요."
       },
       "unverified": {
         "label": "계정 미확인",
@@ -648,7 +656,8 @@
         "storeType": "점포 유형을 고르세요.",
         "area": "지역을 고르세요.",
         "address": "주소를 입력하세요(200자 이내)."
-      }
+      },
+      "partner": "JoinTable 제휴 장소 {place}에 연결됐어요. 그곳에서 여는 모임은 장소 QR 체크인과 혜택을 쓰고, 게스트에게 \"제휴 점포\" 배지가 보여요."
     }
   },
   "requestPlace": {
@@ -1069,7 +1078,8 @@
       "users": "사용자",
       "tables": "모임",
       "venues": "장소",
-      "hotels": "숙소"
+      "hotels": "숙소",
+      "stores": "점포"
     },
     "reports": {
       "title": "신고",
@@ -1543,6 +1553,43 @@
         "save": "{count, plural, =0 {도보 시간 모두 지우기} other {도보 시간 #개 저장}}",
         "saved": "{count, plural, =0 {도보 시간을 지웠어요.} other {도보 시간 #개를 저장했어요.}}"
       }
+    },
+    "stores": {
+      "title": "점포",
+      "description": "점포 호스트로 전환한 계정이에요. 점포를 제휴 장소에 연결하면 \"제휴 점포\" 배지, QR 체크인, 혜택을 쓸 수 있어요.",
+      "listTitle": "점포 계정",
+      "caption": "점포 {count}개",
+      "captionLimited": "처음 {count}개 점포만 보여요",
+      "columns": {
+        "name": "점포",
+        "type": "유형",
+        "area": "지역",
+        "partner": "제휴 장소",
+        "since": "전환일"
+      },
+      "notLinked": "연결 안 됨",
+      "empty": "아직 점포가 없어요.",
+      "listError": "점포 목록을 불러오지 못했어요. 다시 시도하세요.",
+      "error": "점포를 불러오지 못했어요. 다시 시도하세요.",
+      "back": "점포 목록",
+      "notFound": "점포를 찾을 수 없어요",
+      "owner": "계정",
+      "address": "주소",
+      "link": "점포 주소",
+      "linkedAt": "{date} 연결",
+      "linkTitle": "제휴 장소에 연결",
+      "linkBody": "점포의 자기 장소는 닫히고, 점포는 제휴 장소에서 QR 체크인과 혜택으로 모임을 열어요. 제휴 장소는 다른 호스트도 계속 쓸 수 있어요. 점포의 자기 장소에 예정 모임이 있으면 먼저 끝나거나 취소돼야 해요.",
+      "venue": "제휴 장소",
+      "venuePlaceholder": "장소 선택",
+      "noOptions": "활성 제휴 장소가 모두 다른 점포에 연결돼 있어요.",
+      "linkSubmit": "점포 연결",
+      "linked": "점포를 연결했어요",
+      "unlinkTitle": "제휴 장소 연결 해제",
+      "unlinkBody": "\"제휴 점포\" 배지가 없어지고 점포의 자기 장소가 다시 열려요. 제휴 장소에서 이미 연 모임은 그대로예요.",
+      "unlinkConfirm": "이해했어요",
+      "unlinkSubmit": "연결 해제",
+      "unlinked": "연결을 해제했어요",
+      "invalid": "제휴 장소를 선택하세요."
     },
     "requests": {
       "title": "장소 요청",
