@@ -350,12 +350,13 @@
 - **결과** 마이그레이션 `20270111000000_host_qualification.sql`: `can_host(uuid)`(service role만, SNS 연결 또는 본인 인증), `create_slot_core`·`request_venue_slot_core`의 5번 검사만 `can_host`로 교체(나머지 본문 동일). `is_trust_verified`는 확인 배지 뜻으로 남긴다. 앱: `loadHostAccess`·장소 요청 게이트가 미인증 SNS도 센다, 게이트 문구 "Add a social account to host"/"Add an account", 신뢰 화면 세 가지 자격 문구(`isVerifiedHost`), `TrustBadge kind="unverified"`("Account not verified", 중립색)를 카드 호스트·상세 명단 호스트에 표시. 테스트: pgTAP `host_qualification.test.sql`(자격·여성 전용·장소 요청·명단 배지), 권한 카탈로그, Vitest(게이트·배지·카드·자격 판정), E2E `host-gate`·`trust`·`admin-social-verifications` 갱신.
 
 ### JT-311 호스트 링크 공개 (D-21)
-- **상태** Todo · **선행** JT-310, JT-211 · **참조** 01 BR-16, 02 `get_slot_social_links`, 03 3.4
+- **상태** Done(2027-01-02) · **선행** JT-310, JT-211 · **참조** 01 BR-16, 02 `get_slot_social_links`, 03 3.4
 - **범위** 호스트의 SNS(개인)·점포 주소(점포)를 로그인 사용자에게 합류 전에도 항상 보여 준다(호스트의 모임별 공개 토글 제거. 게스트 토글은 유지). Women Only 모임의 비참가 비여성 비공개 규칙(BR-16)은 유지한다. 링크는 "외부 사이트로 이동" 표시와 함께 새 창. 비로그인은 보이지 않는다(D-2).
 - **인수 조건**
   - Given 로그인 사용자와 SNS가 있는 호스트, When 합류 전 상세를 보면, Then 호스트 링크가 보인다.
   - Given 비로그인 방문자, When 상세를 보면, Then 호스트 링크가 보이지 않는다.
   - Given 게스트가 공개를 켜지 않았으면, When 다른 게스트가 보면, Then 그 게스트 SNS는 보이지 않는다.
+- **결과** 마이그레이션 `20270112000000_host_links_public.sql`: 트리거 `participants_host_always_shares`가 호스트 참가 행의 `share_social`을 항상 true로 두고(개설·승계·공개 끄기·연결 삭제 모두), `get_slot_social_links`는 호스트 계정을 토글과 관계없이 로그인 사용자에게 돌려준다(Women Only·차단 규칙 유지, 게스트는 상호 공개 그대로). 앱은 개설 4단계 토글과 검토 줄을 안내 문구로 바꾸고, 상세와 Me 내 일정 카드에서 호스트에게는 토글 대신 안내를 보인다. 점포 주소 공개는 점포 호스트(JT-312)에서 같은 규칙으로 붙인다. 테스트: pgTAP `host_links_public.test.sql`, Vitest(개설·상세·내 일정), E2E(`social.spec.ts` 호스트 공개 끔 상태로 합류 전 열람, `create-who.spec.ts`).
 
 ### JT-312 점포 호스트 (D-21)
 - **상태** Todo · **선행** JT-310, JT-807 · **참조** 01 G22, 03 3.4

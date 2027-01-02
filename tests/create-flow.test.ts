@@ -16,7 +16,6 @@ const input: CreateInput = {
   max: 6,
   womenOnly: false,
   similarAge: true,
-  shareSocial: true,
   language: "EN",
   title: "Bibimbap night",
   note: "",

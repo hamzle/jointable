@@ -31,7 +31,7 @@ const place = (extra: Partial<CreateVenue> = {}): CreateVenue => ({
 });
 const approval = (partyMax: number) => ({ requestId: "r", categoryCode: "dining_meal", venueId: "v", start: "", end: "", partyMax });
 
-const ctx: WhoContext = { categoryCode: "dining_meal", seatCap: SEATS_MAX, canWomenOnly: true, canShareSocial: true };
+const ctx: WhoContext = { categoryCode: "dining_meal", seatCap: SEATS_MAX, canWomenOnly: true };
 const valid: WhoInput = { ...defaultWho(meal, SEATS_MAX, ["KO"]), title: "Bibimbap night" };
 
 describe("details schema map", () => {
@@ -62,7 +62,7 @@ describe("details schema map", () => {
 describe("whoErrors", () => {
   it("passes the defaults with a title", () => {
     expect(whoErrors(valid, ctx)).toEqual({});
-    expect(valid).toMatchObject({ min: 4, max: 6, language: "KO", womenOnly: false, shareSocial: false });
+    expect(valid).toMatchObject({ min: 4, max: 6, language: "KO", womenOnly: false });
   });
 
   it("stops min=5, max=4 at max", () => {
@@ -76,11 +76,8 @@ describe("whoErrors", () => {
     expect(whoErrors({ ...valid, max: 5 }, { ...ctx, seatCap: 4 })).toEqual({ max: "seatCap" });
   });
 
-  it("refuses women only and sharing when the host can't use them", () => {
+  it("refuses women only when the host can't use it", () => {
     expect(whoErrors({ ...valid, womenOnly: true }, { ...ctx, canWomenOnly: false })).toEqual({ womenOnly: "womenOnly" });
-    expect(whoErrors({ ...valid, shareSocial: true }, { ...ctx, canShareSocial: false })).toEqual({
-      shareSocial: "shareSocial",
-    });
   });
 
   it("checks title, note and language", () => {

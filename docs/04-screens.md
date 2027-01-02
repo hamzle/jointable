@@ -221,7 +221,7 @@
   - 조회는 `src/lib/slot/social.ts`: 로그인 사용자만 `get_slot_social_links`를 부르고(비로그인은 호출 없이 배지만), 결과를 참가자별로 묶는다. 내 계정 유무는 본인 `social_links` 행 수로 판단한다.
   - 계정이 열람 가능한 참가자 행에만 "View accounts"가 붙고, 시트에 플랫폼·계정 ID·인증 배지가 보인다. 링크는 `src/lib/social/url.ts`가 만든다(Instagram, Facebook, X, Threads, TikTok). LINE·KakaoTalk·WeChat은 공개 프로필 URL이 없어 "Copy ID"로 대체한다(06 I-9).
   - "Open"을 누르면 같은 시트 안에서 "You're leaving JoinTable" 안내로 바뀌고, "Continue to {platform}"이 새 탭(`noopener noreferrer`)으로 연다.
-  - 공개 토글은 참가자 목록 아래에 있다. 비로그인이면 없고, 참여 전에는 참여할 수 있을 때만 보인다. 참여 전 값은 "Join this table"이 `join_slot(p_share_social)`로 넘긴다(첫 참여 안내·교체 대화상자를 거쳐도 유지, 로그인 후 재개된 참여는 비공개). 참여 후에는 `set_social_sharing`을 부르고 응답 뒤에 값이 바뀐 다음 다시 조회한다(낙관적 UI 없음).
+  - 공개 토글은 참가자 목록 아래에 있다. 호스트에게는 토글 대신 "You're the host, so people who are signed in can see your social account."를 보인다(D-21, JT-311. Me의 내 일정 카드도 같다). 비로그인이면 없고, 참여 전에는 참여할 수 있을 때만 보인다. 참여 전 값은 "Join this table"이 `join_slot(p_share_social)`로 넘긴다(첫 참여 안내·교체 대화상자를 거쳐도 유지, 로그인 후 재개된 참여는 비공개). 참여 후에는 `set_social_sharing`을 부르고 응답 뒤에 값이 바뀐 다음 다시 조회한다(낙관적 UI 없음).
   - 계정이 없으면 비활성 + "Add an account in Me"(`/me`)이며 서버를 부르지 않는다(G6). 시작 후에는 켤 수 없고("Sharing can't be turned on after the table starts.") 끄기만 된다.
 - **교체(스왑) 대화상자:** `join_slot`이 `TIME_CONFLICT`를 반환하면 열린다.
 
@@ -277,7 +277,7 @@
  Seats to confirm  [ - 4 + ]   Max seats  [ - 6 + ]
  [ ] Women only (female hosts only)
  [ ] Prefer similar ages
- [ ] Share my social accounts with this table
+ People who are signed in can see your social account before they join this table.
  Language [EN ▾]   Title [____]   Note [____]
  Step 5 of 5   Review
  Summary + "Free cancel until {start - 2h}".

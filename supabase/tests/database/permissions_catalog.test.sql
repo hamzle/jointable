@@ -177,6 +177,7 @@ SELECT set_eq(
   ('normalize_display_name(text)', '001'),
   ('notifications_set_email_state()', '001'),
   ('oauth_verification_platforms()', '001'),
+  ('participants_host_always_shares()', '001'),
   ('participants_sync_checked_in_count()', '001'),
   ('perform_check_in(uuid,uuid)', '001'),
   ('promote_next_host(uuid)', '001'),

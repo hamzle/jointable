@@ -49,8 +49,9 @@ test("a male host sees Women only off with the reason", async ({ page }) => {
   const womenOnly = page.getByRole("switch", { name: "Women only" });
   await expect(womenOnly).toBeDisabled();
   await expect(page.getByText("Women-only tables can be hosted by people who chose Female.")).toBeVisible();
-  await expect(page.getByRole("switch", { name: /Share my social accounts/ })).toBeDisabled();
-  await expect(page.getByText("Add a social account first to share it.")).toBeVisible();
+  // 호스트 계정은 항상 공개라 토글 대신 안내(JT-311)
+  await expect(page.getByRole("switch", { name: /Share my social accounts/ })).toHaveCount(0);
+  await expect(page.getByTestId("host-link-note")).toBeVisible();
   expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([]);
 });
 

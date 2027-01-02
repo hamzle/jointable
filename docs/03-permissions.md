@@ -93,8 +93,8 @@
 | 방문 횟수(`verified_visits`) | `users` | `slot_roster` | `slot_roster` | 전체 |
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
 | 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
-| SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 호스트가 공개를 켠 경우 로그인 후 | 전체 |
-| 호스트 링크(D-21, JT-311·312 예정) | 전체 | 호스트의 SNS·점포 주소는 로그인 사용자에게 토글 없이 공개(Women Only는 BR-16 유지) | 안 보임 | 전체 |
+| SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 안 보임(호스트 계정은 로그인 후 보임) | 전체 |
+| 호스트 링크(D-21) | 전체 | 호스트의 SNS는 로그인 사용자에게 토글 없이 공개(JT-311, Women Only·차단은 BR-16 유지). 점포 주소는 JT-312 예정 | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
 
@@ -136,7 +136,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
 | 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |
 | 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `no_show_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
-| 트리거 함수 | `notifications_set_email_state` `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
+| 트리거 함수 | `notifications_set_email_state` `participants_host_always_shares`(JT-311) `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
 
 내부 도우미와 트리거 함수는 service role에 EXECUTE가 남아 있지만(Supabase 기본값) 앱은 부르지 않는다.
 

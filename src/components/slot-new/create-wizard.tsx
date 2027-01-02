@@ -127,7 +127,6 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
     categoryCode: category?.code ?? "",
     seatCap: cap,
     canWomenOnly: host.gender === "female",
-    canShareSocial: host.hasSocialLink,
   };
   const errors = who && whoChecked ? whoErrors(who, whoCtx) : {};
 
@@ -191,7 +190,6 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
         max: who.max,
         womenOnly: who.womenOnly,
         similarAge: who.similarAge,
-        shareSocial: who.shareSocial,
         language: who.language,
         title: who.title,
         note: who.note,
@@ -306,7 +304,6 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
           group={category.group}
           cap={cap}
           canWomenOnly={whoCtx.canWomenOnly}
-          canShareSocial={whoCtx.canShareSocial}
         />
       ) : step === 5 && category && venue && start && who ? (
         <StepReview
@@ -349,7 +346,7 @@ export function CreateWizard({ categories, venues, approvals, host, requestId = 
   );
 }
 
-const WHO_ORDER: WhoField[] = ["min", "max", "womenOnly", "similarAge", "shareSocial", "language", "title", "note", "details"];
+const WHO_ORDER: WhoField[] = ["min", "max", "womenOnly", "similarAge", "language", "title", "note", "details"];
 
 function StepWho({
   value,
@@ -359,7 +356,6 @@ function StepWho({
   group,
   cap,
   canWomenOnly,
-  canShareSocial,
 }: {
   value: WhoInput;
   onChange: (next: WhoInput) => void;
@@ -369,7 +365,6 @@ function StepWho({
   group: string;
   cap: number;
   canWomenOnly: boolean;
-  canShareSocial: boolean;
 }) {
   const t = useTranslations("createSlot.who");
   const tLang = useTranslations("onboarding.languageNames");
@@ -424,15 +419,9 @@ function StepWho({
         onChange={(v) => set("similarAge", v)}
         error={error("similarAge")}
       />
-      <Toggle
-        field="shareSocial"
-        label={t("shareSocial", { group })}
-        hint={canShareSocial ? t("shareSocialHint") : t("shareSocialReason")}
-        checked={value.shareSocial}
-        disabled={!canShareSocial}
-        onChange={(v) => set("shareSocial", v)}
-        error={error("shareSocial")}
-      />
+      <p className="text-body-sm text-muted-foreground" data-testid="host-link-note">
+        {t("hostLinkNote", { group })}
+      </p>
 
       <Field field="language" label={t("language")} error={error("language")}>
         {(props) => (
@@ -925,7 +914,6 @@ function StepReview({
   const options = [
     who.womenOnly ? tWho("womenOnly") : null,
     who.similarAge ? tWho("similarAge") : null,
-    who.shareSocial ? t("sharing") : null,
   ].filter((x): x is string => !!x);
   const rows: [string, string][] = [
     [t("what"), category.label],

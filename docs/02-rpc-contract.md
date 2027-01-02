@@ -128,7 +128,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_main_language` | text | | | `EN` `KO` `JA` `ZH` 등 |
 | `p_meeting_point_text` | text | | NULL | 투어·공연 집결지 설명 |
 | `p_details` | jsonb | | `{}` | 카테고리별 확장 필드 |
-| `p_share_social` | boolean | | false | 호스트 SNS 공개 여부 |
+| `p_share_social` | boolean | | false | 호스트는 항상 공개라 값과 관계없이 true로 저장된다(D-21, JT-311). 앱은 true로 보낸다 |
 
 **검사 순서 (위에서부터 처음 걸리는 코드가 반환됨)**
 
@@ -155,7 +155,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 **부작용**
 - `slots` 생성: `cancel_deadline = start − 2h`, `confirm_deadline = start − confirm_hours_before`(제휴 기본 1시간, 비제휴 3시간), **`checkin_method` 확정**(제휴 장소이고 카테고리가 `venue_qr`면 `venue_qr`, 그 외 `host_code`), `venue_source` 스냅샷, `approval_id`, 카테고리가 `requires_ticket`이면 `ticket_policy='each_buys_own'`
 - 승인 요청을 사용한 경우 `venue_requests.used_slot_id` 기록(1회용)
-- 호스트 참가 행(`role='host'`, `status='joined'`, `share_social`), 상태 재계산(`min ≥ 2`이므로 개설 직후는 항상 `open`)
+- 호스트 참가 행(`role='host'`, `status='joined'`, `share_social=true`), 상태 재계산(`min ≥ 2`이므로 개설 직후는 항상 `open`)
 
 ### 2.3 `join_slot`
 
@@ -221,7 +221,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 | `p_platform` | text | ✓ |
 
 **검사:** `AUTH_REQUIRED`. 대상이 없어도 `{ ok: true }`.
-**부작용:** 연결이 하나도 남지 않으면 사용자의 **모든** 참가 행에서 `share_social=false`.
+**부작용:** 연결이 하나도 남지 않으면 사용자의 **모든** 게스트 참가 행에서 `share_social=false`(호스트 행은 트리거가 true로 둔다, JT-311).
 
 ### 2.7 `set_social_sharing`
 
@@ -245,10 +245,10 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 **열람 규칙**
 
 1. 비로그인이면 빈 배열. 본인 계정은 포함하지 않는다.
-2. 해당 참가자가 이 모임에서 공개(`share_social`)를 켠 경우만 반환한다.
-3. 차단 관계(방향 무관)는 제외한다.
-4. 호스트 계정은 호스트가 공개를 켰다면 로그인 사용자 누구나(합류 전 포함) 볼 수 있다.
-5. 게스트 계정은 **나도 참가 중이고 이 모임에서 공개를 켠 경우에만** 볼 수 있다(상호 공개).
+2. 차단 관계(방향 무관)는 제외한다.
+3. 호스트 계정은 토글 없이 로그인 사용자 누구나(합류 전 포함) 볼 수 있다(D-21, JT-311, 마이그레이션 `20270112000000`).
+4. 게스트 계정은 그 게스트가 이 모임에서 공개(`share_social`)를 켰고, **나도 참가 중이며 공개를 켠 경우에만** 볼 수 있다(상호 공개). 호스트는 항상 공개로 센다.
+5. (번호 유지) 호스트에게 `set_social_sharing(false)`를 불러도 `ok`이고 호스트 행은 공개로 남는다(트리거).
 6. Women Only 슬롯은 참가하지 않은 비여성에게 빈 배열.
 
 앱은 `out_platform`과 `out_handle`로 링크 URL을 생성하고 새 창으로 연다.
