@@ -16,7 +16,7 @@
 | 신고 | `reports.status` | `new` `reviewing` `resolved` `dismissed` |
 | 장소 요청 | `venue_requests.status` | `new` `contacting` `approved`(미사용 또는 `used_slot_id` 기록됨) `rejected` `expired` `cancelled` |
 | 체크인 방식 | `slots.checkin_method` | `venue_qr`(제휴 장소) `host_code`(그 외). **개설 시 슬롯에 확정** |
-| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `user_added`(후속, 현재 미사용) |
+| 장소 출처 | `venues.source` | `partner` `curated`(운영자가 승인한 비제휴) `user_added`(개인 호스트가 입력, D-21로 JT-313에서 사용 예정) |
 
 **활성 참가**란 `joined` 또는 `checked_in` 상태를 말한다. 정원, 시간 겹침, 차단 검사는 모두 활성 참가 기준이다.
 
@@ -100,7 +100,7 @@ stateDiagram-v2
   verified_manual --> [*]: remove_social_link
 ```
 
-- `unverified` 계정은 **호스트 자격으로 인정되지 않는다**(`is_trust_verified`).
+- `unverified` 계정은 **호스트 자격으로 인정되지 않는다**(`is_trust_verified`). **D-21로 변경 예정(JT-310):** 미인증 연결도 호스트 자격이 되고, 인증 여부는 배지로만 구분한다. 구현 전까지는 현재 규칙이 유효하다.
 - 연결을 모두 삭제하면 사용자의 모든 참가 행에서 `share_social`이 `false`가 된다.
 - **수동 인증 요청(`social_verification_requests`, JT-502·806, D-12):** `issued`(코드 발급) → `pending`(사용자가 "코드를 적었어요") → `approved`(연결이 `verified_manual`) / `rejected`(사유) 또는 `cancelled`(계정 ID 변경, 같은 플랫폼 새 요청). 코드는 7일 유효하며 만료는 시각으로만 판단한다(크론 없음). 계정마다 열린 요청은 하나다. 운영자는 공개 프로필 소개란에서 코드를 확인하며 캡처를 받거나 저장하지 않는다. 공개 프로필 주소가 없는 LINE·KakaoTalk·WeChat은 대상이 아니다. 처리 목표는 확인 요청 후 24시간.
 
@@ -222,11 +222,11 @@ stateDiagram-v2
 | BR-12 | **장소 수용량:** 같은 장소에서 시간이 겹치는 활성 슬롯 수는 `venues.max_concurrent_slots` 미만이어야 개설 가능. **비제휴 장소는 동시에 1개만** | `create_slot` |
 | BR-13 | **시간대:** 저장 UTC(`TIMESTAMPTZ`), 표시·종료 상한 판정은 `Asia/Seoul` | 앱 + DB |
 | BR-14 | **탈퇴:** 삭제가 아니라 익명화. 본인이 Me에서 바로 한다(정지 중이면 불가). 시작 전 모임에서 빠지고(늦은 취소 아님) 호스트 모임은 승계·취소. 개인정보 칸과 SNS·인증·알림·차단 행을 지우고 지난 기록은 이름 없이 남긴다. 로그인 수단은 Auth soft delete로 없애고 같은 이메일은 새 계정이 된다(D-19, 02 3.18) | `delete_account` + 앱 서버 |
-| BR-15 | **호스트 신뢰 인증:** `host_trust_required` 카테고리는 SNS 인증(`verified_*`) 또는 본인 인증이 1건 이상이어야 개설 가능. 게스트에게는 요구하지 않는다 | `create_slot`, `is_trust_verified` |
-| BR-16 | **SNS 공개:** 기본 비공개, 모임별 동의. 열람은 `get_slot_social_links`만 사용. 호스트가 공개하면 로그인 사용자는 합류 전에도 호스트 계정 열람 가능, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우). Women Only 슬롯은 비참가 비여성에게 비공개 | `get_slot_social_links` |
+| BR-15 | **호스트 신뢰 인증:** `host_trust_required` 카테고리는 SNS 인증(`verified_*`) 또는 본인 인증이 1건 이상이어야 개설 가능. 게스트에게는 요구하지 않는다. **D-21로 변경 예정(JT-310):** SNS 연결(미인증 포함)이나 본인 인증 1건이면 개설, 인증 여부는 "확인됨"/"계정 미확인" 배지 | `create_slot`, `is_trust_verified` |
+| BR-16 | **SNS 공개:** 기본 비공개, 모임별 동의. 열람은 `get_slot_social_links`만 사용. 호스트가 공개하면 로그인 사용자는 합류 전에도 호스트 계정 열람 가능, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우). Women Only 슬롯은 비참가 비여성에게 비공개. **D-21로 변경 예정(JT-311):** 호스트의 SNS·점포 주소는 토글 없이 로그인 사용자에게 항상 공개(게스트 규칙은 그대로) | `get_slot_social_links` |
 | BR-17 | **SNS 변경·삭제:** 계정 ID가 바뀌면 인증 초기화, 연결이 모두 사라지면 모든 모임 공개 해제 | `upsert_social_link`, `remove_social_link` |
 | BR-18 | **카테고리 개설 규칙:** `requires_partner_venue`, `allow_non_partner_venue`, `allowed_venue_types`, `rules`(`min_lead_hours`, `max_lead_hours`, `confirm_hours_before`, `latest_end_local`), `non_partner_rules`를 카테고리 테이블에서 읽어 검증. 카테고리 이름으로 분기하지 않는다 | `create_slot` |
-| BR-19 | **비제휴 장소(운영자 승인):** 제휴가 필요한 카테고리에서 비제휴 장소는 `allow_non_partner_venue`가 켜진 카테고리(현재 `dining_meal`)의 승인된(`approved`) `curated` 장소에서만, ① 호스트의 승인된 요청(1회용, 승인된 시간대·최대 인원 이내) 또는 ② 점포의 상시 허용(`standing_approval`, `max_party_size` 이내)이 있을 때 개설할 수 있다. 없으면 `VENUE_APPROVAL_REQUIRED`, 범위를 벗어나면 `APPROVAL_OUT_OF_RANGE`. 비제휴 주점(`dining_drink`)과 사용자가 직접 추가한 장소(`user_added`)는 허용하지 않는다 | `create_slot`, `request_venue_slot`, `resolve_venue_request` |
+| BR-19 | **비제휴 장소(운영자 승인):** 제휴가 필요한 카테고리에서 비제휴 장소는 `allow_non_partner_venue`가 켜진 카테고리(현재 `dining_meal`)의 승인된(`approved`) `curated` 장소에서만, ① 호스트의 승인된 요청(1회용, 승인된 시간대·최대 인원 이내) 또는 ② 점포의 상시 허용(`standing_approval`, `max_party_size` 이내)이 있을 때 개설할 수 있다. 없으면 `VENUE_APPROVAL_REQUIRED`, 범위를 벗어나면 `APPROVAL_OUT_OF_RANGE`. 비제휴 주점(`dining_drink`)과 사용자가 직접 추가한 장소(`user_added`)는 허용하지 않는다 **D-21로 추가 예정(JT-313):** 개인 호스트는 이 승인 흐름과 별개로 장소 이름·주소를 직접 입력해 열 수 있다(`host_code`, 혜택 없음, 허용 카테고리와 시간 규칙은 D-21c·d) | `create_slot`, `request_venue_slot`, `resolve_venue_request` |
 | BR-20 | **개설 가능 시간:** 최소 여유(기본 3시간)와 최대 여유(카테고리별)를 `activity_categories.rules`에서 읽는다. 비제휴 장소는 요청을 시작 24시간 전까지 해야 하고 개설은 6시간 전까지, 인원 미달 자동 취소는 3시간 전이다 | `create_slot`, `request_venue_slot` |
 | BR-21 | **체크인 방식은 슬롯에 확정:** 제휴 장소이고 카테고리가 `venue_qr`이면 QR, 그 외에는 `host_code`. 방식이 맞지 않는 호출은 `CHECKIN_METHOD_MISMATCH`. QR 경로는 서버가 `slots.checkin_method='venue_qr'`와 장소 일치를 직접 확인한다 | `create_slot`, `issue_checkin_code`, `check_in_with_code` |
 | BR-22 | **방문 인증:** `venue_qr` 슬롯은 체크인 즉시 +1. `host_code` 슬롯은 체크인 인원이 `min`에 도달하는 순간 먼저 체크인한 참가자 전원에게 소급 +1, 이후에는 본인만 +1(지인 계정끼리의 부풀리기 방지) | `perform_check_in` |
@@ -287,9 +287,10 @@ stateDiagram-v2
 | G13 | 검토 | 정원이 찬 모임에 자리가 생겨도 알림이 없다(`slot_unconfirmed`만 있음) | 대기 알림 기능 후속 검토 |
 | G14 | **구현됨** | 승인 후 사용자가 요청을 취소하면 점포에 알리는 일은 운영자가 수동으로 한다(취소된 `approved` 요청: `status='cancelled' AND resolved_at IS NOT NULL`) | JT-805: `/admin/requests?status=notify` 목록과 운영자 첫 화면 건수. 점포 통지는 전화(09 13절) |
 | G15 | **구현됨** | `resolve_venue_request`의 `p_operator`는 앱 서버가 운영자 권한을 검증한 뒤 넘기는 값이었고 DB가 검증하지 않았다 | 앱 가드는 JT-801(`runOperatorAction`이 세션의 운영자 id를 넘기고 감사 로그를 남긴다). 운영자 RPC는 모두 DB에서도 `operators`를 확인한다(`log_admin_action`, `admin_set_report_status`, `admin_set_user_suspension`, `admin_cancel_slot`, `admin_save_venue`, `admin_rotate_venue_qr`, `admin_set_staff_pin`, `admin_save_benefit`, `admin_save_hotel`, `admin_rotate_hotel_code`, JT-805의 `resolve_venue_request`·`set_venue_request_contacting`·`admin_save_curated_venue`) |
-| G16 | 의도적 미구현 | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않는다 | 파일럿 데이터와 법무 확인 후 단계적으로 |
+| G16 | **결정 변경(D-21)** | 사용자가 직접 추가하는 장소(`user_added`)와 비제휴 주점(`dining_drink`의 `allow_non_partner_venue=false`)은 허용하지 않았다 | 개인 호스트의 장소 직접 입력은 허용한다(JT-313, 허용 카테고리는 D-21d). 비제휴 주점의 운영자 승인 흐름은 여전히 만들지 않는다 |
 | G17 | 결정됨(D-13) | 새 요청이 들어왔을 때 운영자에게 알리는 채널이 없다(`notifications`는 사용자 대상) | D-13: 운영자 알림 없이 대기열(`/admin/requests`)과 운영자 첫 화면 건수로 처리한다. 처리 목표는 접수 후 12시간(넘기면 강조). 운영자 알림(이메일 등)은 파일럿 뒤 필요하면 후속 |
 | G18 | **구현됨** | 승인 후 점포가 마음을 바꾸거나 영업을 못 하게 되면 해당 슬롯을 운영자가 강제 취소해야 한다(참가자 정리 포함, S9) | JT-804: `/admin/tables/[id]`에서 `admin_cancel_slot`(사유 `venue_unavailable` 등). 점포 통지는 운영 절차 |
 | G19 | 앱 필요 | 장소가 `flagged`/`blocked`로 바뀌면 클라이언트는 그 장소를 조회할 수 없다. 이미 개설된 슬롯은 유지되므로 화면은 장소 정보를 못 읽는 경우를 처리해야 한다 | 슬롯 카드의 장소 대체 표시 |
 | G20 | 검토 | 승인 시간대는 운영자가 입력한 값이므로, 점포 확인의 정확성은 운영 절차(SOP)에 달려 있다 | 운영 SOP·확인 기록 보관 정책 |
 | G21 | **결정됨(D-9)** | `leave_slot`의 승계 대상은 `joined` 게스트뿐이라, 게스트가 먼저 체크인한 뒤 호스트가 떠나면 모임이 취소되고 그 게스트는 `checked_in`으로 남았다(JT-902에서 확인) | 승계 대상에 체크인한 게스트도 넣는다(`joined`·`checked_in` 중 가장 먼저 합류한 사람). 나가기·정지·탈퇴가 같은 `promote_next_host()`를 쓴다(JT-212) |
+| G22 | **결정됨(D-21), 남는 위험** | 주소만 입력한 호스트·점포는 본인 계정이라는 보장이 없다(남의 SNS·점포 주소로 사칭 가능). 장소 직접 입력 모임은 사적인 장소일 수 있다 | 배지("확인됨"/"계정 미확인"/"제휴 점포")로 게스트가 판단하고, 신고·운영자 정지로 대응한다. 여성 전용 모임의 미확인 호스트 허용 여부는 D-21e. 법무 확인(D-11 호스트 역할)에 포함 |

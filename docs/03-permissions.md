@@ -94,8 +94,11 @@
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
 | 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
 | SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 호스트가 공개를 켠 경우 로그인 후 | 전체 |
+| 호스트 링크(D-21, JT-311·312 예정) | 전체 | 호스트의 SNS·점포 주소는 로그인 사용자에게 토글 없이 공개(Women Only는 BR-16 유지) | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
+
+D-21 구현 때 바뀌는 권한(예정): 점포 주소 저장 RPC와 점포 계정 연결(운영자, service role), 호스트 자격 판정 함수, 장소 직접 입력 개설. 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
 
 `slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 

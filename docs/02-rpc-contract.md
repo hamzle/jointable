@@ -137,7 +137,7 @@ export type RpcResult<T extends object = {}, C extends string = RpcErrorCode> = 
 2a. `TERMS_UPDATED` — 동의한 약관 버전이 현재와 다름(2.1a)
 3. `CATEGORY_DISABLED` — 카테고리가 없거나 `enabled=false`
 4. `ADULT_REQUIRED` — `min_age ≥ 19`인데 성인 확인 없음
-5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음
+5. `HOST_VERIFICATION_REQUIRED` — `host_trust_required`인데 SNS 인증·본인 인증이 모두 없음. **D-21로 변경 예정(JT-310):** SNS 연결(미인증 포함)과 본인 인증이 모두 없을 때만. 장소 직접 입력 개설(JT-313)의 입력·검사 순서와 새 오류 코드는 구현 때 이 절에 추가한다
 6. `VENUE_INVALID` — 장소가 없거나 비활성이거나 `verification_status`가 `approved`가 아니거나 `allowed_venue_types`에 없음
 7. `VENUE_NOT_PARTNER` — 카테고리가 제휴 장소를 요구(`requires_partner_venue`)하는데 비제휴 장소이고, 카테고리의 `allow_non_partner_venue`가 꺼져 있음
 8. `WOMEN_ONLY_HOST_REQUIRED` — Women Only인데 호스트가 `female`이 아님
@@ -704,7 +704,7 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `ALREADY_ONBOARDED` | `complete_onboarding` | 이미 완료 | | 무시하고 진행 |
 | `ADULT_REQUIRED` | `create_slot` `join_slot` | 성인 확인 필요 | | 확인 안내 |
 | `CATEGORY_DISABLED` | `create_slot` | 아직 열리지 않은 카테고리 | | 오류 문구 |
-| `HOST_VERIFICATION_REQUIRED` | `create_slot` | 호스트 인증 없음 | | 인증 안내 화면 |
+| `HOST_VERIFICATION_REQUIRED` | `create_slot` | 호스트 인증 없음(D-21 뒤: SNS 주소도 본인 인증도 없음) | | 인증 안내 화면 |
 | `VENUE_INVALID` | `create_slot` | 장소 불일치 | | 장소 재선택 |
 | `VENUE_NOT_PARTNER` | `create_slot` | 제휴 장소가 필요한 모임인데 비제휴 장소이며, 해당 카테고리가 비제휴를 허용하지 않음 | | 장소 재선택 |
 | `WOMEN_ONLY_HOST_REQUIRED` | `create_slot` | 여성 호스트만 개설 가능 | | 토글 해제 안내 |

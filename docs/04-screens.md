@@ -287,7 +287,7 @@
 
 - 단계는 순서가 있는 내용이므로 "Step N of 5" 표기를 쓴다(이 화면에서만).
 - 카테고리별 추가 필드(`details`)는 Zod 스키마로 검증하고 4단계에 추가로 보여준다(Phase 2 이후: 집결지 핀, 난이도 등).
-- **호스트 인증 게이트:** `HOST_VERIFICATION_REQUIRED`가 반환되거나 사전에 인증이 없으면 1단계 진입 전에 막는 화면을 보여준다.
+- **호스트 인증 게이트:** `HOST_VERIFICATION_REQUIRED`가 반환되거나 사전에 인증이 없으면 1단계 진입 전에 막는 화면을 보여준다. **D-21로 변경 예정(JT-310):** SNS 주소(미인증 포함)나 본인 인증이 있으면 통과하고, 게이트 문구는 "SNS 주소를 입력하면 열 수 있어요"로 바꾼다. 호스트에는 "확인됨"/"계정 미확인"/"제휴 점포" 배지를 보인다(카드, 상세, 명단).
 
 ```
  Verify to host a table
@@ -509,7 +509,7 @@
 
 - 계정 추가: `upsert_social_link`(동의 체크 필수). 삭제: `remove_social_link`(삭제하면 모든 모임의 공개가 꺼진다고 안내).
 - 계정 ID를 바꾸면 인증이 초기화된다고 입력 옆에 안내한다.
-- "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting").
+- "Not verified" 상태의 계정은 **호스트 자격으로 인정되지 않음**을 표시한다("Unverified accounts don't count for hosting"). **D-21로 변경 예정(JT-310):** 미인증 계정도 호스트 자격이 되므로 문구를 "Verify to show a verified badge" 취지로 바꾼다.
 - 인증 시작은 OAuth(X만, D-6, JT-503) 또는 운영자 수동 확인 요청(JT-502). 완료는 서버가 기록한다.
 - 본인 인증은 외부 인증 사업자(Veriff, D-5) 화면으로 이동하고, 완료 웹훅이 결과만 저장한다. 휴대폰 인증은 MVP에서 뺐다.
 
