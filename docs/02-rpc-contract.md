@@ -370,9 +370,9 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `p_url` | text | 점포 주소. `store_url_kind`가 허용해야 한다: https만, 사용자 정보·포트·IP·공백 거절, 단축 URL 거절, 구글 지도(`google.com/maps`, `maps.google.com`)·네이버 지도·카카오맵은 종류를 구분하고 나머지 https는 홈페이지(`website`). 호스트 부분만 소문자로 저장 |
 
 **검사 순서:** `AUTH_REQUIRED` → `PROFILE_INCOMPLETE`(온보딩 전, 정지, 탈퇴) → `INVALID_INPUT`(이름·주소 길이, 점포 유형, 지역) → `INVALID_STORE_URL`.
-**성공:** `{ ok: true, venue_id }`. 그 계정 전용 장소(`venues.source='store'`, `owner_user_id`, `verification_status='approved'`, 좌표 없음, `max_concurrent_slots=1`)를 만들거나 고치고(다시 전환하면 같은 장소를 다시 연다), `store_hosts`에 점포 주소와 종류를 저장한다.
+**성공:** `{ ok: true, venue_id }`. 그 계정 전용 장소(`venues.source='store'`, `owner_user_id`, `verification_status='approved'`, 좌표 없음, `max_concurrent_slots=1`)를 만들거나 고치고(다시 전환하면 같은 장소를 다시 연다. 제휴 장소에 연결된 동안은 닫힌 채로 둔다, JT-312b), `store_hosts`에 점포 주소와 종류를 저장한다. 주인은 닫힌 자기 장소도 읽는다(정책 `read_own_store`, 03 3.1).
 
-`remove_store_host()` — **검사 순서:** `AUTH_REQUIRED` → `NOT_STORE_HOST` → `STORE_HAS_TABLES`(그 점포에 `open`·`confirmed`·`full` 모임이 있음). **성공:** `{ ok: true }`. `store_hosts` 행을 지우고 점포 장소를 비활성으로 둔다(지난 모임은 그대로).
+`remove_store_host()` — **검사 순서:** `AUTH_REQUIRED` → `NOT_STORE_HOST` → `STORE_HAS_TABLES`(그 점포에 `open`·`confirmed`·`full` 모임이 있음). **성공:** `{ ok: true }`. `store_hosts` 행을 지우고(제휴 장소 연결도 함께 끝난다) 점포 장소를 비활성으로 둔다(지난 모임은 그대로).
 
 `get_slot_host_store(p_slot_id)` — 행 배열을 반환한다: `out_user_id`, `out_name`(점포 이름), `out_url`, `out_kind`(`google_maps` `naver_map` `kakao_map` `website`). 비로그인, 호스트 본인, Women Only 슬롯의 비참가 비여성, 차단 관계(방향 무관)면 빈 배열(BR-16). 호스트가 점포 호스트가 아니어도 빈 배열. 점포 주소는 호스트가 되는 조건이라 공개 토글이 없다(D-21 ③).
 
@@ -716,6 +716,19 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 - 환경변수 `VERIFF_API_KEY` `VERIFF_SHARED_SECRET` `VERIFF_BASE_URL`(서버 전용)과 `APP_URL`. 하나라도 없으면 화면에 시작 버튼이 없다.
 - 결과 알림은 보내지 않는다. 화면이 최근 시도 상태를 보여 준다(04 S6).
 
+### 3.21 점포와 제휴 장소 연결 (JT-312b, D-21i·j·k)
+
+마이그레이션 `20270114000000_store_partner_link.sql`. `store_hosts.partner_venue_id`(유일, 장소가 지워지면 NULL)와 `linked_at`(둘은 함께 비거나 함께 찬다). 두 함수 모두 service role만 실행하며 1번 검사는 `NOT_OPERATOR`다. 기록은 감사 로그에 남긴다.
+
+| RPC | 검사(2번부터) | 성공 |
+|---|---|---|
+| `admin_link_store(p_operator, p_user_id, p_venue_id)` | `INVALID_INPUT`(인자 없음) → `STORE_NOT_FOUND`(점포 호스트 아님, 행을 잠근다) → (같은 장소에 이미 연결돼 있으면 그대로 성공) → `STORE_ALREADY_LINKED`(다른 장소에 연결됨, 먼저 해제) → `VENUE_NOT_FOUND`(`source='partner'`이고 활성인 장소만) → `VENUE_ALREADY_LINKED`(다른 점포가 연결됨, 1대 1) → `STORE_HAS_TABLES`(자기 장소에 `open`·`confirmed`·`full` 모임) | `{ ok, venue_id }`. 연결을 기록하고 자기 장소를 닫는다. 점포는 제휴 장소에서 제휴 값(시간 규칙, `venue_qr`, 혜택)으로 연다. 제휴 장소는 다른 호스트도 계속 쓴다 |
+| `admin_unlink_store(p_operator, p_user_id)` | `INVALID_INPUT` → `STORE_NOT_FOUND` → `STORE_NOT_LINKED` | `{ ok }`. 연결을 지우고 자기 장소를 다시 연다. 이미 연 제휴 장소 모임은 그대로 |
+
+**배지(D-21j):** 연결된 점포 계정은 `is_trust_verified`가 `true`이고 `slot_roster.store_partner`가 `true`다. 앱은 그 계정이 호스트인 모든 모임에 "Partner store"(`badges.trust.store`)를 보이고 "Account not verified"는 보이지 않는다(`hostTrustKinds`, `src/lib/trust/kinds.ts`).
+
+**앱 계층:** `/admin/stores`(점포 목록: 이름, 유형, 지역, 연결된 제휴 장소, 전환일. 연결 안 된 점포 먼저, 최대 200개) → `/admin/stores/[user_id]`(계정, 주소, 점포 링크, 연결 상태. 연결: 활성이고 다른 점포에 연결되지 않은 제휴 장소 중 고른다. 해제: 확인 칸 필수). Server Action `linkStoreAction` `unlinkStoreAction` → `runOperatorAction`. 감사: `store.link`(대상 `user`, detail `{ venue_id }`), `store.unlink`(대상 `user`). 점포 이름·주소는 감사 로그에 넣지 않는다. `src/lib/admin/stores.ts`. 사용자 쪽: Me "Store hosting" 카드에 연결된 장소 줄, 개설 "Your store" 탭에 연결된 제휴 장소(04 S5·S6).
+
 ## 4. 오류 코드 총괄
 
 | code | 발생 RPC | 의미 | 부가 필드 | 사용자 처리 |
@@ -764,7 +777,8 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `ACCOUNT_MISMATCH` | `verify_social_oauth` | 제공자에 로그인한 계정이 저장된 계정 ID와 다름 | | 신뢰 인증 화면 안내(`trust.oauthResult.mismatch`) |
 | `INVALID_STORE_URL` | `save_store_host` | 점포 주소가 허용 형식이 아님(http, 단축 URL, IP 등) | | 주소 입력 옆 문구 |
 | `NOT_STORE_HOST` | `remove_store_host` | 점포 호스트가 아님 | | 오류 문구(새로고침) |
-| `STORE_HAS_TABLES` | `remove_store_host` | 점포에 열린 예정 모임이 있음 | | 해제 시트 안내 |
+| `STORE_HAS_TABLES` | `remove_store_host` `admin_link_store` | 점포에 열린 예정 모임이 있음 | | 해제 시트 안내 / 운영자 화면 오류 표시 |
+| `STORE_NOT_FOUND` `STORE_ALREADY_LINKED` `STORE_NOT_LINKED` `VENUE_ALREADY_LINKED` | `admin_link_store` `admin_unlink_store` | 점포 호스트 아님 / 이미 다른 장소에 연결됨 / 연결되지 않음 / 장소에 다른 점포가 연결됨(3.21) | | 운영자 화면 오류 표시, 새로고침 |
 | `CODE_EXPIRED` | `submit_social_verification` `admin_resolve_social_verification` | 코드 유효 기간(7일) 지남 | | 새 코드 받기 안내 |
 | `LINK_CHANGED` | `submit_social_verification` `admin_resolve_social_verification` | 요청 후 계정 ID가 바뀜 | | 새 ID로 다시 요청 안내 |
 | `NON_PARTNER_NOT_ALLOWED` | `request_venue_slot` | 이 카테고리는 비제휴 장소를 허용하지 않음 | | 제휴 장소 선택 안내 |
@@ -778,9 +792,9 @@ SNS 수동 인증. 앱이 일회용 코드를 주고, 사용자는 그 계정의
 | `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` | `admin_set_report_status` | 신고 없음 / 그사이 다른 운영자가 바꿈 / 허용되지 않는 전이 | `status`(STALE) | 운영자 화면 오류 표시, 새로고침 |
 | `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `ACCOUNT_DELETED` | `admin_set_user_suspension` | 자기 자신 / 사용자 없음 / 이미 정지 / 정지 아님 / 탈퇴한 계정 | | 운영자 화면 오류 표시, 새로고침 |
 | `ACCOUNT_SUSPENDED` | `delete_account` `start_identity_verification` | 정지된 계정의 탈퇴(3.18)·본인 인증 시작(3.20) | | 탈퇴 시트에 문구 + 고객지원 링크(`SUPPORT_EMAIL`이 있을 때) |
-| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
+| `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` | `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_curated_venue` `admin_replace_walk_times` `admin_link_store`(`VENUE_NOT_FOUND`) | 제휴(또는 비제휴) 장소 없음 / 그 장소의 혜택 없음 | | 운영자 화면 오류 표시, 새로고침 |
 | `HOTEL_NOT_FOUND` | `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` | 숙소 없음 | | 운영자 화면 오류 표시, 새로고침 |
-| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
+| `NOT_OPERATOR` | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `resolve_venue_request` `set_venue_request_contacting` `admin_save_curated_venue` `admin_resolve_social_verification` `admin_link_store` `admin_unlink_store` | 활성 운영자가 아님(회수 등) | | 운영자 화면 오류 표시, 서버 로그 |
 | `CHECKIN_METHOD_MISMATCH` | `issue_checkin_code` `check_in_with_code` | 슬롯의 체크인 방식이 코드 방식이 아님(QR 방식 슬롯) | | QR 체크인 안내 |
 | `RATE_LIMITED` | (앱 계층) | 시도 횟수 초과 | | 대기 안내 |
 | `REVIEW_CLOSED` | `submit_review` | 평가 기간이 아님(종료 전, 종료 후 7일 지남, 취소된 모임) | | 오류 문구 |
@@ -806,10 +820,11 @@ export type RpcErrorCode =
   | 'CANNOT_SUSPEND_SELF' | 'USER_NOT_FOUND' | 'ALREADY_SUSPENDED' | 'NOT_SUSPENDED' | 'ACCOUNT_SUSPENDED' | 'ACCOUNT_DELETED'
   | 'VENUE_NOT_FOUND' | 'BENEFIT_NOT_FOUND' | 'HOTEL_NOT_FOUND'
   | 'ALREADY_VERIFIED' | 'CODE_EXPIRED' | 'LINK_CHANGED' | 'ACCOUNT_MISMATCH'
-  | 'INVALID_STORE_URL' | 'NOT_STORE_HOST' | 'STORE_HAS_TABLES';
+  | 'INVALID_STORE_URL' | 'NOT_STORE_HOST' | 'STORE_HAS_TABLES'
+  | 'STORE_NOT_FOUND' | 'STORE_ALREADY_LINKED' | 'VENUE_ALREADY_LINKED' | 'STORE_NOT_LINKED';
 ```
 
-운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
+운영자 전용 코드(`INVALID_DECISION` `INVALID_REASON` `INVALID_WINDOW` `REQUEST_NOT_OPEN` `INVALID_METHOD` `LINK_NOT_FOUND` `NOT_OPERATOR` `REPORT_NOT_FOUND` `REPORT_STALE` `INVALID_TRANSITION` `CANNOT_SUSPEND_SELF` `USER_NOT_FOUND` `ALREADY_SUSPENDED` `NOT_SUSPENDED` `VENUE_NOT_FOUND` `BENEFIT_NOT_FOUND` `HOTEL_NOT_FOUND` `STORE_NOT_FOUND` `STORE_ALREADY_LINKED` `VENUE_ALREADY_LINKED` `STORE_NOT_LINKED`)도 `errors.rpc.<CODE>` 문구가 있다(JT-801, I-12 해소). 운영자 Action은 여기에 앱 코드 `FORBIDDEN`(`admin.errors.FORBIDDEN`)과 `SYSTEM`을 더한다.
 
 ## 5. 응답 형태 요약 (TypeScript)
 
@@ -861,7 +876,7 @@ type MyBlock = {
 |---|---|
 | `refresh_slot_status(slot_id)` | 슬롯을 잠그고 활성 참가 수로 `joined_count`와 `status`를 갱신, 확정/확정 해제 알림 생성. 클라이언트 실행 권한 없음 |
 | `participants_sync_checked_in_count()` | 트리거 함수(JT-406). 참가 상태가 `checked_in`으로 바뀌거나 벗어나면 그 모임의 `slots.checked_in_count`를 다시 센다. 클라이언트 실행 권한 없음 |
-| `is_trust_verified(user_id)` | 인증된 SNS 연결 또는 본인 인증이 있으면 `true`. 클라이언트 실행 권한 없음 |
+| `is_trust_verified(user_id)` | 인증된 SNS 연결, 본인 인증, 또는 제휴 장소에 연결된 점포(D-21j, 3.21)가 있으면 `true`. 클라이언트 실행 권한 없음 |
 | `slot_maintenance()` | 5분 주기 크론(`jt-slot-maintenance`, 3.9). 자동 취소(`confirm_deadline` 기준, 참가자도 `cancelled` + `slot_auto_cancelled` 알림) → 호스트가 체크인하지 않은 `host_code` 모임의 `joined` 게스트는 패널티 없는 `cancelled`(D-9 G12) → 노쇼(매너 점수 −`no_show_penalty()`, 그 호스트 포함) → 완료 → 장소 요청 만료(`venue_request_expired` 알림) → 리마인더 순서로 처리. 리마인더(I-7): `confirmed`/`full` 모임의 `joined` 참가자에게 시작 `reminder_lead()`(2시간) 전부터 시작 전까지 `reminder`(payload `{ slot_id }`)를 한 번. 늦게 확정·합류해도 시작 전이면 다음 실행(최대 5분 뒤)에 보낸다. 같은 사람·같은 모임에는 한 번만(부분 유니크 인덱스 `notifications_reminder_once`), 이미 보낸 리마인더는 지우지 않는다. 다시 실행해도 같은 처리·알림이 반복되지 않는다 |
 | `reminder_lead()` | 리마인더를 보내기 시작하는 시점(2시간). 서버 전용 |
 | `late_cancel_penalty()` | 늦은 취소 매너 점수 차감값(0.5, G11·D-20 확정). `leave_slot`과 교체가 같이 쓴다. 클라이언트 실행 권한 없음 |
@@ -886,7 +901,7 @@ RLS가 허용하는 범위에서만 조회한다. 쓰기는 이 목록에 없는
 |---|---|---|
 | 피드 | `slots`에서 `status in ('open','confirmed','full')`, `start_time > now()`, `start_time` 오름차순. `venues`·`activity_categories`를 포함 조회, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | 카테고리 `enabled`로 필터. 비로그인 가능. 필터는 주소 매개변수 `?group=&cat=&date=today|tomorrow|week&women=1&partner=1&area=<code>|all`(`src/lib/feed/`). 지역 기본값은 숙소·지역 컨텍스트. 지역 필터는 장소 행 기준이라 읽을 수 없는 장소(G19)의 모임은 지역을 고르면 빠진다. 최종 정렬(같은 시각이면 full 뒤로 → 채운 비율 높은 순)은 앱 서버에서 한다 |
 | 모임 상세 | `slots` (`id`로 조회) + `venues`·`activity_categories` 포함, 참가자는 `slot_roster`, 도보 시간·혜택은 아래 행 | RLS(`slots_read`)로 취소·완료 모임은 호스트·참가자만 본다. 비로그인 가능(`src/lib/slot/detail.ts`) |
-| 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`. **`users`를 직접 조회하지 않는다**. 행은 그 모임을 볼 수 있을 때만 나온다(`slots_read`와 같은 범위, 03 3.1) |
+| 참가자 구성 | `slot_roster` 뷰 (`slot_id`로 조회) | first name, 국적, 연령대, 성별, 방문 횟수, `sns_verified`, `id_verified`, `shares_social`, `store_partner`(제휴 점포, JT-312b). **`users`를 직접 조회하지 않는다**. 행은 그 모임을 볼 수 있을 때만 나온다(`slots_read`와 같은 범위, 03 3.1) |
 | 호텔 QR 진입 | `hotels` (`active`, `qr_code`로 조회), `areas` (`enabled`) | `/?h=<code>`를 proxy가 `/api/entry`로 넘긴다. 사용자 세션 클라이언트로 조회하고, 로그인 사용자는 본인 `users.current_hotel_id`를 갱신한다. 숙소·지역 컨텍스트는 `jt_ctx` 쿠키(표시용, 권한 판단에 쓰지 않음) |
 | 도보 시간 | `venue_walk_times` (`hotel_id`, `venue_id`) | 피드는 숙소별 전체를 서버 캐시(시간 단위)로 읽는다(JT-905, 아래 캐시 행) |
 | 장소 혜택 | `venue_benefits` (활성) | 문구는 JSONB 다국어 |

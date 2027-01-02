@@ -99,15 +99,17 @@ export async function loadRequestEntry(
   };
 }
 
-/** 호스트 자격(D-21): SNS 연결(미인증 포함) 또는 본인 인증. DB의 can_host와 같은 기준 */
+/** 호스트 자격(D-21): SNS 연결(미인증 포함), 본인 인증, 또는 점포 호스트. DB의 can_host와 같은 기준 */
 async function canHostNow(db: Db, userId: string): Promise<boolean> {
-  const [links, identities] = await Promise.all([
+  const [links, identities, stores] = await Promise.all([
     db.from("social_links").select("id", { count: "exact", head: true }).eq("user_id", userId),
     db.from("identity_verifications").select("id", { count: "exact", head: true }).eq("user_id", userId),
+    db.from("store_hosts").select("user_id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   if (links.error) throw new RequestOptionsError("social", links.error.code);
   if (identities.error) throw new RequestOptionsError("identity", identities.error.code);
-  return (links.count ?? 0) > 0 || (identities.count ?? 0) > 0;
+  if (stores.error) throw new RequestOptionsError("store", stores.error.code);
+  return (links.count ?? 0) > 0 || (identities.count ?? 0) > 0 || (stores.count ?? 0) > 0;
 }
 
 /** 같은 지역의 제휴 장소(카테고리 허용 유형) 3곳. 요청 시트와 거절된 요청 카드(JT-702)가 쓴다 */

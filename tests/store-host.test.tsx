@@ -25,6 +25,7 @@ const STORE: TrustStore = {
   address: "Seoul Mapo-gu 1",
   url: "https://map.naver.com/p/1",
   urlKind: "naver_map",
+  partner: null,
 };
 
 function renderStore(store: TrustStore | null) {
@@ -115,5 +116,15 @@ describe("StoreHost (JT-312)", () => {
     const dialog = screen.getByRole("dialog", { name: "Stop hosting as a store?" });
     await click(within(dialog).getByRole("button", { name: "Stop hosting as a store" }));
     expect(within(dialog).getByRole("alert").textContent).toBe(en.errors.rpc.STORE_HAS_TABLES);
+  });
+
+  it("shows the linked partner place (JT-312b)", () => {
+    renderStore({ ...STORE, partner: { nameKo: "연남 한상", nameEn: "Yeonnam Hansang" } });
+    expect(screen.getByTestId("store-partner").textContent).toBe(
+      "Linked to Yeonnam Hansang, a JoinTable partner. Tables you host there use its QR check-in and benefits, and guests see a Partner store badge.",
+    );
+    cleanup();
+    renderStore(STORE);
+    expect(screen.queryByTestId("store-partner")).toBeNull();
   });
 });

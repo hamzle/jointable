@@ -5,6 +5,7 @@ import type * as React from "react";
 
 import { ProfileChip } from "@/components/slot/profile-chip";
 import { TrustBadge } from "@/components/slot/trust-badge";
+import { hostTrustKinds } from "@/lib/trust/kinds";
 import { VenueBadge } from "@/components/slot/venue-badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -309,9 +310,14 @@ function MemberGroup({
                 gender={member.gender}
                 verifiedVisits={member.verifiedVisits}
               />
-              {member.snsVerified ? <TrustBadge kind="account" /> : null}
-              {member.idVerified ? <TrustBadge kind="id" /> : null}
-              {member.role === "host" && !member.snsVerified && !member.idVerified ? <TrustBadge kind="unverified" /> : null}
+              {member.role === "host" ? (
+                hostTrustKinds(member).map((kind) => <TrustBadge key={kind} kind={kind} />)
+              ) : (
+                <>
+                  {member.snsVerified ? <TrustBadge kind="account" /> : null}
+                  {member.idVerified ? <TrustBadge kind="id" /> : null}
+                </>
+              )}
               {accounts[member.userId]?.length || stores?.[member.userId] ? (
                 <MemberAccounts
                   name={member.firstName?.trim() || someone}

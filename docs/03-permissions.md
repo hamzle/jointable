@@ -33,7 +33,7 @@
 | `activity_categories` | 켜짐 | `enabled`인 행 | `enabled`인 행 | 정책 `read_all` |
 | `areas` | 켜짐 | `enabled`인 행 | `enabled`인 행 | 정책 `read_all` |
 | `hotels` | 켜짐 | `active`인 행 | `active`인 행 | 정책 `read_all` |
-| `venues` | 켜짐 | `active`이고 `verification_status='approved'` | 같음 | 정책 `read_all`. `flagged`/`blocked` 장소는 개설된 모임이 있어도 안 보인다(01 G19) |
+| `venues` | 켜짐 | `active`이고 `verification_status='approved'` | 같음 + 본인 점포 장소(닫힌 것 포함) | 정책 `read_all`. `flagged`/`blocked` 장소는 개설된 모임이 있어도 안 보인다(01 G19). 정책 `read_own_store`(authenticated, `owner_user_id = auth.uid()`, JT-312b): 제휴 장소에 연결돼 닫힌 자기 점포를 Me에서 보기 위해. 개설 목록은 앱이 `active`만 고른다 |
 | `venue_benefits` | 켜짐 | `active`인 행 | 같음 | 정책 `read_all` |
 | `venue_walk_times` | 켜짐 | 전부 | 전부 | 정책 `read_all` |
 | `slots` | 켜짐 | `open`·`confirmed`·`full` | 위 + 본인이 호스트이거나 참가한(상태 무관) 모임 | 정책 `slots_read`. 취소·완료 모임은 호스트·참가자만 |
@@ -93,15 +93,15 @@
 | 국적·연령대·성별 | `users` | `slot_roster` | `slot_roster`(D-2) | 전체 |
 | 방문 횟수(`verified_visits`) | `users` | `slot_roster` | `slot_roster` | 전체 |
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
-| 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
+| 인증 여부 | `social_links`·`identity_verifications`·`store_hosts` | 배지만(`sns_verified`, `id_verified`, `store_partner`) | 배지만 | 전체 |
 | SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 안 보임(호스트 계정은 로그인 후 보임) | 전체 |
 | 호스트 링크(D-21) | 전체 | 호스트의 SNS(`get_slot_social_links`, JT-311)와 점포 이름·주소(`get_slot_host_store`, JT-312)는 로그인 사용자에게 토글 없이 공개(Women Only·차단은 BR-16 유지) | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
 
-D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3), 점포 전환·해제·열람 RPC(4.2, JT-312a)는 반영했다. 점포 장소(`venues.source='store'`)는 다른 장소처럼 누구나 읽지만, 개설 목록에는 본인 점포만 나온다(앱 조회 조건. 남의 점포에서 여는 것은 `create_slot`이 `VENUE_INVALID`로 막는다). 남은 예정: 점포 계정 연결(운영자, service role, JT-312b), 장소 직접 입력 개설(JT-313). 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
+D-21 권한: 호스트 자격 판정 `can_host`(service role만, JT-310, 4.3), 점포 전환·해제·열람 RPC(4.2, JT-312a)는 반영했다. 점포 장소(`venues.source='store'`)는 다른 장소처럼 누구나 읽지만, 개설 목록에는 본인 점포만 나온다(앱 조회 조건. 남의 점포에서 여는 것은 `create_slot`이 `VENUE_INVALID`로 막는다). 점포 계정과 제휴 장소 연결(`admin_link_store`·`admin_unlink_store`, 운영자, service role만, JT-312b, 4.3)과 주인의 닫힌 점포 장소 읽기(`read_own_store`)도 반영했다. 남은 예정: 장소 직접 입력 개설(JT-313). 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
 
-`slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
+`slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified` `store_partner`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 
 ### 3.5 Realtime
 
@@ -132,7 +132,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | 체크인·혜택 | `perform_check_in` `redeem_benefit` |
 | 인증 | `mark_social_verified` `verify_social_oauth` `start_identity_verification` `record_identity_decision` `is_trust_verified`(확인 배지) `can_host`(호스트 자격, D-21) `store_url_kind`(점포 주소 검사, JT-312) |
 | 장소 요청 | `resolve_venue_request` `set_venue_request_contacting` |
-| 운영자(5절) | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_save_curated_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `admin_resolve_social_verification` |
+| 운영자(5절) | `log_admin_action` `admin_set_report_status` `admin_set_user_suspension` `admin_cancel_slot` `admin_save_venue` `admin_save_curated_venue` `admin_rotate_venue_qr` `admin_set_staff_pin` `admin_save_benefit` `admin_save_hotel` `admin_rotate_hotel_code` `admin_replace_walk_times` `admin_resolve_social_verification` `admin_link_store` `admin_unlink_store` |
 | 계정 | `delete_account` `legal_consent_outdated` |
 | 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
 | 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |

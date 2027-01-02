@@ -61,6 +61,9 @@ export const hotelSaveOk = z
   .looseObject({ hotel_id: z.guid(), created: z.boolean(), guests: z.number().int().min(0) })
   .transform(({ hotel_id, created, guests }) => ({ hotelId: hotel_id, created, guests }));
 
+// admin_link_store(JT-312b): 연결한 제휴 장소
+export const storeLinkOk = z.looseObject({ venue_id: z.guid() }).transform(({ venue_id }) => ({ venueId: venue_id }));
+
 // request_social_verification(JT-502): 소개란에 적을 코드. 유효한 요청이 있으면 그것을 돌려준다(created=false)
 export const socialVerificationOk = z
   .looseObject({

@@ -14,6 +14,7 @@ import {
   rateLimitOk,
   reportStatusOk,
   slotCancelOk,
+  storeLinkOk,
   userSuspensionOk,
   venueSaveOk,
   walkTimesReplaceOk,
@@ -82,6 +83,12 @@ export const adminSaveHotel = (admin: Db, args: RpcArgs<"admin_save_hotel">) =>
 
 export const adminRotateHotelCode = (admin: Db, args: RpcArgs<"admin_rotate_hotel_code">) =>
   callRpc(admin, "admin_rotate_hotel_code", args, emptyOk);
+
+/** admin_link_store / admin_unlink_store(JT-312b, D-21i~k): 점포 계정과 제휴 장소 연결·해제 */
+export const adminLinkStore = (admin: Db, args: RpcArgs<"admin_link_store">) => callRpc(admin, "admin_link_store", args, storeLinkOk);
+
+export const adminUnlinkStore = (admin: Db, args: RpcArgs<"admin_unlink_store">) =>
+  callRpc(admin, "admin_unlink_store", args, emptyOk);
 
 /** admin_replace_walk_times(JT-808, D-7): 한 숙소의 도보 시간을 목록 내용으로 바꾼다 */
 export const adminReplaceWalkTimes = (admin: Db, args: RpcArgs<"admin_replace_walk_times">) =>

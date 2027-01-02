@@ -87,6 +87,11 @@ describe("SlotCard", () => {
     cleanup();
     renderCard({ host: { ...base.host, snsVerified: false, idVerified: true } });
     expect(kinds()).toEqual(["id"]);
+    cleanup();
+    // 제휴 점포(D-21j, JT-312b): 인증이 없어도 "계정 미확인" 대신 "제휴 점포"
+    renderCard({ host: { ...base.host, snsVerified: false, idVerified: false, storePartner: true } });
+    expect(kinds()).toEqual(["store"]);
+    expect(document.querySelector('[data-kind="store"]')!.textContent).toBe("Partner store");
   });
 
   it("renders the parts in the specified order", () => {

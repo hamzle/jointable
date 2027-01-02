@@ -15,6 +15,7 @@ const ITEMS = [
   { href: "/admin/tables", key: "tables", match: (path: string) => path.startsWith("/admin/tables") },
   { href: "/admin/venues", key: "venues", match: (path: string) => path.startsWith("/admin/venues") },
   { href: "/admin/hotels", key: "hotels", match: (path: string) => path.startsWith("/admin/hotels") },
+  { href: "/admin/stores", key: "stores", match: (path: string) => path.startsWith("/admin/stores") },
   { href: "/admin/users", key: "users", match: (path: string) => path.startsWith("/admin/users") },
 ] as const;
 

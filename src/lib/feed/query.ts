@@ -159,7 +159,7 @@ export async function loadFeed(
   const [rosterRes, walkTimes, benefitRes] = await Promise.all([
     db
       .from("slot_roster")
-      .select("slot_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified")
+      .select("slot_id, role, first_name, nationality, age_group, gender, verified_visits, sns_verified, id_verified, store_partner")
       .in("slot_id", slotIds),
     context?.kind === "hotel" ? master(cachedWalkTimes(context.hotelId)) : Promise.resolve({} as Record<string, number>),
     db.from("venue_benefits").select("venue_id, benefit_text, valid_from, valid_to").in("venue_id", venueIds),
@@ -214,6 +214,7 @@ export async function loadFeed(
         verifiedVisits: host?.verified_visits ?? 0,
         snsVerified: host?.sns_verified ?? false,
         idVerified: host?.id_verified ?? false,
+        storePartner: host?.store_partner ?? false,
       },
       womenOnly: row.women_only,
       benefit: benefit ? localized(benefit.benefit_text, locale) : null,

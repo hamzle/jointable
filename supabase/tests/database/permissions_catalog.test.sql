@@ -108,7 +108,8 @@ SELECT set_eq(
   ('venue_benefits', 'read_all', 'SELECT'),
   ('venue_requests', 'venue_requests_select_own', 'SELECT'),
   ('venue_walk_times', 'read_all', 'SELECT'),
-  ('venues', 'read_all', 'SELECT')$$,
+  ('venues', 'read_all', 'SELECT'),
+  ('venues', 'read_own_store', 'SELECT')$$,
   'RLS 정책이 03과 같다');
 
 -- 비밀 테이블에는 정책이 없다(불변식 10)
@@ -142,7 +143,9 @@ SELECT set_eq(
   ('admin_rotate_venue_qr(uuid,uuid)', '001'),
   ('admin_save_benefit(uuid,uuid,jsonb,integer,boolean,timestamp with time zone,timestamp with time zone,uuid)', '001'),
   ('admin_save_curated_venue(uuid,text,text,text,text,text,double precision,double precision,text,boolean,integer,boolean,uuid)', '001'),
+  ('admin_link_store(uuid,uuid,uuid)', '001'),
   ('admin_save_hotel(uuid,text,text,text,double precision,double precision,boolean,uuid)', '001'),
+  ('admin_unlink_store(uuid,uuid)', '001'),
   ('admin_save_venue(uuid,text,text,text,text,text,double precision,double precision,text,integer,boolean,uuid)', '001'),
   ('admin_set_report_status(uuid,uuid,text,text,text)', '001'),
   ('admin_set_staff_pin(uuid,uuid,text)', '001'),
@@ -245,7 +248,7 @@ SELECT is_empty(
 -- ---------------------------------------------------------------------
 SELECT columns_are('public', 'slot_roster', ARRAY[
   'slot_id', 'role', 'status', 'user_id', 'first_name', 'nationality', 'age_group', 'gender',
-  'verified_visits', 'shares_social', 'sns_verified', 'id_verified'
+  'verified_visits', 'shares_social', 'sns_verified', 'id_verified', 'store_partner'
 ], 'slot_roster는 03 3.4의 컬럼만 낸다');
 
 -- ---------------------------------------------------------------------

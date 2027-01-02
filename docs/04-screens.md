@@ -288,7 +288,7 @@
 
 - 단계는 순서가 있는 내용이므로 "Step N of 5" 표기를 쓴다(이 화면에서만).
 - 카테고리별 추가 필드(`details`)는 Zod 스키마로 검증하고 4단계에 추가로 보여준다(Phase 2 이후: 집결지 핀, 난이도 등).
-- **호스트 자격 게이트(D-21, JT-310):** `HOST_VERIFICATION_REQUIRED`가 반환되거나 SNS 주소(미인증 포함)도 본인 인증도 없으면 1단계 진입 전에 막는 화면을 보여준다. 제목 "Add a social account to host", 선택지 "Add a social account"/"Verify your ID", 버튼 "Add an account"(→ `/me/trust`, 개설 의도 보존). 호스트에는 "Account verified"/"ID verified", 둘 다 없으면 "Account not verified" 배지를 보인다(카드, 상세 명단).
+- **호스트 자격 게이트(D-21, JT-310):** `HOST_VERIFICATION_REQUIRED`가 반환되거나 SNS 주소(미인증 포함)도 본인 인증도 없으면 1단계 진입 전에 막는 화면을 보여준다. 제목 "Add a social account to host", 선택지 "Add a social account"/"Verify your ID", 버튼 "Add an account"(→ `/me/trust`, 개설 의도 보존). 호스트에는 "Account verified"/"ID verified", 제휴 장소에 연결된 점포 계정이면 "Partner store"(맨 앞, JT-312b, D-21j), 셋 다 없으면 "Account not verified" 배지를 보인다(카드, 상세 명단).
 
 ```
  Verify to host a table
@@ -311,6 +311,7 @@
   - 2단계 탭: Partner places는 항상. Confirmed places는 비제휴 장소를 쓸 수 있는 카테고리(`requires_partner_venue=false` 또는 `allow_non_partner_venue=true`)에서만 보이며, 제휴가 필요한 카테고리면 상시 허용 장소와 내 미사용 승인 요청(승인 시간대가 끝나지 않은 것)의 장소만 보인다("Approved for your request"). Request a place는 `allow_non_partner_venue`에서만. 따라서 `dining_drink`는 Partner places만 보인다.
   - 목록은 `allowed_venue_types` 안의 장소만, 배지(VenueBadge)와 숙소 컨텍스트면 도보 시간(가까운 순), 아니면 지역.
   - Your store 탭(JT-312): 내 점포 장소(`source='store'`, 본인 것만 조회)의 유형이 카테고리의 `allowed_venue_types`에 있으면 맨 앞에 보인다. 남의 점포는 목록에 없다. 자기 점포는 비제휴 흐름이 아니라 시간 규칙은 제휴 값, 체크인은 호스트 코드.
+  - 운영자가 내 점포를 제휴 장소에 연결하면(JT-312b, D-21i) 자기 장소는 닫혀 목록에서 빠지고, 연결된 제휴 장소가 Your store 탭에 보인다(Partner places 탭에도 그대로). 그 장소 모임은 QR 체크인과 혜택을 쓴다.
   - Request a place 탭은 안내와 `/slots/request` 링크만 둔다. 요청 폼은 JT-701 전까지 임시 화면이다.
   - 단계가 바뀌면 제목으로 포커스를 옮긴다.
 - 구현 메모(JT-303, 3단계 시간)
@@ -524,6 +525,7 @@
   - 점포 호스트(JT-312a, D-21a, 02 2.16): SNS 계정 아래 "Store hosting" 카드. 없으면 소개와 "Host as a store", 있으면 점포 이름, 유형, 지역과 주소, 주소 링크(종류 이름, 새 탭), "People who are signed in can see your store link before they join your tables.", "Edit store"·"Stop hosting as a store".
     - 시트: Store name, Store type(음식점·주점·호텔·게스트하우스), Area, Address, Map link or website(도움말 "Google Maps, Naver Map, KakaoMap or your https website. Short links aren't accepted."). 앱이 Zod로 먼저 검사하고 서버(`store_url_kind`)가 다시 검사한다. 주소 오류는 입력 옆(`INVALID_STORE_URL`).
     - 해제 확인: "You can't open tables at your store anymore. Past tables stay." 열린 모임이 있으면 `STORE_HAS_TABLES` 문구.
+    - 제휴 장소에 연결되면(JT-312b) 카드에 `Handshake` 아이콘과 "Linked to {place}, a JoinTable partner. Tables you host there use its QR check-in and benefits, and guests see a Partner store badge." 줄(`store-partner`). 호스트 자격 줄은 확인된 호스트로 바뀐다.
   - 본인 인증(JT-504, D-5 Veriff, 02 3.20): ID 상태 한 줄(휴대폰 줄은 없다. MVP에서 뺐다)과 "We don't store your ID details, only that you passed."
     - 미인증이고 서버에 Veriff 설정이 있으면 "Verify your ID" 버튼 → 서버가 세션을 만들고 Veriff 화면으로 이동(누르는 동안 "Opening…"). 설정이 없으면 "ID verification isn't available yet."
     - Veriff에서 돌아오면(`?identity=submitted`) 결과가 오기 전까지 "We're checking your ID. This usually takes a few minutes." 사람 검토 중(`review`)이어도 같은 문구이고 버튼은 숨긴다.
@@ -625,7 +627,7 @@
 
 ### S9. 관리자 (`/admin`, 운영자만)
 
-데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증(`/admin/verifications`: 확인할 요청을 먼저 요청한 순으로, 요청 후 24시간이 지난 요청 강조. `/admin/verifications/[id]`: 공개 프로필 열기(새 탭), 찾을 코드, 승인("소개란에서 코드를 찾았어요" 확인 칸 필수), 거절(사유 4종). 첫 화면에 건수 요약, JT-806, D-12), 숙소 도보 시간(`/admin/hotels/[id]`의 "Walk times": 지금 값, 양식 CSV 내려받기, 올리기 → 확인(오류 줄 또는 추가·변경·삭제) → 저장하면 그 숙소의 값이 파일 내용으로 바뀜, JT-808, D-7). 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
+데스크톱 우선, 표 중심 화면. 신고 큐(상태 변경, `/admin/reports`), 사용자 정지(`/admin/users`), 슬롯 강제 취소(`/admin/tables`), 제휴 매장·혜택·직원 PIN·테이블 QR 관리(`/admin/venues`, 인쇄 `/admin/venues/[id]/qr`), 숙소 등록·로비 QR(`/admin/hotels`, 인쇄 `/admin/hotels/[id]/qr`), 장소 요청 처리(`/admin/requests`: 처리할 요청을 오래된 순으로, 접수 후 12시간이 지난 요청과 승인 뒤 취소된 요청(점포에 알리기)은 아이콘과 문구로 강조. `/admin/requests/[id]`: 확인 시작, 확인된 장소 추가, 승인(장소, 서울 시각 시간대, 최대 인원), 거절(사유 6종). 운영자 첫 화면에 건수 요약, JT-805), SNS 수동 인증(`/admin/verifications`: 확인할 요청을 먼저 요청한 순으로, 요청 후 24시간이 지난 요청 강조. `/admin/verifications/[id]`: 공개 프로필 열기(새 탭), 찾을 코드, 승인("소개란에서 코드를 찾았어요" 확인 칸 필수), 거절(사유 4종). 첫 화면에 건수 요약, JT-806, D-12), 점포(`/admin/stores`: 점포 호스트 목록, 연결 안 된 점포 먼저. `/admin/stores/[id]`: 계정, 주소, 점포 링크, 제휴 장소 연결(활성이고 비어 있는 제휴 장소 선택)·해제(확인 칸 필수), JT-312b, D-21i·k), 숙소 도보 시간(`/admin/hotels/[id]`의 "Walk times": 지금 값, 양식 CSV 내려받기, 올리기 → 확인(오류 줄 또는 추가·변경·삭제) → 저장하면 그 숙소의 값이 파일 내용으로 바뀜, JT-808, D-7). 서버에서 역할 검증. 모바일 레이아웃 규칙은 적용하지 않는다.
 
 ## 4. RPC 오류 코드와 사용자 문구
 

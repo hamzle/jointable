@@ -33,7 +33,16 @@ export type TrustAccount = { platform: SocialPlatform; handle: string; verified:
  */
 export type IdCheck = "none" | "checking" | "retry" | "declined";
 /** 점포 호스트(D-21a, JT-312). 점포 장소(venues.source='store')의 값과 점포 주소 */
-export type TrustStore = { name: string; storeType: StoreType; areaCode: string; address: string; url: string; urlKind: StoreUrlKind };
+export type TrustStore = {
+  name: string;
+  storeType: StoreType;
+  areaCode: string;
+  address: string;
+  url: string;
+  urlKind: StoreUrlKind;
+  /** 운영자가 연결한 제휴 장소(JT-312b, D-21i). 연결되면 "제휴 점포" 배지 */
+  partner: { nameKo: string; nameEn: string | null } | null;
+};
 export type TrustSummary = {
   accounts: TrustAccount[];
   phone: boolean;
@@ -46,6 +55,7 @@ export type StoreRow = {
   store_url: string;
   url_kind: string;
   venues: { name_ko: string; venue_type: string; area_code: string; address: string } | null;
+  partner?: { name_ko: string; name_en: string | null } | null;
 };
 
 /** 알 수 없는 값(새 유형 등)이면 점포를 보이지 않는다 */
@@ -61,6 +71,7 @@ export function toTrustStore(row: StoreRow | null): TrustStore | null {
     address: row.venues.address,
     url: row.store_url,
     urlKind: row.url_kind as StoreUrlKind,
+    partner: row.partner ? { nameKo: row.partner.name_ko, nameEn: row.partner.name_en } : null,
   };
 }
 
@@ -147,7 +158,7 @@ export function canHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDo
   return summary.phone || summary.idDocument || summary.accounts.length > 0 || Boolean(summary.store);
 }
 
-/** 확인 배지: 인증된 SNS 또는 본인 인증 */
-export function isVerifiedHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDocument">): boolean {
-  return summary.phone || summary.idDocument || summary.accounts.some((account) => account.verified);
+/** 확인 배지: 인증된 SNS, 본인 인증, 또는 제휴 점포(D-21j) */
+export function isVerifiedHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDocument"> & { store?: TrustStore | null }): boolean {
+  return summary.phone || summary.idDocument || summary.accounts.some((account) => account.verified) || Boolean(summary.store?.partner);
 }
