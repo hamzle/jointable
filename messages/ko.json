@@ -361,7 +361,8 @@
       "addAccount": "'나'에서 계정 추가하기",
       "started": "{group, select, dining {테이블} other {그룹}}이 시작된 뒤에는 공개를 켤 수 없어요.",
       "on": "이 {group, select, dining {테이블} other {그룹}}에 내 계정을 공개했어요",
-      "off": "이 {group, select, dining {테이블} other {그룹}}에 내 계정 공개를 껐어요"
+      "off": "이 {group, select, dining {테이블} other {그룹}}에 내 계정 공개를 껐어요",
+      "host": "호스트라서 로그인한 사람은 내 SNS 계정을 볼 수 있어요."
     },
     "accounts": {
       "view": "계정 보기",
@@ -465,9 +466,7 @@
       "womenOnlyReason": "여성 전용 {group, select, dining {테이블} other {모임}}은 성별을 여성으로 고른 사람만 열 수 있어요.",
       "similarAge": "비슷한 또래 선호",
       "similarAgeHint": "또래를 원한다는 표시가 게스트에게 보여요. 누구나 함께할 수는 있어요.",
-      "shareSocial": "이 {group, select, dining {테이블} other {모임}}에 내 SNS 계정 공개",
-      "shareSocialHint": "켜기 전에는 공개되지 않아요. 함께 공개한 게스트끼리 서로의 계정을 볼 수 있어요.",
-      "shareSocialReason": "공개하려면 먼저 SNS 계정을 추가하세요.",
+      "hostLinkNote": "로그인한 사람은 이 {group, select, dining {테이블} other {모임}}에 참여하기 전에도 내 SNS 계정을 볼 수 있어요.",
       "language": "진행 언어",
       "title": "제목",
       "titleHint": "게스트가 {group, select, dining {테이블} other {모임}} 카드에서 보는 짧은 한 줄이에요.",
@@ -477,7 +476,6 @@
         "seatCap": "이 장소는 최대 {n}명까지 받아요.",
         "maxBelowMin": "최대 인원은 확정 인원보다 적을 수 없어요.",
         "womenOnly": "여성 전용은 성별을 여성으로 고른 사람만 열 수 있어요.",
-        "shareSocial": "공개하려면 먼저 SNS 계정을 추가하세요.",
         "language": "진행 언어를 고르세요.",
         "titleRequired": "제목을 입력하세요.",
         "titleTooLong": "{limit}자 이내로 적어 주세요.",
@@ -493,7 +491,6 @@
       "seatsValue": "{min}명이면 확정, 최대 {max}명",
       "note": "메모",
       "options": "옵션",
-      "sharing": "내 SNS 계정 공개",
       "freeCancel": "{when}까지 무료로 취소할 수 있어요.",
       "autoCancel": "시작 {hours}시간 전까지 {min}명이 모이지 않으면 이 {group, select, dining {테이블} other {모임}}은 자동으로 취소돼요.",
       "autoCancelNoHours": "시작 전까지 {min}명이 모이지 않으면 이 {group, select, dining {테이블} other {모임}}은 자동으로 취소돼요.",

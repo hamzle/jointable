@@ -50,6 +50,7 @@ const PILL: readonly string[] = ["open", "confirmed", "full", "cancelled"];
 function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boolean; serverNow: string }) {
   const t = useTranslations("my");
   const tCard = useTranslations("slotCard");
+  const tShare = useTranslations("slotDetail.share");
   const locale = useLocale();
   const slot = { status: item.slotStatus, start: item.start, end: item.end };
   const now = useClock(serverNow, (at) => nextBoundary(slot, at));
@@ -128,7 +129,14 @@ function UpcomingCard({ item, hasLink, serverNow }: { item: MyItem; hasLink: boo
       </div>
 
       <div className="flex flex-col gap-2 border-t border-border pt-3">
-        <MyShareToggle item={item} hasLink={hasLink} started={until === null} />
+        {item.hosting ? (
+          // 호스트 계정은 항상 공개(D-21, JT-311)
+          <p className="text-body-sm text-muted-foreground" data-testid="my-share-host-note">
+            {tShare("host")}
+          </p>
+        ) : (
+          <MyShareToggle item={item} hasLink={hasLink} started={until === null} />
+        )}
         {state.kind !== "checkedIn" ? (
           <LeaveButton
             slotId={item.slotId}

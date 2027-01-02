@@ -52,7 +52,8 @@ test.beforeAll(async () => {
   await addLink(viewer.id, "threads", `viewer_${run}`);
 
   slots.open = await createSlotFixture({ hostId: host.id, guestIds: [sharer.id, noLink.id], title: `Social ${run}`, max: 6, hoursFromNow: 44, joinedCount: 3 });
-  await setShare(slots.open, host.id, true);
+  // 호스트는 공개를 켜지 않아도 계정이 공개된다(D-21, JT-311)
+  await setShare(slots.open, host.id, false);
   await setShare(slots.open, sharer.id, true);
 
   // 시작 10분 뒤(진행 중): 공개를 켤 수는 없고 끌 수는 있다.

@@ -73,7 +73,7 @@ stateDiagram-v2
 
 | # | 현재 | 이벤트 | 조건 | 다음 | 부작용 |
 |---|---|---|---|---|---|
-| P1 | (없음) | `create_slot` | | `joined` (role=host) | `share_social`는 호출 인자 |
+| P1 | (없음) | `create_slot` | | `joined` (role=host) | 호스트 행의 `share_social`은 항상 true(D-21, JT-311 트리거) |
 | P2 | (없음) | `join_slot` | 모든 검증 통과 | `joined` (role=guest) | 슬롯 상태 재계산 |
 | P3 | `cancelled` | `join_slot` (재합류) | 같은 슬롯, 모든 검증 통과 | `joined` | `role`은 `guest`로 초기화, `late_cancel`·`cancelled_at` 초기화 |
 | P4 | `joined` | `leave_slot` | 상태가 `joined`일 때만 | `cancelled` | `late_cancel` 기록, 늦은 취소면 매너 점수 차감 |
@@ -101,7 +101,7 @@ stateDiagram-v2
 ```
 
 - `unverified` 계정도 **호스트 자격이 된다**(D-21, JT-310, `can_host`). 인증 여부는 배지로만 구분한다: `verified_*`나 본인 인증이 있으면 "계정 인증"/"본인 인증", 없으면 "계정 미확인"(`is_trust_verified`, `slot_roster.sns_verified`·`id_verified`).
-- 연결을 모두 삭제하면 사용자의 모든 참가 행에서 `share_social`이 `false`가 된다.
+- 연결을 모두 삭제하면 사용자의 모든 게스트 참가 행에서 `share_social`이 `false`가 된다(호스트 행은 트리거가 true로 둔다. 연결이 없으니 보이는 계정은 없다).
 - **수동 인증 요청(`social_verification_requests`, JT-502·806, D-12):** `issued`(코드 발급) → `pending`(사용자가 "코드를 적었어요") → `approved`(연결이 `verified_manual`) / `rejected`(사유) 또는 `cancelled`(계정 ID 변경, 같은 플랫폼 새 요청). 코드는 7일 유효하며 만료는 시각으로만 판단한다(크론 없음). 계정마다 열린 요청은 하나다. 운영자는 공개 프로필 소개란에서 코드를 확인하며 캡처를 받거나 저장하지 않는다. 공개 프로필 주소가 없는 LINE·KakaoTalk·WeChat은 대상이 아니다. 처리 목표는 확인 요청 후 24시간.
 
 ### 2.4 혜택 (`benefit_redemptions`)
@@ -223,7 +223,7 @@ stateDiagram-v2
 | BR-13 | **시간대:** 저장 UTC(`TIMESTAMPTZ`), 표시·종료 상한 판정은 `Asia/Seoul` | 앱 + DB |
 | BR-14 | **탈퇴:** 삭제가 아니라 익명화. 본인이 Me에서 바로 한다(정지 중이면 불가). 시작 전 모임에서 빠지고(늦은 취소 아님) 호스트 모임은 승계·취소. 개인정보 칸과 SNS·인증·알림·차단 행을 지우고 지난 기록은 이름 없이 남긴다. 로그인 수단은 Auth soft delete로 없애고 같은 이메일은 새 계정이 된다(D-19, 02 3.18) | `delete_account` + 앱 서버 |
 | BR-15 | **호스트 자격(D-21, JT-310):** `host_trust_required` 카테고리는 SNS 연결(미인증 포함) 또는 본인 인증이 1건 이상이어야 개설·장소 요청 가능(`can_host`). 인증 여부는 배지로만 구분한다("계정 인증"/"본인 인증"/"계정 미확인"). 여성 전용도 같은 기준이다(D-21e). 게스트에게는 요구하지 않는다 | `create_slot`, `is_trust_verified` |
-| BR-16 | **SNS 공개:** 기본 비공개, 모임별 동의. 열람은 `get_slot_social_links`만 사용. 호스트가 공개하면 로그인 사용자는 합류 전에도 호스트 계정 열람 가능, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우). Women Only 슬롯은 비참가 비여성에게 비공개. **D-21로 변경 예정(JT-311):** 호스트의 SNS·점포 주소는 토글 없이 로그인 사용자에게 항상 공개(게스트 규칙은 그대로) | `get_slot_social_links` |
+| BR-16 | **SNS 공개(D-21, JT-311):** 호스트의 SNS는 호스트가 되는 조건이라 토글 없이 로그인 사용자에게 합류 전에도 공개한다(호스트 참가 행 `share_social`은 트리거가 항상 true). 게스트는 기본 비공개, 모임별 동의, 게스트끼리는 상호 공개(둘 다 공개를 켠 경우. 호스트는 항상 공개이므로 공개를 켠 게스트를 본다). 열람은 `get_slot_social_links`만 사용. Women Only 슬롯은 비참가 비여성에게 비공개, 차단 관계는 제외 | `get_slot_social_links` |
 | BR-17 | **SNS 변경·삭제:** 계정 ID가 바뀌면 인증 초기화, 연결이 모두 사라지면 모든 모임 공개 해제 | `upsert_social_link`, `remove_social_link` |
 | BR-18 | **카테고리 개설 규칙:** `requires_partner_venue`, `allow_non_partner_venue`, `allowed_venue_types`, `rules`(`min_lead_hours`, `max_lead_hours`, `confirm_hours_before`, `latest_end_local`), `non_partner_rules`를 카테고리 테이블에서 읽어 검증. 카테고리 이름으로 분기하지 않는다 | `create_slot` |
 | BR-19 | **비제휴 장소(운영자 승인):** 제휴가 필요한 카테고리에서 비제휴 장소는 `allow_non_partner_venue`가 켜진 카테고리(현재 `dining_meal`)의 승인된(`approved`) `curated` 장소에서만, ① 호스트의 승인된 요청(1회용, 승인된 시간대·최대 인원 이내) 또는 ② 점포의 상시 허용(`standing_approval`, `max_party_size` 이내)이 있을 때 개설할 수 있다. 없으면 `VENUE_APPROVAL_REQUIRED`, 범위를 벗어나면 `APPROVAL_OUT_OF_RANGE`. 비제휴 주점(`dining_drink`)과 사용자가 직접 추가한 장소(`user_added`)는 허용하지 않는다 **D-21로 추가 예정(JT-313):** 개인 호스트는 이 승인 흐름과 별개로 장소 이름·주소를 직접 입력해 열 수 있다(`host_code`, 혜택 없음, 식사·주점 모두, 시간 규칙은 제휴 값과 같게. D-21c·d) | `create_slot`, `request_venue_slot`, `resolve_venue_request` |

@@ -160,6 +160,16 @@ describe("ShareToggle", () => {
     expect(screen.queryByTestId("share-toggle")).toBeNull();
   });
 
+  it("shows the host a note instead of a toggle (D-21, JT-311)", () => {
+    const viewer = joinedViewer(true);
+    if (viewer.kind === "signedIn") viewer.bookings[0] = { ...viewer.bookings[0]!, role: "host" };
+    renderToggle({ viewer });
+    expect(screen.queryByTestId("share-toggle")).toBeNull();
+    expect(screen.getByTestId("share-host-note").textContent).toBe(
+      "You're the host, so people who are signed in can see your social account.",
+    );
+  });
+
   it("is disabled with a link to Me and never calls the server without a social account (G6)", async () => {
     renderToggle({ viewer: joinedViewer(false), hasLink: false });
     expect(toggle()).toHaveProperty("disabled", true);

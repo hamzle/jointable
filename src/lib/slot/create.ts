@@ -54,7 +54,8 @@ export async function runCreateFlow(
     p_similar_age: input.similarAge,
     p_main_language: input.language,
     p_details: input.details,
-    p_share_social: input.shareSocial,
+    // 호스트 계정은 항상 공개(D-21, JT-311). DB 트리거도 호스트 행을 true로 고정한다
+    p_share_social: true,
   });
   if (outcome.ok) return { kind: "created", slotId: outcome.data.slot_id };
 

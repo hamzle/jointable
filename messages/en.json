@@ -361,7 +361,8 @@
       "addAccount": "Add an account in Me",
       "started": "Sharing can't be turned on after the {group, select, dining {table} other {group}} starts.",
       "on": "Your accounts are shared with this {group, select, dining {table} other {group}}",
-      "off": "Your accounts are no longer shared with this {group, select, dining {table} other {group}}"
+      "off": "Your accounts are no longer shared with this {group, select, dining {table} other {group}}",
+      "host": "You're the host, so people who are signed in can see your social account."
     },
     "accounts": {
       "view": "View accounts",
@@ -465,9 +466,7 @@
       "womenOnlyReason": "Women-only {group, select, dining {tables} other {groups}} can be hosted by people who chose Female.",
       "similarAge": "Prefer similar ages",
       "similarAgeHint": "Guests see that you'd like people around your age. Anyone can still join.",
-      "shareSocial": "Share my social accounts with this {group, select, dining {table} other {group}}",
-      "shareSocialHint": "Off unless you turn it on. Guests who also share can see each other's accounts.",
-      "shareSocialReason": "Add a social account first to share it.",
+      "hostLinkNote": "People who are signed in can see your social account before they join this {group, select, dining {table} other {group}}.",
       "language": "Language",
       "title": "Title",
       "titleHint": "A short line guests see on the {group, select, dining {table} other {group}} card.",
@@ -477,7 +476,6 @@
         "seatCap": "This place takes up to {n} people.",
         "maxBelowMin": "Max seats can't be fewer than seats to confirm.",
         "womenOnly": "Only people who chose Female can host women-only.",
-        "shareSocial": "Add a social account first to share it.",
         "language": "Choose a language.",
         "titleRequired": "Add a title.",
         "titleTooLong": "Keep it to {limit} characters.",
@@ -493,7 +491,6 @@
       "seatsValue": "{min} to confirm, up to {max}",
       "note": "Note",
       "options": "Options",
-      "sharing": "Sharing your social accounts",
       "freeCancel": "Free cancel until {when}.",
       "autoCancel": "If fewer than {min} people join by {hours, plural, one {# hour} other {# hours}} before the start, this {group, select, dining {table} other {group}} is cancelled automatically.",
       "autoCancelNoHours": "If fewer than {min} people join before the start, this {group, select, dining {table} other {group}} is cancelled automatically.",

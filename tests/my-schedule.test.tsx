@@ -190,6 +190,13 @@ describe("UpcomingList", () => {
     expect(screen.queryByRole("button", { name: "Leave this table" })).toBeNull();
   });
 
+  it("a hosted table shows the always-shared note instead of the toggle (JT-311)", () => {
+    renderList([item({ hosting: true })]);
+    const card = screen.getByTestId("my-card");
+    expect(within(card).queryByRole("checkbox", { name: "Share my social accounts with this table" })).toBeNull();
+    expect(within(card).getByTestId("my-share-host-note").textContent).toBe(en.slotDetail.share.host);
+  });
+
   it("share toggle is off without a social account, and calls set_social_sharing otherwise", async () => {
     renderList([item({})], false);
     const card = screen.getByTestId("my-card");

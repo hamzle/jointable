@@ -17,6 +17,7 @@ import { useDetailLive } from "./detail-live";
  * - 참여 후: set_social_sharing. 낙관적 UI 없이 응답 후 값을 바꾸고 다시 조회한다(열람 가능한 계정이 바뀐다)
  * - SNS 미연결이면 비활성 + "Add an account in Me", 서버를 부르지 않는다(G6)
  * - 시작 후에는 켤 수 없고 끄기만 된다(NOT_JOINED_OR_STARTED와 같은 규칙)
+ * - 호스트에게는 토글 대신 안내만 보인다. 호스트 계정은 항상 로그인 사용자에게 공개된다(D-21, JT-311)
  */
 const JOINABLE: readonly string[] = ["join", "swap"];
 
@@ -37,6 +38,13 @@ export function ShareToggle() {
   const savedValue = confirmed && confirmed.from === serverValue ? confirmed.value : serverValue;
 
   if (viewer.kind !== "signedIn") return null;
+  if (mine?.role === "host") {
+    return (
+      <p className="border-t border-border pt-4 text-body-sm text-muted-foreground" data-testid="share-host-note">
+        {t("host")}
+      </p>
+    );
+  }
   if (!mine && !JOINABLE.includes(cardAction(slot, viewer).kind)) return null;
 
   const checked = mine ? savedValue : shareBeforeJoin;

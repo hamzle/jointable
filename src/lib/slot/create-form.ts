@@ -9,6 +9,7 @@ import type { CreateApproval, CreateCategory, CreateVenue } from "./create-venue
  * 개설 4단계(누가 함께하나요) 입력(04 S4, 02 1.5). 인원 범위는 slots CHECK(2 ≤ min ≤ max ≤ 12)와 같다.
  * 클라이언트에서 먼저 막아 DB 예외가 나지 않게 한다. Women only·승인 인원 등 최종 판단은 create_slot이 한다.
  * 오류 메시지는 i18n 키(createSlot.who.errors.<key>)다.
+ * 호스트의 SNS 공개 토글은 없다(D-21, JT-311): 호스트 계정은 항상 로그인 사용자에게 공개되고 create_slot은 p_share_social=true로 부른다.
  */
 export const SEATS_MIN = 2;
 export const SEATS_MAX = 12;
@@ -20,7 +21,6 @@ export type WhoInput = {
   max: number;
   womenOnly: boolean;
   similarAge: boolean;
-  shareSocial: boolean;
   language: string;
   title: string;
   note: string;
@@ -34,8 +34,6 @@ export type WhoContext = {
   seatCap: number;
   /** 호스트 성별이 female일 때만 Women only를 켤 수 있다(BR-03) */
   canWomenOnly: boolean;
-  /** SNS 계정이 하나라도 연결되어 있어야 공개할 수 있다 */
-  canShareSocial: boolean;
 };
 
 export function whoSchema(ctx: WhoContext) {
@@ -49,7 +47,6 @@ export function whoSchema(ctx: WhoContext) {
         .max(Math.min(SEATS_MAX, ctx.seatCap), { error: ctx.seatCap < SEATS_MAX ? "seatCap" : "seatsRange" }),
       womenOnly: z.boolean().refine((v) => !v || ctx.canWomenOnly, { error: "womenOnly" }),
       similarAge: z.boolean(),
-      shareSocial: z.boolean().refine((v) => !v || ctx.canShareSocial, { error: "shareSocial" }),
       language: z.enum(LANGUAGES, { error: "language" }),
       title: z.string().trim().min(1, { error: "titleRequired" }).max(TITLE_MAX, { error: "titleTooLong" }),
       note: z.string().trim().max(NOTE_MAX, { error: "noteTooLong" }),
@@ -91,7 +88,6 @@ export function defaultWho(category: CreateCategory, cap: number, languages: str
     max,
     womenOnly: false,
     similarAge: false,
-    shareSocial: false,
     language: language ?? LANGUAGES[0],
     title: "",
     note: "",
@@ -112,7 +108,6 @@ export const createInputSchema = z
     max: z.int().min(SEATS_MIN).max(SEATS_MAX),
     womenOnly: z.boolean(),
     similarAge: z.boolean(),
-    shareSocial: z.boolean(),
     language: z.enum(LANGUAGES),
     title: z.string().trim().min(1).max(TITLE_MAX),
     note: z.string().trim().max(NOTE_MAX),

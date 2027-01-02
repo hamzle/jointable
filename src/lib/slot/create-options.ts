@@ -16,8 +16,6 @@ export type CreateHost = {
   gender: string | null;
   /** 진행 언어 기본값(사용 언어의 첫 번째) */
   languages: string[];
-  /** SNS 계정 연결 여부(인증 여부와 무관). 없으면 공개 토글이 비활성 */
-  hasSocialLink: boolean;
 };
 
 export type CreateOptions = {
@@ -37,7 +35,7 @@ export async function loadCreateOptions(
   db: Db,
   { locale, context, now, userId }: { locale: string; context: FeedContext | null; now: Date; userId: string },
 ): Promise<CreateOptions> {
-  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes, linksRes] = await Promise.all([
+  const [categoriesRes, venuesRes, approvalsRes, walkRes, profileRes] = await Promise.all([
     db
       .from("activity_categories")
       .select("code, label_ko, label_en, allowed_venue_types, requires_partner_venue, allow_non_partner_venue, group_code, default_min, default_max, rules, non_partner_rules, default_duration_min")
@@ -54,14 +52,12 @@ export async function loadCreateOptions(
       ? db.from("venue_walk_times").select("venue_id, walk_minutes").eq("hotel_id", context.hotelId)
       : Promise.resolve({ data: [] as { venue_id: string; walk_minutes: number }[], error: null }),
     db.from("users").select("gender, languages").eq("id", userId).maybeSingle(),
-    db.from("social_links").select("id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   if (categoriesRes.error) throw new CreateOptionsError("categories", categoriesRes.error.code);
   if (venuesRes.error) throw new CreateOptionsError("venues", venuesRes.error.code);
   if (approvalsRes.error) throw new CreateOptionsError("approvals", approvalsRes.error.code);
   if (walkRes.error) throw new CreateOptionsError("walk", walkRes.error.code);
   if (profileRes.error) throw new CreateOptionsError("profile", profileRes.error.code);
-  if (linksRes.error) throw new CreateOptionsError("social", linksRes.error.code);
 
   const walk = new Map(walkRes.data.map((w) => [w.venue_id, w.walk_minutes]));
   const venues: CreateVenue[] = venuesRes.data.map((v) => ({
@@ -105,7 +101,6 @@ export async function loadCreateOptions(
     host: {
       gender: profileRes.data?.gender ?? null,
       languages: profileRes.data?.languages ?? [],
-      hasSocialLink: (linksRes.count ?? 0) > 0,
     },
   };
 }

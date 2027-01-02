@@ -229,9 +229,9 @@ describe("CreateWizard", () => {
   });
   afterEach(cleanup);
 
-  let host: CreateHost = { gender: "female", languages: ["KO", "EN"], hasSocialLink: true };
+  let host: CreateHost = { gender: "female", languages: ["KO", "EN"] };
   beforeEach(() => {
-    host = { gender: "female", languages: ["KO", "EN"], hasSocialLink: true };
+    host = { gender: "female", languages: ["KO", "EN"] };
   });
 
   function renderWizard(requestId: string | null = null) {
@@ -430,8 +430,8 @@ describe("CreateWizard", () => {
       expect(screen.getByText("Add a title.")).toBeTruthy();
     });
 
-    it("step 4: a male host sees women only off with the reason, and no social link turns sharing off", async () => {
-      host = { gender: "male", languages: ["EN"], hasSocialLink: false };
+    it("step 4: a male host sees women only off with the reason, and the host account note instead of a sharing toggle (JT-311)", async () => {
+      host = { gender: "male", languages: ["EN"] };
       renderWizard();
       const user = userEvent.setup();
       await toWho(user);
@@ -440,9 +440,10 @@ describe("CreateWizard", () => {
       expect(document.getElementById(womenOnly.getAttribute("aria-describedby")!)?.textContent).toBe(
         "Women-only tables can be hosted by people who chose Female.",
       );
-      const share = screen.getByRole("switch", { name: "Share my social accounts with this table" }) as HTMLInputElement;
-      expect(share.disabled).toBe(true);
-      expect(screen.getByText("Add a social account first to share it.")).toBeTruthy();
+      expect(screen.queryByRole("switch", { name: /Share my social accounts/ })).toBeNull();
+      expect(screen.getByTestId("host-link-note").textContent).toBe(
+        "People who are signed in can see your social account before they join this table.",
+      );
       expect((screen.getByRole("switch", { name: "Prefer similar ages" }) as HTMLInputElement).disabled).toBe(false);
     });
 
@@ -514,7 +515,6 @@ describe("CreateWizard", () => {
         max: 6,
         womenOnly: false,
         similarAge: false,
-        shareSocial: false,
         language: "KO",
         title: "Bibimbap night",
         note: "",
