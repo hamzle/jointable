@@ -1,7 +1,7 @@
 # 03. 권한 (Permissions)
 
 > 누가 무엇을 읽고 쓸 수 있는지의 기준 문서다. 상태 전이와 규칙은 `01-domain-rules.md`, RPC 입출력은 `02-rpc-contract.md`.
-> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2026-12-24 기준 `20270109000000`까지).
+> 이 문서는 마이그레이션에 적용된 실제 권한(RLS 정책, 테이블·컬럼 GRANT, 함수 EXECUTE)을 정리한 것이다(JT-007, 2027-01-02 기준 `20270110000000`까지).
 > 권한을 바꾸면 이 문서와 `supabase/tests/database/permissions_catalog.test.sql`의 기대값을 **함께** 고친다. 둘이 다르면 pgTAP이 실패한다(6절).
 
 ## 1. 원칙
@@ -94,8 +94,11 @@
 | 매너 점수 | `users` | 안 보임 | 안 보임 | 전체 |
 | 인증 여부 | `social_links`·`identity_verifications` | 배지만(`sns_verified`, `id_verified`) | 배지만 | 전체 |
 | SNS 계정 | `social_links` | `get_slot_social_links`의 공개 규칙(01 BR-16)대로만 | 호스트가 공개를 켠 경우 로그인 후 | 전체 |
+| 호스트 링크(D-21, JT-311·312 예정) | 전체 | 호스트의 SNS·점포 주소는 로그인 사용자에게 토글 없이 공개(Women Only는 BR-16 유지) | 안 보임 | 전체 |
 | 참가 상태·역할 | `participants` | `slot_roster.role`·`status`(활성 참가만) | 같음 | 전체 |
 | 정지·탈퇴 여부 | `users` | 안 보임 | 안 보임 | 전체 |
+
+D-21 구현 때 바뀌는 권한(예정): 점포 주소 저장 RPC와 점포 계정 연결(운영자, service role), 호스트 자격 판정 함수, 장소 직접 입력 개설. 추가하는 함수·정책은 4절과 `permissions_catalog.test.sql`에 함께 올린다.
 
 `slot_roster` 컬럼은 정확히 `slot_id` `role` `status` `user_id` `first_name` `nationality` `age_group` `gender` `verified_visits` `shares_social` `sns_verified` `id_verified`이고, 행은 `joined`·`checked_in` 참가 중 그 모임을 볼 수 있는 것뿐이다(3.1). 컬럼을 늘리면 이 문서와 카탈로그 테스트를 함께 고친다.
 
@@ -132,7 +135,7 @@ anon도 EXECUTE 권한은 있지만 로그인이 필요한 함수는 첫 검사�
 | 계정 | `delete_account` `legal_consent_outdated` |
 | 이메일 | `claim_email_notifications` `finish_email_notification` `disable_email_notifications` `request_email_dispatch` `email_notification_types` |
 | 운영 | `hit_rate_limit` `cron_health` `slot_maintenance` |
-| 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
+| 내부 도우미 | `refresh_slot_status` `promote_next_host` `late_cancel_penalty` `no_show_penalty` `reminder_lead` `review_window` `review_manner_delta` `benefit_text_valid` `new_hotel_code` `new_verification_code` `normalize_display_name` `manual_verification_platforms` `oauth_verification_platforms` |
 | 트리거 함수 | `notifications_set_email_state` `participants_sync_checked_in_count` `slots_guard_fixed_columns` `users_purge_identity_sessions` |
 
 내부 도우미와 트리거 함수는 service role에 EXECUTE가 남아 있지만(Supabase 기본값) 앱은 부르지 않는다.

@@ -923,6 +923,9 @@ isOneToOne: false
 "new_verification_code":
 { Args: Record<PropertyKey, never>; Returns: string
                            },
+"no_show_penalty":
+{ Args: Record<PropertyKey, never>; Returns: number
+                           },
 "normalize_display_name":
 { Args: { "p_name": string }; Returns: string
                            },

@@ -9,7 +9,7 @@
 - 비밀값(서비스 키, 연결 문자열, 각종 SECRET)은 대시보드나 환경변수 설정 화면에만 넣는다. 채팅·문서·커밋·이슈에 붙여 넣지 않는다.
 - 운영자 이메일 등 개인정보를 운영 기록이나 SQL 주석에 남기지 않는다(09 3절).
 
-기준: 마이그레이션 30개(`20261217000000` ~ `20270109000000`). 새 프로젝트에는 30개가 모두 적용된다. 이미 일부가 적용된 프로젝트는 1-2의 `--dry-run`으로 남은 것을 확인한다(2026-12-24 스테이징 `liksyepnjbfgvrmsussq`: 29개 적용, `20270109000000` 남음, 10 5절).
+기준: 마이그레이션 31개(`20261217000000` ~ `20270110000000`). 새 프로젝트에는 31개가 모두 적용된다. 이미 일부가 적용된 프로젝트는 1-2의 `--dry-run`으로 남은 것을 확인한다(2027-01-02 스테이징: `20270109000000`(이름 입력)까지 30개 적용, `20270110000000`(D-20) 남음, 10 5절).
 
 ---
 
@@ -70,7 +70,7 @@
 - [ ] X 개발자 포털(JT-503, D-6): 앱을 만들고 User authentication settings에서 OAuth 2.0을 켠다. 앱 종류는 Web App(Confidential client), 권한은 Read, Callback URI에 `<APP_URL>/api/social/oauth/x/callback`, Website URL에 `APP_URL`. 스테이징은 따로 앱을 만들거나 스테이징 주소를 함께 등록한다. `GET /2/users/me`를 쓸 수 있는 요금제(접근 등급)인지 확인한다.
 - [ ] Veriff(JT-504, D-5): Customer Portal에서 통합(Integration)을 만들고 결정 웹훅 주소 `<APP_URL>/api/identity/veriff/webhook`을 등록한다. 스테이징은 테스트 통합(따로 키)을 쓴다. 허용 문서(여권·신분증)와 셀피(liveness) 설정을 확인하고, 테스트 통합으로 승인·거절·다시 찍기 결정이 화면에 반영되는지 본다. 데이터 처리 계약(DPA)과 데이터 보관 지역은 법무와 함께 확인한다.
 - [ ] Resend 요금제의 발송 한도(하루·월)를 확인한다. 확정 모임 참가자는 확정, 리마인더(I-7) 등 모임당 2~3통을 받는다. 보내는 도메인 인증(SPF·DKIM)도 확인한다.
-- [ ] 배포할 커밋의 CI(`.github/workflows/ci.yml`: lint, typecheck, Vitest, build, 번들 검사, pgTAP 시드 있음·없음, 타입 최신 여부)가 통과했는지 GitHub Actions에서 확인한다. E2E는 CI에 없으므로 로컬에서 `pnpm test:e2e`를 한 번 돌린다.
+- [ ] 배포할 커밋의 CI(`.github/workflows/ci.yml`: lint, typecheck, Vitest, build, 번들 검사, pgTAP 시드 있음·없음, 타입 최신 여부)가 통과했는지 GitHub Actions에서 확인한다. E2E는 PR CI에 없고 main 머지 때 `.github/workflows/e2e.yml`(E2E 워크플로)이 돈다. 배포할 커밋의 E2E 실행이 통과했는지 확인하고, 없거나 실패했으면 Actions 화면의 "Run workflow"로 다시 돌린다(실패하면 `e2e-test-results` 아티팩트에 실패 화면 설명이 남는다).
 
 ---
 
