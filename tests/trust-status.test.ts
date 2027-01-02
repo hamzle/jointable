@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { canHost, toTrustSummary, type TrustAccount, type VerificationRequestRow } from "@/lib/trust/status";
+import { canHost, isVerifiedHost, toTrustSummary, type TrustAccount, type VerificationRequestRow } from "@/lib/trust/status";
 
 describe("toTrustSummary", () => {
   it("keeps known platforms in a fixed order and reads verification", () => {
@@ -72,14 +72,24 @@ describe("manual verification state (JT-502)", () => {
   });
 });
 
-describe("canHost", () => {
+describe("canHost and isVerifiedHost", () => {
   const none = { accounts: [] as TrustAccount[], phone: false, idDocument: false };
-  it("needs a verified account or an identity check", () => {
+  const unverified: TrustAccount = { platform: "x", handle: "a", verified: false, manual: { kind: "none" } };
+  const verified: TrustAccount = { ...unverified, verified: true };
+
+  it("hosting needs any social account or an identity check (D-21)", () => {
     expect(canHost(none)).toBe(false);
-    // 주소만 입력한 계정은 호스트 자격이 아니다
-    expect(canHost({ ...none, accounts: [{ platform: "x", handle: "a", verified: false, manual: { kind: "none" } }] })).toBe(false);
-    expect(canHost({ ...none, accounts: [{ platform: "x", handle: "a", verified: true, manual: { kind: "none" } }] })).toBe(true);
+    // 주소만 입력한 계정도 호스트 자격이다
+    expect(canHost({ ...none, accounts: [unverified] })).toBe(true);
+    expect(canHost({ ...none, accounts: [verified] })).toBe(true);
     expect(canHost({ ...none, phone: true })).toBe(true);
     expect(canHost({ ...none, idDocument: true })).toBe(true);
+  });
+
+  it("the verified badge needs a verified account or an identity check", () => {
+    expect(isVerifiedHost(none)).toBe(false);
+    expect(isVerifiedHost({ ...none, accounts: [unverified] })).toBe(false);
+    expect(isVerifiedHost({ ...none, accounts: [verified] })).toBe(true);
+    expect(isVerifiedHost({ ...none, idDocument: true })).toBe(true);
   });
 });

@@ -51,7 +51,7 @@ SELECT ok((SELECT verified_at IS NOT NULL FROM social_links WHERE user_id = '000
           'verified_at 기록');
 SELECT is((SELECT status FROM social_verification_requests WHERE user_id = '00000000-0000-4000-a000-000000000da1'),
           'cancelled', '열린 수동 요청은 취소되어 운영자 대기열에서 빠진다');
-SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000da1'), 'OAuth 인증은 호스트 자격이 된다');
+SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000da1'), 'OAuth 인증은 확인 배지가 된다');
 SELECT is(verify_social_oauth('00000000-0000-4000-a000-000000000da1', 'x', 'anna_kr')->>'code', 'ALREADY_VERIFIED',
           '다시 부르면 ALREADY_VERIFIED');
 

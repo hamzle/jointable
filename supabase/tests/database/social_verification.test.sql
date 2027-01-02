@@ -83,12 +83,12 @@ SELECT is(admin_resolve_social_verification((SELECT (v->>'request_id')::UUID FRO
   '00000000-0000-4000-a000-000000000ca3', 'approve')->>'code', 'REQUEST_NOT_OPEN', '제출 전(issued)은 처리할 수 없다');
 SELECT is(admin_resolve_social_verification((SELECT (v->>'request_id')::UUID FROM r WHERE k = 'first'),
   '00000000-0000-4000-a000-000000000ca3', 'reject', 'rude')->>'code', 'INVALID_REASON', '잘못된 거절 사유');
-SELECT ok(NOT is_trust_verified('00000000-0000-4000-a000-000000000ca1'), '승인 전에는 호스트 자격 없음');
+SELECT ok(NOT is_trust_verified('00000000-0000-4000-a000-000000000ca1'), '승인 전에는 확인 배지 없음');
 SELECT ok((admin_resolve_social_verification((SELECT (v->>'request_id')::UUID FROM r WHERE k = 'first'),
   '00000000-0000-4000-a000-000000000ca3', 'approve')->>'ok')::BOOLEAN, '승인');
 SELECT is((SELECT verification FROM social_links WHERE user_id = '00000000-0000-4000-a000-000000000ca1' AND platform = 'instagram'),
   'verified_manual', '계정이 verified_manual이 된다');
-SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000ca1'), '승인 뒤 호스트 자격');
+SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000ca1'), '승인 뒤 확인 배지');
 SELECT is((SELECT row(status, handled_by IS NOT NULL, resolved_at IS NOT NULL)::TEXT FROM social_verification_requests
             WHERE id = (SELECT (v->>'request_id')::UUID FROM r WHERE k = 'first')), row('approved', true, true)::TEXT, '처리자와 시각 기록');
 SELECT is((SELECT payload FROM notifications WHERE user_id = '00000000-0000-4000-a000-000000000ca1' AND type = 'social_verification_approved'),

@@ -147,6 +147,7 @@ SELECT set_eq(
   ('check_in_with_code(uuid,text)', '111'),
   ('claim_email_notifications(integer)', '001'),
   ('complete_onboarding(text,text,text,text[],boolean,boolean,boolean,text)', '111'),
+  ('can_host(uuid)', '001'),
   ('create_slot_core(text,uuid,text,text,timestamp with time zone,integer,integer,integer,boolean,boolean,text,text,jsonb,boolean)', '000'),
   ('create_slot(text,uuid,text,text,timestamp with time zone,integer,integer,integer,boolean,boolean,text,text,jsonb,boolean)', '111'),
   ('cron_health()', '001'),

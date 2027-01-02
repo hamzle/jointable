@@ -81,7 +81,7 @@ export async function loadRequestEntry(
 
   // 게이트는 이 카테고리 값으로 정한다. access가 gate면 인증이 없다는 뜻이다
   if (picked.host_trust_required && access.kind === "gate") return { kind: "gate" };
-  if (picked.host_trust_required && access.kind === "ready" && !(await isTrusted(db, access.userId))) {
+  if (picked.host_trust_required && access.kind === "ready" && !(await canHostNow(db, access.userId))) {
     return { kind: "gate" };
   }
 
@@ -99,13 +99,10 @@ export async function loadRequestEntry(
   };
 }
 
-async function isTrusted(db: Db, userId: string): Promise<boolean> {
+/** 호스트 자격(D-21): SNS 연결(미인증 포함) 또는 본인 인증. DB의 can_host와 같은 기준 */
+async function canHostNow(db: Db, userId: string): Promise<boolean> {
   const [links, identities] = await Promise.all([
-    db
-      .from("social_links")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", userId)
-      .neq("verification", "unverified"),
+    db.from("social_links").select("id", { count: "exact", head: true }).eq("user_id", userId),
     db.from("identity_verifications").select("id", { count: "exact", head: true }).eq("user_id", userId),
   ]);
   if (links.error) throw new RequestOptionsError("social", links.error.code);

@@ -287,6 +287,10 @@
       "id": {
         "label": "ID verified",
         "explain": "A verification provider confirmed this person's identity. It doesn't guarantee safety."
+      },
+      "unverified": {
+        "label": "Account not verified",
+        "explain": "This host added a social account, but we haven't confirmed they own it. Open their account before you join."
       }
     }
   },
@@ -413,13 +417,13 @@
     "finishProfile": "Finish profile",
     "error": "We couldn't open hosting right now.",
     "gate": {
-      "title": "Verify to host a table",
-      "body": "Hosts need to confirm who they are so guests feel safe.",
-      "choose": "Choose one:",
-      "social": "Verify a social account",
+      "title": "Add a social account to host",
+      "body": "Guests open your account before they join. You can verify it later to show a verified badge.",
+      "choose": "Do one of these:",
+      "social": "Add a social account",
       "identity": "Verify your ID",
       "guests": "Guests don't need to verify.",
-      "go": "Go to verification"
+      "go": "Add an account"
     },
     "step2Title": "Where?",
     "step3Title": "When?",
@@ -511,18 +515,19 @@
   },
   "trust": {
     "title": "Verification",
-    "intro": "Hosts must verify. Guests can, to build trust.",
+    "intro": "Hosts add a social account. Verify it to show a verified badge. Guests can verify too.",
     "backToHosting": "Back to hosting",
     "host": {
-      "eligible": "You can host tables.",
-      "notEligible": "You can't host yet. Verify a social account or your ID to host."
+      "eligible": "You can host tables. Guests see a verified badge.",
+      "unverified": "You can host tables. Guests see \"Account not verified\" until you verify.",
+      "notEligible": "You can't host yet. Add a social account or verify your ID to host."
     },
     "social": {
       "title": "Social accounts",
       "empty": "No accounts yet.",
       "verified": "Verified",
       "notVerified": "Not verified",
-      "unverifiedNote": "Unverified accounts don't count for hosting.",
+      "unverifiedNote": "Verify an account to show a verified badge to guests.",
       "add": "Add an account",
       "edit": "Edit {platform} account",
       "remove": "Remove {platform} account",

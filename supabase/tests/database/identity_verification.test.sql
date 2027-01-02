@@ -57,12 +57,12 @@ SELECT is(record_identity_decision('other', 'sess-1', 'approved')->>'code', 'REQ
 
 SELECT is(record_identity_decision('veriff', 'sess-1', 'resubmission_requested'), '{"ok": true, "verified": false}'::JSONB, '다시 제출 요청');
 SELECT is((SELECT status FROM identity_verification_sessions WHERE provider_session_id = 'sess-1'), 'resubmission_requested', '상태 기록');
-SELECT ok(NOT is_trust_verified('00000000-0000-4000-a000-000000000ea1'), '아직 호스트 자격 없음');
+SELECT ok(NOT is_trust_verified('00000000-0000-4000-a000-000000000ea1'), '아직 확인 배지 없음');
 
 SELECT is(record_identity_decision('veriff', 'sess-1', 'approved'), '{"ok": true, "verified": true}'::JSONB, '승인');
 SELECT is((SELECT method || '/' || provider FROM identity_verifications WHERE user_id = '00000000-0000-4000-a000-000000000ea1'),
           'id_document/veriff', '결과는 방법과 사업자만');
-SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000ea1'), '승인되면 호스트 자격');
+SELECT ok(is_trust_verified('00000000-0000-4000-a000-000000000ea1'), '승인되면 확인 배지');
 SELECT is(record_identity_decision('veriff', 'sess-1', 'approved'), '{"ok": true, "verified": true}'::JSONB, '같은 결정 재전송도 ok');
 SELECT is((SELECT count(*)::INT FROM identity_verifications WHERE user_id = '00000000-0000-4000-a000-000000000ea1'), 1, '인증 행은 하나');
 SELECT is(record_identity_decision('veriff', 'sess-1', 'declined')->>'verified', 'true', '승인 뒤 다른 상태가 와도 인증은 남는다');

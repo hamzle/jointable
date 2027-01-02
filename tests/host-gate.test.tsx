@@ -26,7 +26,7 @@ function fakeDb({
   onboarded = true,
   suspended = false,
   legalVersion = LEGAL_VERSION as string | null,
-  verifiedLinks = 0,
+  links = 0,
   identities = 0,
   openCategories = 0,
   failing,
@@ -35,7 +35,7 @@ function fakeDb({
   onboarded?: boolean;
   suspended?: boolean;
   legalVersion?: string | null;
-  verifiedLinks?: number;
+  links?: number;
   identities?: number;
   openCategories?: number;
   failing?: string;
@@ -50,7 +50,7 @@ function fakeDb({
         case "users":
           return { data: { is_onboarded: onboarded, is_suspended: suspended, legal_version: legalVersion }, error: null };
         case "social_links":
-          return { count: verifiedLinks, error: null };
+          return { count: links, error: null };
         case "identity_verifications":
           return { count: identities, error: null };
         default:
@@ -88,25 +88,28 @@ describe("loadHostAccess", () => {
   });
 
   it("shows the restricted state to a suspended user, even if verified (JT-803)", async () => {
-    expect(await loadHostAccess(fakeDb({ suspended: true, verifiedLinks: 1 }).db)).toEqual({ kind: "restricted" });
+    expect(await loadHostAccess(fakeDb({ suspended: true, links: 1 }).db)).toEqual({ kind: "restricted" });
   });
 
   it("asks for consent to the updated Terms before anything else, but not for a suspended user", async () => {
-    expect(await loadHostAccess(fakeDb({ legalVersion: "old", verifiedLinks: 1 }).db)).toEqual({ kind: "consent" });
+    expect(await loadHostAccess(fakeDb({ legalVersion: "old", links: 1 }).db)).toEqual({ kind: "consent" });
     expect(await loadHostAccess(fakeDb({ legalVersion: null }).db)).toEqual({ kind: "consent" });
     expect(await loadHostAccess(fakeDb({ legalVersion: "old", suspended: true }).db)).toEqual({ kind: "restricted" });
     expect(await loadHostAccess(fakeDb({ legalVersion: "old", onboarded: false }).db)).toEqual({ kind: "onboarding" });
   });
 
-  it("gates a user with only unverified social accounts", async () => {
-    const { db, calls } = fakeDb();
-    expect(await loadHostAccess(db)).toEqual({ kind: "gate" });
-    // 미인증 SNS는 세지 않는다
-    expect(calls.find((c) => c.table === "social_links")?.filters).toContainEqual(["neq", "verification", "unverified"]);
+  it("gates a user with no social account and no identity check", async () => {
+    expect(await loadHostAccess(fakeDb().db)).toEqual({ kind: "gate" });
   });
 
-  it("opens step 1 for a verified social account or an identity check", async () => {
-    expect(await loadHostAccess(fakeDb({ verifiedLinks: 1 }).db)).toEqual({ kind: "ready", userId: USER_ID });
+  it("counts unverified social accounts for hosting (D-21)", async () => {
+    const { db, calls } = fakeDb({ links: 1 });
+    expect(await loadHostAccess(db)).toEqual({ kind: "ready", userId: USER_ID });
+    expect(calls.find((c) => c.table === "social_links")?.filters).toEqual([["eq", "user_id", USER_ID]]);
+  });
+
+  it("opens step 1 for a social account or an identity check", async () => {
+    expect(await loadHostAccess(fakeDb({ links: 1 }).db)).toEqual({ kind: "ready", userId: USER_ID });
     expect(await loadHostAccess(fakeDb({ identities: 1 }).db)).toEqual({ kind: "ready", userId: USER_ID });
   });
 
@@ -142,11 +145,11 @@ function renderWithIntl(node: React.ReactNode) {
 }
 
 describe("HostGate", () => {
-  it("keeps the create intent and goes to verification", async () => {
+  it("keeps the create intent and goes to add an account", async () => {
     renderWithIntl(<HostGate />);
-    expect(screen.getByRole("heading", { name: "Verify to host a table" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Add a social account to host" })).toBeTruthy();
     expect(screen.getByText("Guests don't need to verify.")).toBeTruthy();
-    await userEvent.setup().click(screen.getByRole("button", { name: "Go to verification" }));
+    await userEvent.setup().click(screen.getByRole("button", { name: "Add an account" }));
     expect(readIntent()).toEqual({ kind: "create" });
     expect(mocks.push).toHaveBeenCalledWith("/me/trust");
   });

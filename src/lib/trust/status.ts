@@ -3,9 +3,9 @@ import { SOCIAL_PLATFORMS, type SocialPlatform } from "@/lib/social/schema";
 
 /**
  * 신뢰 인증 화면(04 S6, JT-501)의 내 인증 상태.
- * 호스트 자격(BR, CLAUDE.md 8절): 인증된 SNS(verified_oauth/verified_manual) 또는 본인 인증 중 하나.
+ * 호스트 자격(D-21, JT-310): SNS 연결(미인증 포함) 또는 본인 인증 중 하나. 최종 판단은 create_slot(can_host)이 한다.
+ * 확인 배지: 인증된 SNS(verified_oauth/verified_manual) 또는 본인 인증. 없으면 게스트에게 "계정 미확인"으로 보인다.
  * 본인 인증은 신분증(Veriff, JT-504). 휴대폰은 MVP에서 뺐지만(D-5) 예전 행이 있으면 그대로 센다.
- * 주소만 입력한 계정(unverified)은 자격이 아니다. 최종 판단은 create_slot(is_trust_verified)이 한다.
  *
  * 수동 인증(JT-502, D-12): 계정마다 가장 최근 요청의 상태. 계정 ID가 요청 때와 다르면 그 요청은 보지 않는다.
  * 코드는 발급 후 7일 유효하고, 지나면 만료(expired)로 보여 주고 새 코드를 받게 한다.
@@ -103,6 +103,12 @@ function idCheckState(status: string | null): IdCheck {
   return "none";
 }
 
+/** 호스트 자격(D-21): SNS 주소만 있어도 된다 */
 export function canHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDocument">): boolean {
+  return summary.phone || summary.idDocument || summary.accounts.length > 0;
+}
+
+/** 확인 배지: 인증된 SNS 또는 본인 인증 */
+export function isVerifiedHost(summary: Pick<TrustSummary, "accounts" | "phone" | "idDocument">): boolean {
   return summary.phone || summary.idDocument || summary.accounts.some((account) => account.verified);
 }

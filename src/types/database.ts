@@ -829,6 +829,9 @@ isOneToOne: false
 "benefit_text_valid":
 { Args: { "p_text": Json }; Returns: boolean
                            },
+"can_host":
+{ Args: { "p_user": string }; Returns: boolean
+                           },
 "cancel_venue_request":
 { Args: { "p_request_id": string }; Returns: Json
                            },

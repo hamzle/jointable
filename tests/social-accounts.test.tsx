@@ -57,7 +57,7 @@ describe("SocialAccounts", () => {
     expect(screen.getByTestId("account-instagram").textContent).toContain("@anna.kr");
     expect(screen.getByTestId("account-instagram").textContent).toContain("Verified");
     expect(screen.getByTestId("account-tiktok").textContent).toContain("Not verified");
-    expect(screen.getByTestId("unverified-note").textContent).toBe("Unverified accounts don't count for hosting.");
+    expect(screen.getByTestId("unverified-note").textContent).toBe("Verify an account to show a verified badge to guests.");
   });
 
   it("shows an empty line and no hosting note without accounts", () => {

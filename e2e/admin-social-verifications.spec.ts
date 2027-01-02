@@ -185,7 +185,7 @@ test("declining sends the reason and lets the person try again", async ({ page, 
   await expect(userPage.getByTestId("verify-rejected")).toHaveText(
     t("trust.social.verify.rejected", { reason: t("trust.social.verify.reasons.private_account") }),
   );
-  await expect(userPage.getByRole("main")).toContainText(t("trust.host.notEligible"));
+  await expect(userPage.getByRole("main")).toContainText(t("trust.host.unverified"));
   // 다시 시도하면 새 코드가 나온다
   await waitForHydration(userPage);
   await userPage.getByRole("button", { name: t("trust.social.verify.buttonLabel", { platform: "TikTok" }) }).click();
